@@ -1,6 +1,13 @@
 import { _electron } from "playwright-core";
 import electron from "electron";
-import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { request } from "node:http";
+import {
+  readFileSync,
+  readdirSync,
+  mkdtempSync,
+  existsSync,
+  rmSync,
+} from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -42,6 +49,54 @@ for (const first of [true, false]) {
     await p.locator("nav").waitFor();
     await p.locator(".grip.left").waitFor();
     if (first) {
+      // Hold a request open, then quit from the tray. A refusal must preserve the window.
+      const session = JSON.parse(
+        readFileSync(join(env.STORAGE_HOME, "session.json"), "utf8"),
+      );
+      const upload = request(session.origin + "/objects", {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer " + session.agentKey,
+          "Content-Length": "10",
+        },
+      });
+      upload.on("error", () => {});
+      upload.write("123");
+      try {
+        for (
+          let n = 0;
+          n < 80 && !readdirSync(join(env.STORAGE_HOME, "staging")).length;
+          n++
+        )
+          await sleep(50);
+        assert.ok(readdirSync(join(env.STORAGE_HOME, "staging")).length);
+        const message = await app.evaluate(
+          ({ app, dialog }) =>
+            new Promise((resolve) => {
+              const original = dialog.showErrorBox;
+              dialog.showErrorBox = (_, msg) => {
+                dialog.showErrorBox = original;
+                resolve(msg);
+              };
+              app.quit();
+            }),
+        );
+        assert.match(message, /Import in progress/);
+        assert.ok(
+          await app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows()[0].isEnabled(),
+          ),
+        );
+      } finally {
+        upload.destroy();
+      }
+      for (
+        let n = 0;
+        n < 80 && readdirSync(join(env.STORAGE_HOME, "staging")).length;
+        n++
+      )
+        await sleep(50);
+      assert.equal(readdirSync(join(env.STORAGE_HOME, "staging")).length, 0);
       const sidebar = p.locator("main > aside");
       const original = (await sidebar.boundingBox()).width;
       await p.locator(".grip.left").press("ArrowRight");

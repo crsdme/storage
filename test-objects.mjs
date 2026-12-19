@@ -84,15 +84,40 @@ await Promise.all([clock.tick(), clock.tick()]);
 await clock.tick();
 assert.deepEqual(sent, ["Alarm"]);
 await clock.stop();
-const parentFolder=crypto.randomUUID(),childFolder=crypto.randomUUID()
-let rev=(await lib.run("sync",{})).rev
-rev=(await lib.run("folder",{row:[parentFolder,"Projects",null],rev})).rev
-rev=(await lib.run("folder",{row:[childFolder,"Ideas",parentFolder],rev})).rev
-await assert.rejects(lib.run("updateFolder",{row:[parentFolder,"Projects",childFolder],before:["Projects"],rev}),/Circular nesting/)
-await assert.rejects(lib.run("updateFolder",{row:[childFolder,"Ideas",null],before:["Other",parentFolder],rev}),/Folder changed/)
-const changed=await lib.run("updateFolder",{row:[childFolder,"Drafts",null],before:["Ideas",parentFolder],rev})
-assert.deepEqual(changed.folders.find(f=>f[0]===childFolder),[childFolder,"Drafts"])
-assert.equal(changed.events[0].action,49)
+const parentFolder = crypto.randomUUID(),
+  childFolder = crypto.randomUUID();
+let rev = (await lib.run("sync", {})).rev;
+rev = (await lib.run("folder", { row: [parentFolder, "Projects", null], rev }))
+  .rev;
+rev = (
+  await lib.run("folder", { row: [childFolder, "Ideas", parentFolder], rev })
+).rev;
+await assert.rejects(
+  lib.run("updateFolder", {
+    row: [parentFolder, "Projects", childFolder],
+    before: ["Projects"],
+    rev,
+  }),
+  /Circular nesting/,
+);
+await assert.rejects(
+  lib.run("updateFolder", {
+    row: [childFolder, "Ideas", null],
+    before: ["Other", parentFolder],
+    rev,
+  }),
+  /Folder changed/,
+);
+const changed = await lib.run("updateFolder", {
+  row: [childFolder, "Drafts", null],
+  before: ["Ideas", parentFolder],
+  rev,
+});
+assert.deepEqual(
+  changed.folders.find((f) => f[0] === childFolder),
+  [childFolder, "Drafts"],
+);
+assert.equal(changed.events[0].action, 49);
 await lib.close();
 lib = await library(home);
 clock = scheduler(lib, async (text) => sent.push(text));
@@ -105,16 +130,37 @@ assert.equal(sent.length, 2);
 assert.match(sent[1], /Note/);
 assert.match(sent[1], /Alarm/);
 assert.equal(await lib.hasReminders(), false);
-await lib.run('preference',{key:'notifications',value:false})
-await lib.run('add',{name:'Hidden',remind:overdue})
-await clock.tick()
-assert.equal(sent.length,2)
-await lib.run('preference',{key:'privateAlerts',value:true})
-await lib.run('preference',{key:'notifications',value:true})
-await clock.tick()
-assert.equal(sent.length,3)
-assert.doesNotMatch(sent[2],/Hidden/)
+await lib.run("preference", { key: "notifications", value: false });
+await lib.run("add", { name: "Hidden", remind: overdue });
+await clock.tick();
+assert.equal(sent.length, 2);
+await lib.run("preference", { key: "privateAlerts", value: true });
+await lib.run("preference", { key: "notifications", value: true });
+await clock.tick();
+assert.equal(sent.length, 3);
+assert.doesNotMatch(sent[2], /Hidden/);
 await clock.stop();
+await lib.run("add", { name: "100%_!" });
+assert.equal((await lib.run("search", { query: "%_!" }))[0].name, "100%_!");
+const baseRev = (await lib.run("sync")).rev;
+const item = await lib.run("add", { name: "Delta" });
+const patch = await lib.run("sync", { rev: baseRev, delta: true });
+assert.deepEqual(patch.changedIds, [item.id]);
+assert.equal(patch.items.length, 1);
+const removed = await lib.run("remove", { item, rev: patch.rev, delta: true });
+assert.deepEqual(removed.changedIds, [item.id]);
+assert.equal(removed.items.length, 0);
+assert.equal((await lib.run("sync", { rev: baseRev })).changedIds, undefined);
+// A gap beyond the event window must force a full snapshot.
+for (let i = 0; i < 151; i++)
+  await lib.run("add", { name: "Offline item " + i });
+const catchup = await lib.run("sync", { rev: removed.rev, delta: true });
+assert.equal(catchup.changedIds, undefined);
+assert.ok(catchup.items.length >= 151);
+assert.equal(
+  catchup.items.some((c) => c.id === item.id),
+  false,
+);
 await lib.close();
 rmSync(home, { recursive: true, maxRetries: 3 });
 console.log(

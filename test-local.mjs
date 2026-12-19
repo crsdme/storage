@@ -251,6 +251,26 @@ try {
   );
   assert.equal(cli("read", cliTask.id).steps.length, 2);
   assert.equal(new Date(cli("read", cliTask.id).remind).getHours(), 12);
+  const orphan = await fetch(session.origin + "/objects", {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + session.agentKey },
+    body: "uncommitted object",
+  });
+  assert.ok(orphan.ok);
+  const orphanHash = (await orphan.json()).hash;
+  const check = cli("check");
+  assert.ok(check.unreferenced.includes(orphanHash));
+  assert.equal(
+    readFileSync(
+      join(home, "objects", orphanHash.slice(0, 2), orphanHash),
+      "utf8",
+    ),
+    "uncommitted object",
+  );
+  assert.equal(check.referenced, 2);
+  assert.deepEqual(check.corrupt, []);
+  assert.deepEqual(check.missing, []);
+  assert.ok(check.unreferenced.length > 0);
   const dest = home + "-backup",
     recovered = home + "-restored";
   assert.equal(cli("backup", dest).objects, 2);
@@ -271,6 +291,20 @@ try {
   }
   const { restore } = await import("./dist/backup.mjs");
   await assert.rejects(restore(dest, recovered), /Destination exists/);
+  const objectDir = join(
+    dest,
+    "objects",
+    readdirSync(join(dest, "objects"))[0],
+  );
+  writeFileSync(join(objectDir, readdirSync(objectDir)[0]), "modified");
+  await assert.rejects(
+    restore(dest, recovered + "-broken-object"),
+    /Object checksum mismatch/,
+  );
+  assert.equal(
+    readdirSync(sandbox).some((name) => name.startsWith(".storage-partial-")),
+    false,
+  );
   writeFileSync(join(dest, "library.json"), "modified");
   await assert.rejects(
     restore(dest, recovered + "-corrupt"),
@@ -284,8 +318,7 @@ try {
   await agent.close();
   await b.close();
   execFileSync(process.execPath, ["core/storage.mjs", "stop"], { env });
-  for (let i = 0; i < 100 && existsSync(join(home, "session.json")); i++)
-    await sleep(50);
+  assert.equal(existsSync(join(home, "session.json")), false);
   if (!existsSync(join(home, "session.json")))
     rmSync(sandbox, { recursive: true, maxRetries: 3 });
 }

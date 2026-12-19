@@ -83,17 +83,41 @@ export async function library(home: string) {
   ) => (await tx.query<T>(sql, args)).rows;
   const revision = async (tx: Transaction) =>
     (await all(tx, "select coalesce(max(seq),0) as n from events"))[0].n;
-  async function snapshot(tx: Transaction, rev: number) {
+  async function snapshot(tx: Transaction, rev: number, base?: number) {
     const folders = (await all(tx, "select * from folders order by name")).map(
       ({ id, name, parent }) => (parent ? [id, name, parent] : [id, name]),
     );
-    const items = (await all(tx, "select data from cards")).map((r) => r.data);
+
     const events = (
       await all(
         tx,
         "select seq,summary,jsonb_typeof(previous)='object' as recoverable from events order by seq desc limit 150",
       )
     ).map((r) => ({ ...r.summary, seq: r.seq, recoverable: r.recoverable }));
+    // Only send a delta if the entire interval is covered by our recent event window.
+    const changedIds =
+      base !== undefined &&
+      Number.isSafeInteger(base) &&
+      base >= 0 &&
+      base < rev &&
+      rev - base <= 150
+        ? [
+            ...new Set<string>(
+              events
+                .filter((e) => e.seq > base && !e.folderEvent)
+                .map((e) => e.id),
+            ),
+          ]
+        : undefined;
+    const items = (
+      changedIds
+        ? changedIds.length
+          ? await all(tx, "select data from cards where id=any($1::uuid[])", [
+              changedIds,
+            ])
+          : []
+        : await all(tx, "select data from cards")
+    ).map((r) => r.data);
     const language =
       (await all(tx, "select value from preferences where key='language'"))[0]
         ?.value || "en";
@@ -113,6 +137,7 @@ export async function library(home: string) {
       ),
       rev,
       items,
+      ...(changedIds ? { changedIds, base } : {}),
       events,
       folders,
       undo:
@@ -168,7 +193,10 @@ export async function library(home: string) {
         );
         return { rev };
       }
-      if (op === "sync") return rev === arg.rev ? { rev } : snapshot(tx, rev);
+      if (op === "sync")
+        return rev === arg.rev
+          ? { rev }
+          : snapshot(tx, rev, arg.delta === true ? arg.rev : undefined);
       if (op === "previous") {
         const old = (
           await all(tx, "select previous from events where seq=$1", [
@@ -187,20 +215,34 @@ export async function library(home: string) {
           .parse(arg.query ?? "")
           .trim()
           .toLowerCase();
+        const limit = z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .parse(arg.limit ?? 5);
+        const projection = `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'due' as due from cards`;
+        if (!term)
+          return all(
+            tx,
+            projection + " order by (data->>'time')::bigint desc,id limit $1",
+            [limit],
+          );
+        const hits = await all(
+          tx,
+          projection +
+            `
+ where txt like $3 escape '!' or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1)
+ order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,(data->>'time')::bigint desc,id limit $2`,
+          [term, limit, "%" + term.replace(/[!%_]/g, "!$&") + "%"],
+        );
+        // Fuzzy matching over long texts is expensive and may bury exact results.
+        if (hits.length) return hits;
         return all(
           tx,
-          `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'due' as due from cards
- where $1='' or strpos(txt,$1)>0 or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1) or $1 <% txt
- order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,word_similarity($1,txt) desc,(data->>'time')::bigint desc limit $2`,
-          [
-            term,
-            z
-              .number()
-              .int()
-              .min(1)
-              .max(50)
-              .parse(arg.limit ?? 5),
-          ],
+          projection +
+            ` where $1 <% txt order by word_similarity($1,txt) desc,(data->>'time')::bigint desc,id limit $2`,
+          [term, limit],
         );
       }
       if (op === "read") {
@@ -382,7 +424,11 @@ export async function library(home: string) {
         ],
       );
       if (op === "add" || op === "import") return summary;
-      return snapshot(tx, await revision(tx));
+      return snapshot(
+        tx,
+        await revision(tx),
+        arg.delta === true ? arg.rev : undefined,
+      );
     });
   }
   const hasRequest = async (requestId: string) =>

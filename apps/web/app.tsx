@@ -366,12 +366,24 @@ function App({ initial }: { initial: Snapshot }) {
     });
     attach(list);
   }
-  const applyRemote = (data: Snapshot) => {
+  const applyRemote = (
+    data: Snapshot & { changedIds?: string[]; base?: number },
+  ) => {
     if ("notificationError" in data) deliveryStatus(data.notificationError);
     if (data.inbox) setInboxInfo(data.inbox);
-    set((prev) =>
-      data.items && (data.rev ?? 0) > (prev.rev ?? 0) ? data : prev,
-    );
+    set((prev) => {
+      if (!data.items || (data.rev ?? 0) <= (prev.rev ?? 0)) return prev;
+      if (!data.changedIds) return data;
+      if (data.base === undefined || data.base > (prev.rev ?? 0)) return prev;
+      const replaced = new Set<Card["id"]>(data.changedIds);
+      return {
+        ...data,
+        items: [
+          ...data.items,
+          ...prev.items.filter((item) => !replaced.has(item.id)),
+        ],
+      };
+    });
   };
   useEffect(() => {
     if (!live) return;
@@ -380,7 +392,7 @@ function App({ initial }: { initial: Snapshot }) {
       if (pending) return;
       pending = true;
       try {
-        applyRemote(await api("sync", { rev: db.rev }));
+        applyRemote(await api("sync", { rev: db.rev, delta: true }));
       } catch {
         E(
           lang === "en"
@@ -400,7 +412,7 @@ function App({ initial }: { initial: Snapshot }) {
   }, [db.rev, lang]);
   async function change(op: string, arg: object = {}) {
     try {
-      const next = await api(op, { ...arg, rev: db.rev });
+      const next = await api(op, { ...arg, rev: db.rev, delta: true });
       applyRemote(next);
       return true;
     } catch (e) {

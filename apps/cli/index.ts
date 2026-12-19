@@ -26,6 +26,7 @@ async function main() {
       method: "POST",
       headers: { Authorization: "Bearer " + session.key },
       body: JSON.stringify({ op: "stop" }),
+      signal: AbortSignal.timeout(60000),
     }).catch((e) => {
       if (e.cause?.code !== "ECONNREFUSED") throw e;
     });
@@ -41,6 +42,13 @@ async function main() {
     );
     return;
   }
+  if (cmd === "check") {
+    const { check } = await import("../server/backup");
+    const report = await check(home, await connect());
+    console.log(JSON.stringify(report));
+    if (report.missing.length || report.corrupt.length) process.exitCode = 2;
+    return;
+  }
   if (cmd === "backup") {
     if (args.length !== 1) throw Error("Usage: storage backup new-directory");
     const session = await connect();
@@ -52,7 +60,7 @@ async function main() {
   if (cmd === "mcp") return (await import("../mcp")).mcp(script);
   if (!tools.concat("open", "status", "import").includes(cmd))
     throw Error(
-      'Usage: storage open | stop | status | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp',
+      'Usage: storage open | stop | status | check | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp',
     );
   if (cmd === "open") {
     const packaged = !!process.versions.electron;

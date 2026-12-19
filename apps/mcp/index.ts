@@ -5,7 +5,10 @@ export async function mcp(script: string) {
     await import("@modelcontextprotocol/sdk/server/stdio.js");
   const { z } = await import("zod");
   const { additions } = await import("../server/library");
-  const server = new McpServer({ name: "storage", version: "0.2.0" });
+  const server = new McpServer({
+    name: "storage",
+    version: process.env.STORAGE_BUILD_VERSION!,
+  });
   for (const [op, description, inputSchema] of [
     [
       "add",
@@ -22,7 +25,7 @@ export async function mcp(script: string) {
       "search",
       "Find cards by text. Empty query lists recent cards.",
       z.object({
-        query: z.string(),
+        query: z.string().max(250),
         limit: z.number().int().min(1).max(50).optional(),
       }),
     ],

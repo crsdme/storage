@@ -26,7 +26,8 @@ let win: BrowserWindow | undefined,
   tray: Tray | undefined,
   backend: Session | undefined;
 let widths: PanelWidths = {};
-let quitting = false,
+let stopping = false,
+  quitting = false,
   dirty = false,
   ru = false;
 function show() {
@@ -93,7 +94,7 @@ async function start() {
   backend = await connect(script);
   const origin = backend.origin;
   const status = await call(backend, "ping");
-  if (status.version !== 5)
+  if (status.version !== 6)
     throw Error(
       "The previous Storage service is still running. Stop it before upgrading.",
     );
@@ -221,6 +222,10 @@ async function start() {
 }
 app.on("before-quit", (e) => {
   if (quitting) return;
+  if (stopping) {
+    e.preventDefault();
+    return;
+  }
   if (
     win &&
     dirty &&
@@ -238,13 +243,13 @@ app.on("before-quit", (e) => {
     show();
     return;
   }
-  quitting = true;
   remember();
-  tray?.destroy();
   if (backend) {
     e.preventDefault();
+    stopping = true;
+    win?.setEnabled(false);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 60000);
     fetch(backend.origin + "/api", {
       method: "POST",
       headers: { Authorization: "Bearer " + backend.key },
@@ -253,11 +258,28 @@ app.on("before-quit", (e) => {
     })
       .then(async (r) => {
         if (!r.ok) throw Error(await r.text());
+        quitting = true;
+        tray?.destroy();
         app.quit();
       })
       .catch((e) => {
-        dialog.showErrorBox("Storage", String(e));
-        app.quit();
+        if (e.cause?.code === "ECONNREFUSED") {
+          quitting = true;
+          tray?.destroy();
+          app.quit();
+          return;
+        }
+        stopping = false;
+        win?.setEnabled(true);
+        show();
+        dialog.showErrorBox(
+          "Storage",
+          (ru
+            ? "Не удалось завершить работу. Сохраните изменения и повторите попытку."
+            : "Could not quit. Save your work and retry.") +
+            "\n" +
+            String(e),
+        );
       })
       .finally(() => clearTimeout(timeout));
   }

@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" };
 import { build } from "esbuild";
 import { build as viteBuild } from "vite";
 import { copyFile, mkdir } from "node:fs/promises";
@@ -23,6 +24,9 @@ for (const [source, name, format] of [
   await build({
     entryPoints: [source],
     bundle: true,
+    define: {
+      "process.env.STORAGE_BUILD_VERSION": JSON.stringify(pkg.version),
+    },
     packages: "external",
     platform: "node",
     target: "node24",
