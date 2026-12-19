@@ -1,0 +1,17 @@
+node_modules/
+*.lnk
+.lab/
+dist/
+release/
+/Storage.html
+.env
+.env.*
+!.env.example
+*.log
+session.json
+library.json
+library.sha256
+.storage-partial-*/
+/Library/
+/backups/
+*.zip

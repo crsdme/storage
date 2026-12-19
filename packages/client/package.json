@@ -1,0 +1,5 @@
+{
+  "name": "@storage/client",
+  "private": true,
+  "type": "module"
+}

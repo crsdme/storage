@@ -1,0 +1,5 @@
+{
+  "name": "@storage/server",
+  "private": true,
+  "type": "module"
+}

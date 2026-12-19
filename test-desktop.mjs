@@ -1,0 +1,176 @@
+import { _electron } from "playwright-core";
+import electron from "electron";
+import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
+const sandbox = mkdtempSync(join(tmpdir(), "Storage-electron-"));
+const env = {
+  ...process.env,
+  STORAGE_HOME: join(sandbox, "library"),
+  APPDATA: sandbox,
+  STORAGE_IDLE_MS: "25000",
+};
+delete env.ELECTRON_RUN_AS_NODE;
+const packaged = process.argv[2];
+const launch = () =>
+  _electron.launch({
+    executablePath: packaged || electron,
+    args: packaged ? [] : ["."],
+    env,
+    timeout: 18000,
+  });
+let expectedWidth;
+const cli = (...args) =>
+  JSON.parse(
+    execFileSync(process.execPath, ["core/storage.mjs", ...args], {
+      env,
+      encoding: "utf8",
+    }),
+  );
+for (const first of [true, false]) {
+  const app = await launch();
+  app
+    .process()
+    .stderr.on("data", (buf) => console.log(buf.toString().slice(-350)));
+  try {
+    const p = await app.firstWindow({ timeout: 17000 });
+    p.setDefaultTimeout(7500);
+    p.on("pageerror", (e) => console.log(e));
+    await p.locator("nav").waitFor();
+    await p.locator(".grip.left").waitFor();
+    if (first) {
+      const sidebar = p.locator("main > aside");
+      const original = (await sidebar.boundingBox()).width;
+      await p.locator(".grip.left").press("ArrowRight");
+      await p.waitForFunction(
+        (w) => document.querySelector("main > aside").offsetWidth > w,
+        original,
+      );
+      expectedWidth = (await sidebar.boundingBox()).width;
+      if (packaged) {
+        await p.getByText("Settings", { exact: true }).click();
+        await p
+          .getByRole("switch", { name: "Start in tray with Windows" })
+          .waitFor();
+        await p.keyboard.press("Escape");
+      }
+    } else
+      await p.waitForFunction(
+        (w) => document.querySelector("main > aside").offsetWidth === w,
+        expectedWidth,
+      );
+    assert.equal(
+      await p.evaluate(
+        () =>
+          !!window.storageDesktop &&
+          !window.require &&
+          !window.process &&
+          !location.hash,
+      ),
+      true,
+    );
+    if (first) {
+      await p.keyboard.press("Control+k");
+      const palette = p.getByRole("combobox");
+      await palette.fill("Keyboard shortcuts");
+      await palette.press("Enter");
+      await p.locator(".shortcuts").waitFor();
+      await p.keyboard.press("Escape");
+      await p.keyboard.press("Control+k");
+      await palette.fill("New folder");
+      await palette.press("Enter");
+      await p.getByPlaceholder("Title").fill("Ideas");
+      await p.getByText("Save", { exact: true }).click();
+      const ideas = p
+        .locator("nav .folder")
+        .getByText("Ideas", { exact: true });
+      await ideas.click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Edit folder" }).click();
+      await p.getByPlaceholder("Title").fill("Sketches");
+      await p.getByText("Save", { exact: true }).click();
+      await p.locator("nav .folder").getByText("Sketches").waitFor();
+      await p.locator("nav").getByText("Inbox", { exact: true }).click();
+      const quick = p.locator(".quick input");
+      await quick.fill("Сверить фотографии для нового каталога");
+      await quick.press("Enter");
+      await p
+        .locator(".detail h2")
+        .getByText("Сверить фотографии для нового каталога")
+        .waitFor();
+      assert.equal(await quick.inputValue(), "");
+      await p.locator(".entry").first().click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Move to folder" }).click();
+      await p.getByRole("option", { name: "Sketches", exact: true }).click();
+      await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
+      await p.keyboard.press("Control+k");
+      await palette.fill("Inbox");
+      await palette.press("Enter");
+      await p.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
+      await p.getByTitle("Switch item type").click();
+      await quick.fill("Review sketches");
+      await quick.press("Control+Enter");
+      assert.equal(
+        await p.getByPlaceholder("Title").inputValue(),
+        "Review sketches",
+      );
+      await p.keyboard.press("Escape");
+      assert.equal(await quick.inputValue(), "Review sketches");
+      await quick.press("Enter");
+      await p.locator(".detail h2").getByText("Review sketches").waitFor();
+      assert.equal(
+        cli("read", cli("search", "Review sketches")[0].id).type,
+        31,
+      );
+      await p.getByText("Settings", { exact: true }).click();
+      await p.getByText("Appearance", { exact: true }).click();
+      await p.getByRole("switch", { name: "Graphite background" }).click();
+      await p.locator("main.graphite").waitFor();
+      await p.keyboard.press("Escape");
+      cli("add", "Integration test", "--task");
+      await p.locator(".entry").getByText("Integration test").click();
+      await p.getByText("Edit", { exact: true }).click();
+      await p.locator("textarea").fill("Draft");
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].close(),
+      );
+      assert.equal(
+        await app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].isVisible(),
+        ),
+        false,
+      );
+      await app.evaluate(({ app }) => app.emit("second-instance"));
+      assert.equal(await p.locator("textarea").inputValue(), "Draft");
+      await p.getByText("Save", { exact: true }).click();
+      await p.locator(".detail p").getByText("Draft").waitFor();
+      await p.waitForTimeout(150);
+      assert.equal(
+        cli("read", cli("search", "Integration test")[0].id).body,
+        "Draft",
+      );
+    } else {
+      await p.locator("main.graphite").waitFor();
+      await p.locator(".entry").getByText("Integration test").click();
+      await p.locator(".detail p").getByText("Draft").waitFor();
+    }
+  } finally {
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBoxSync = () => 1;
+    });
+    await app.close();
+  }
+  for (
+    let n = 0;
+    n < 100 && existsSync(join(env.STORAGE_HOME, "session.json"));
+    n++
+  )
+    await sleep(100);
+  assert.ok(!existsSync(join(env.STORAGE_HOME, "session.json")));
+}
+rmSync(sandbox, { recursive: true, maxRetries: 4 });
+console.log(
+  "Electron, CLI integration, tray, clean shutdown and restart passed",
+);

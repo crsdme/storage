@@ -1,0 +1,291 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { chromium } from "playwright-core";
+import { execFileSync } from "node:child_process";
+import {
+  readFileSync,
+  mkdtempSync,
+  writeFileSync,
+  readdirSync,
+  rmSync,
+  existsSync,
+} from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import sharp from "sharp";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+const sandbox = mkdtempSync(join(tmpdir(), "Storage тест "));
+const home = join(sandbox, "library");
+const env = { ...process.env, STORAGE_HOME: home, STORAGE_IDLE_MS: "15000" };
+const cli = (...args) =>
+  JSON.parse(
+    execFileSync(process.execPath, ["core/storage.mjs", ...args], {
+      env,
+      encoding: "utf8",
+    }),
+  );
+const req = randomUUID();
+const create = () =>
+  cli(
+    "add",
+    "Фото кружки",
+    "--task",
+    "--due",
+    "2027-02-01",
+    "--request-id",
+    req,
+  );
+const a = create();
+assert.equal(create().id, a.id);
+assert.equal(cli("search", "кружка")[0].id, a.id);
+const session = JSON.parse(readFileSync(join(home, "session.json")));
+assert.equal(
+  (await fetch(session.origin + "/api", { method: "POST" })).status,
+  403,
+);
+const b = await chromium.launch({ channel: "msedge" });
+const agent = new Client({ name: "Storage-test", version: "1.0.0" });
+try {
+  const p = await b.newPage();
+  const dialogs = [];
+  p.on("dialog", async (dialog) => {
+    dialogs.push(dialog.message());
+    console.error(dialog.message());
+    await dialog.dismiss();
+  });
+  p.setDefaultTimeout(6000);
+  p.on("pageerror", (e) => console.error(e));
+  await p.goto(session.origin + "/#" + session.key);
+  await p.getByPlaceholder("Search", { exact: true }).fill("кружка");
+  await p.locator(".entry").getByText("Фото кружки", { exact: true }).waitFor();
+  await p.getByPlaceholder("Search", { exact: true }).fill("");
+  await p.locator(".entry").click();
+  await p.getByText("Edit", { exact: true }).click();
+  await p.locator("textarea").fill("Сохранить черновик");
+  await agent.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ["core/storage.mjs", "mcp"],
+      env,
+    }),
+  );
+  const invoke = async (name, args) => {
+    const result = await agent.callTool({
+      name: "storage_" + name,
+      arguments: args,
+    });
+    assert.ok(!result.isError, result.content[0].text);
+    return JSON.parse(result.content[0].text);
+  };
+  assert.equal((await agent.listTools()).tools.length, 4);
+  const m = await invoke("add", { name: "Another card" });
+  await p.locator(".entry").getByText("Another card").waitFor();
+  await p.getByText("Save", { exact: true }).click();
+  await p.locator(".detail").getByText("Сохранить черновик").waitFor();
+  assert.equal((await invoke("read", { id: a.id })).body, "Сохранить черновик");
+  await p.locator("nav button").filter({ hasText: "Activity" }).click();
+  await p.getByText("Undo", { exact: true }).click();
+  await p.getByText("Undo", { exact: true }).waitFor({ state: "detached" });
+  assert.equal(cli("read", a.id).body, "");
+  await p.getByTitle("New folder").click();
+  await p.getByPlaceholder("Title").fill("Проект");
+  await p.getByText("Save", { exact: true }).click();
+  await p.getByRole("heading", { name: "Проект" }).waitFor();
+  const folder = cli("folders")[0].id;
+  cli("add", "Запись", "--folder", folder);
+  await p.locator(".entry").getByText("Запись").waitFor();
+  assert.equal((await invoke("search", { query: "Another" }))[0].id, m.id);
+  const bytes = await sharp({
+    create: { width: 800, height: 600, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const file = join(home, "образец.png");
+  writeFileSync(file, bytes);
+  const retry = randomUUID();
+  const upload = () =>
+    cli(
+      "import",
+      file,
+      "--group",
+      "Import test",
+      "--folder",
+      folder,
+      "--context",
+      "Test photos",
+      "--request-id",
+      retry,
+    );
+  const imported = upload();
+  assert.equal(upload().id, imported.id);
+  await p.locator(".entry").filter({ hasText: "Import test" }).click();
+  await p.locator(".detail img").waitFor();
+  const download = p.waitForEvent("download");
+  await p.getByTitle("Download").click();
+  assert.deepEqual(readFileSync(await (await download).path()), bytes);
+  await p.getByText("New", { exact: true }).click();
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({ name: "copy.png", mimeType: "image/png", buffer: bytes });
+  await p.getByText("Save", { exact: true }).click();
+  await p.locator(".detail h2").getByText("copy.png").waitFor();
+  assert.equal(
+    readdirSync(join(home, "objects"), {
+      recursive: true,
+      withFileTypes: true,
+    }).filter((x) => x.isFile()).length,
+    1,
+  );
+  await p.locator("nav button").filter({ hasText: "Activity" }).click();
+  await p.getByText("Undo", { exact: true }).click();
+  await p.getByText("Undo", { exact: true }).waitFor({ state: "detached" });
+  assert.deepEqual(cli("read", imported.id).files, ["образец.png"]);
+  assert.deepEqual(readFileSync(file), bytes);
+  await p.getByText("Recover copy", { exact: true }).first().click();
+  assert.equal(await p.getByPlaceholder("Title").inputValue(), "copy.png");
+  await p.getByPlaceholder("Title").fill("Recovered asset");
+  await p.getByText("Save", { exact: true }).click();
+  await p.locator(".detail img").waitFor();
+  assert.equal(cli("search", "Recovered asset").length, 1);
+  await p.locator("nav button").filter({ hasText: "Inbox" }).click();
+  await p.locator("article").evaluate((el) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(["drag test"], "from-drop.txt"));
+    el.dispatchEvent(
+      new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }),
+    );
+  });
+  assert.equal(await p.getByPlaceholder("Title").inputValue(), "from-drop.txt");
+  await p.getByText("Cancel", { exact: true }).click();
+  const big = join(home, "large.bin");
+  writeFileSync(big, Buffer.alloc(6 * 1024 * 1024, 87));
+  const bundle = cli("import", big, file, "--group", "Bundle");
+  assert.equal(bundle.files, 2);
+  assert.equal(cli("search", "large.bin")[0].id, bundle.id);
+  await p.getByText("New", { exact: true }).click();
+  await p.locator("input[type=file]").setInputFiles(big);
+  await p.getByText("Save", { exact: true }).click();
+  await p.locator(".detail h2").getByText("large.bin").waitFor();
+  assert.equal(cli("search", "large.bin").length, 2);
+  assert.deepEqual(readdirSync(join(home, "staging")), []);
+  const inbox = join(home, "Inbox");
+  const capture = join(inbox, "Snapshot.png");
+  writeFileSync(capture, bytes);
+  writeFileSync(join(inbox, "Skip.tmp"), bytes);
+  await p.locator("nav button").filter({ hasText: "Inbox" }).click();
+  await p
+    .locator(".entry")
+    .getByText("Snapshot.png")
+    .waitFor({ timeout: 10000 });
+  assert.equal(cli("search", "Snapshot.png").length, 1);
+  assert.equal(cli("search", "Skip.tmp").length, 0);
+  assert.deepEqual(readFileSync(capture), bytes);
+  await p.getByText("Settings", { exact: true }).click();
+  await p.locator("select").selectOption("ru");
+  await p.getByText("Язык", { exact: false }).waitFor();
+  await p.evaluate(() => localStorage.clear());
+  await p.reload();
+  await p.getByText("Настройки", { exact: true }).waitFor();
+  await p.getByText("Календарь", { exact: true }).click();
+  await p.getByTitle("Следующий месяц").click();
+  const chosen = await p
+    .locator(".monthDays [aria-pressed=true]")
+    .getAttribute("data-day");
+  await p.getByText("Создать", { exact: true }).click();
+  assert.equal(await p.locator("input[type=date]").inputValue(), chosen);
+  await p.getByPlaceholder("Название").fill("Проверить даты");
+  await p.locator("input[type=datetime-local]").fill("2099-10-12T16:45");
+  await p.getByText("Добавить шаг").click();
+  await p.getByPlaceholder("Шаг", { exact: true }).fill("Просмотреть отчёт");
+  await p.getByText("Сохранить", { exact: true }).click();
+  await p.locator(".detail h2").getByText("Проверить даты").waitFor();
+  const dates = cli("read", cli("search", "Проверить даты")[0].id);
+  assert.equal(dates.due, chosen);
+  assert.equal(dates.steps[0].name, "Просмотреть отчёт");
+  await p.getByRole("checkbox", { name: "Просмотреть отчёт" }).click();
+  await p.locator(".steps input:checked").waitFor();
+  assert.ok(cli("read", dates.id).steps[0].done);
+  assert.equal(new Date(dates.remind).getHours(), 16);
+  await p.screenshot({ path: join(tmpdir(), "storage-calendar.png") });
+  await p.getByTitle("Напоминания", { exact: true }).click();
+  await p.locator(".agenda strong").getByText("Проверить даты").click();
+  assert.equal(
+    await p.locator(".monthDays [aria-pressed=true]").getAttribute("data-day"),
+    "2099-10-12",
+  );
+  await p.getByText("Настройки", { exact: true }).click();
+  await p.getByText("Вид", { exact: true }).click();
+  await p.getByRole("switch", { name: "Компактные строки" }).click();
+  await p.locator("main.compact").waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByPlaceholder("Поиск", { exact: true }).fill("отчёт");
+  await p.getByTitle("Сохранить поиск").click();
+  await p.locator("nav").getByText("отчёт", { exact: true }).waitFor();
+  await p.reload();
+  await p.locator("main.compact").waitFor();
+  await p.locator("nav").getByText("отчёт", { exact: true }).click();
+  await p.locator(".entry").getByText("Проверить даты").waitFor();
+  await p.locator("nav").getByTitle("Убрать поиск").click();
+  await p
+    .locator("nav")
+    .getByText("отчёт", { exact: true })
+    .waitFor({ state: "detached" });
+  const planned = await invoke("add", {
+    kind: "task",
+    name: "MCP reminder",
+    remind: "2099-03-10T18:30:00+02:00",
+  });
+  assert.equal(cli("read", planned.id).remind, "2099-03-10T16:30:00.000Z");
+  const cliTask = cli(
+    "add",
+    "CLI reminder",
+    "--task",
+    "--remind",
+    "2099-01-01T12:00",
+    "--step",
+    "First",
+    "--step",
+    "Second",
+  );
+  assert.equal(cli("read", cliTask.id).steps.length, 2);
+  assert.equal(new Date(cli("read", cliTask.id).remind).getHours(), 12);
+  const dest = home + "-backup",
+    recovered = home + "-restored";
+  assert.equal(cli("backup", dest).objects, 2);
+  assert.equal(cli("restore", dest, recovered).objects, 2);
+  const restored = await (
+    await import("./dist/library.mjs")
+  ).library(recovered);
+  try {
+    assert.deepEqual((await restored.run("read", { id: bundle.id })).files, [
+      "large.bin",
+      "образец.png",
+    ]);
+    const { rev } = await restored.run("sync");
+    await restored.run("add", { name: "New after restore" });
+    assert.equal((await restored.run("sync")).rev, rev + 1);
+  } finally {
+    await restored.close();
+  }
+  const { restore } = await import("./dist/backup.mjs");
+  await assert.rejects(restore(dest, recovered), /Destination exists/);
+  writeFileSync(join(dest, "library.json"), "modified");
+  await assert.rejects(
+    restore(dest, recovered + "-corrupt"),
+    /checksum mismatch/,
+  );
+  assert.deepEqual(dialogs, []);
+  console.log(
+    "Local CLI, PostgreSQL, MCP, UI sync, undo, language and folders passed",
+  );
+} finally {
+  await agent.close();
+  await b.close();
+  execFileSync(process.execPath, ["core/storage.mjs", "stop"], { env });
+  for (let i = 0; i < 100 && existsSync(join(home, "session.json")); i++)
+    await sleep(50);
+  if (!existsSync(join(home, "session.json")))
+    rmSync(sandbox, { recursive: true, maxRetries: 3 });
+}

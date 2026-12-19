@@ -1,0 +1,172 @@
+import {
+  tools,
+  home,
+  endpoint,
+  connect as start,
+  call,
+} from "../../packages/client";
+import { spawn } from "node:child_process";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
+import { resolve, basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { parseArgs } from "node:util";
+const script = fileURLToPath(import.meta.url);
+const connect = () => start(script);
+const [cmd = "open", ...args] = process.argv.slice(2);
+
+async function main() {
+  if (cmd === "stop") {
+    if (!existsSync(endpoint)) return;
+    const session = JSON.parse(readFileSync(endpoint, "utf8"));
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(session.origin))
+      throw Error("Invalid local endpoint");
+    const res = await fetch(session.origin + "/api", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.key },
+      body: JSON.stringify({ op: "stop" }),
+    }).catch((e) => {
+      if (e.cause?.code !== "ECONNREFUSED") throw e;
+    });
+    if (res && !res.ok) throw Error(await res.text());
+    return;
+  }
+  if (cmd === "restore") {
+    if (args.length !== 2)
+      throw Error("Usage: storage restore backup-directory new-library");
+    const { restore } = await import("../server/backup");
+    console.log(
+      JSON.stringify(await restore(resolve(args[0]), resolve(args[1]))),
+    );
+    return;
+  }
+  if (cmd === "backup") {
+    if (args.length !== 1) throw Error("Usage: storage backup new-directory");
+    const session = await connect();
+    const { backup } = await import("../server/backup");
+    console.log(JSON.stringify(await backup(home, resolve(args[0]), session)));
+    return;
+  }
+  if (cmd === "serve") return (await import("../server/http")).serve();
+  if (cmd === "mcp") return (await import("../mcp")).mcp(script);
+  if (!tools.concat("open", "status", "import").includes(cmd))
+    throw Error(
+      'Usage: storage open | stop | status | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp',
+    );
+  if (cmd === "open") {
+    const packaged = !!process.versions.electron;
+    const exe = packaged
+      ? process.execPath
+      : createRequire(import.meta.url)("electron");
+    const env = { ...process.env };
+    delete env.ELECTRON_RUN_AS_NODE;
+    spawn(exe, packaged ? [] : [resolve(dirname(script), "..")], {
+      env,
+      detached: true,
+      stdio: "ignore",
+    }).unref();
+    return;
+  }
+  const session = await connect();
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options:
+      cmd === "import"
+        ? {
+            context: { type: "string" },
+            group: { type: "string" },
+            folder: { type: "string" },
+            "request-id": { type: "string" },
+          }
+        : cmd === "add"
+          ? {
+              task: { type: "boolean" },
+              body: { type: "string" },
+              due: { type: "string" },
+              remind: { type: "string" },
+              step: { type: "string", multiple: true },
+              folder: { type: "string" },
+              "request-id": { type: "string" },
+            }
+          : {},
+  });
+  if (cmd === "import") {
+    if (!positionals.length) throw Error("Specify one or more files");
+    if (
+      values.folder &&
+      values.folder !== "inbox" &&
+      !String(values.context ?? "").trim()
+    )
+      throw Error("Provide --context outside Inbox");
+    const files = [];
+    for (const filename of positionals) {
+      const before = await stat(filename);
+      if (!before.isFile()) throw Error("Expected a regular file: " + filename);
+      const response = await fetch(session.origin + "/objects", {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer " + session.agentKey,
+          "Content-Length": String(before.size),
+        },
+        duplex: "half",
+        body: before.size ? createReadStream(filename) : Buffer.alloc(0),
+      } as unknown as RequestInit);
+      if (!response.ok) throw Error(await response.text());
+      const info = await response.json();
+      const after = await stat(filename);
+      if (before.size !== after.size || before.mtimeMs !== after.mtimeMs)
+        throw Error("Source changed during import: " + filename);
+      files.push({ ...(info as object), name: basename(filename) });
+    }
+    const result = await call(session, "import", {
+      name: values.group || files[0].name,
+      folder: values.folder,
+      body: values.context,
+      requestId: values["request-id"],
+      files,
+    });
+    console.log(JSON.stringify({ ...result, files: files.length }));
+    return;
+  }
+  if (
+    positionals.length > 1 ||
+    (["read", "add"].includes(cmd) && !positionals[0])
+  )
+    throw Error("Use one quoted title, query or ID.");
+  if (values.remind) {
+    const { z } = await import("zod");
+    if (
+      !z.iso.datetime({ local: true, offset: true }).safeParse(values.remind)
+        .success
+    )
+      throw Error(
+        "Expected --remind YYYY-MM-DDTHH:mm or ISO datetime with offset",
+      );
+  }
+  const arg =
+    cmd === "add"
+      ? {
+          name: positionals[0],
+          body: values.body,
+          due: values.due,
+          steps: values.step,
+          remind: values.remind
+            ? new Date(String(values.remind)).toISOString()
+            : undefined,
+          folder: values.folder,
+          kind: values.task ? "task" : "note",
+          requestId: values["request-id"],
+        }
+      : cmd === "read"
+        ? { id: positionals[0] }
+        : { query: positionals[0] };
+  console.log(
+    JSON.stringify(await call(session, cmd === "status" ? "ping" : cmd, arg)),
+  );
+}
+main().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});

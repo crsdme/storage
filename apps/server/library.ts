@@ -1,0 +1,460 @@
+import type { Transaction } from "@electric-sql/pglite";
+export type Library = Awaited<ReturnType<typeof library>>;
+import type {
+  Session,
+  Archive,
+  Reminder,
+  Card,
+} from "../../packages/contracts";
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { z } from "zod";
+import { attachment, objects, migrate } from "./objects";
+
+const id = z.uuid();
+const title = z.string().trim().min(1).max(512);
+export const fields = {
+  name: title,
+  body: z.string().max(500000).default(""),
+  folder: z.union([id, z.literal("inbox")]).default("inbox"),
+  due: z.union([z.iso.date(), z.literal("")]).default(""),
+  remind: z
+    .union([z.iso.datetime({ offset: true }), z.literal("")])
+    .default("")
+    .transform((v) => (v ? new Date(v).toISOString() : "")),
+};
+const card = z.object({
+  ...fields,
+  id,
+  type: z.literal([31, 32, 33]),
+  star: z.boolean().default(false),
+  pin: z.boolean().default(false),
+  done: z.boolean().default(false),
+  steps: z
+    .array(z.object({ name: title, done: z.boolean().default(false) }))
+    .max(100)
+    .default([]),
+  files: z.array(attachment).default([]),
+});
+export const additions = z.object({
+  ...fields,
+  kind: z.enum(["note", "task"]).default("note"),
+  steps: z.array(title).max(100).optional(),
+  requestId: id.optional(),
+});
+const searchable = (x: Card) =>
+  [
+    x.name,
+    x.body,
+    ...(x.steps ?? []).map((s) => s.name),
+    ...x.files.map((f) => f.name),
+  ]
+    .join(" ")
+    .toLowerCase();
+export async function library(home: string) {
+  const store = await objects(home);
+  const db = new PGlite(join(home, "db"), { extensions: { pg_trgm } });
+  await db.exec(`
+ CREATE EXTENSION IF NOT EXISTS pg_trgm;
+ CREATE TABLE IF NOT EXISTS preferences (key text primary key, value text not null);
+ CREATE TABLE IF NOT EXISTS folders(id uuid primary key, name text not null,parent uuid references folders(id));
+ CREATE UNIQUE INDEX IF NOT EXISTS unique_folder ON folders(lower(name),parent) NULLS NOT DISTINCT;
+ CREATE TABLE IF NOT EXISTS cards(id uuid primary key,data jsonb not null,txt text not null);
+ CREATE INDEX IF NOT EXISTS next_reminder ON cards ((data->>'remind')) WHERE data->>'remind'<>'' AND data->>'done'='false';
+ CREATE INDEX IF NOT EXISTS terms ON cards USING gin(to_tsvector('russian',txt));
+ CREATE INDEX IF NOT EXISTS grams ON cards USING gin(txt gin_trgm_ops);
+ CREATE TABLE IF NOT EXISTS events(seq serial primary key,summary jsonb not null, previous jsonb,request_id uuid unique,payload jsonb);
+ `);
+  await db.transaction(async (tx) => {
+    if (
+      !(await tx.query("select 1 from preferences where key='objects-v1'")).rows
+        .length
+    ) {
+      await migrate(tx, store);
+      await tx.query("insert into preferences values ('objects-v1','ready')");
+    }
+  });
+  const all = async <T = Record<string, any>>(
+    tx: Transaction | PGlite,
+    sql: string,
+    args: unknown[] = [],
+  ) => (await tx.query<T>(sql, args)).rows;
+  const revision = async (tx: Transaction) =>
+    (await all(tx, "select coalesce(max(seq),0) as n from events"))[0].n;
+  async function snapshot(tx: Transaction, rev: number) {
+    const folders = (await all(tx, "select * from folders order by name")).map(
+      ({ id, name, parent }) => (parent ? [id, name, parent] : [id, name]),
+    );
+    const items = (await all(tx, "select data from cards")).map((r) => r.data);
+    const events = (
+      await all(
+        tx,
+        "select seq,summary,jsonb_typeof(previous)='object' as recoverable from events order by seq desc limit 150",
+      )
+    ).map((r) => ({ ...r.summary, seq: r.seq, recoverable: r.recoverable }));
+    const language =
+      (await all(tx, "select value from preferences where key='language'"))[0]
+        ?.value || "en";
+    return {
+      language,
+      searches: JSON.parse(
+        (await all(tx, "select value from preferences where key='searches'"))[0]
+          ?.value || "[]",
+      ),
+      preferences: Object.fromEntries(
+        (
+          await all(
+            tx,
+            "select key,value from preferences where key in ('compact','counts','notifications','privateAlerts','wide','graphite','motionless')",
+          )
+        ).map((r) => [r.key, r.value === "true"]),
+      ),
+      rev,
+      items,
+      events,
+      folders,
+      undo:
+        events.length &&
+        !events[0].folderEvent &&
+        [49, 50, 51].includes(events[0].action)
+          ? { id: events[0].id }
+          : null,
+    };
+  }
+  async function run(op: string, arg: Record<string, any> = {}, actor = "CLI") {
+    return db.transaction(async (tx) => {
+      let rev = await revision(tx);
+      if (op === "searches") {
+        const searches = z
+          .array(
+            z.object({
+              query: z.string().trim().min(1).max(250),
+              filter: z.literal([9, 31, 32, 33]),
+              grid: z.boolean(),
+            }),
+          )
+          .max(50)
+          .parse(arg.searches);
+        await tx.query(
+          "insert into preferences values ('searches',$1) on conflict(key) do update set value=excluded.value",
+          [JSON.stringify(searches)],
+        );
+        return { rev };
+      }
+      if (op === "preference") {
+        const key = z
+          .enum([
+            "compact",
+            "counts",
+            "notifications",
+            "privateAlerts",
+            "wide",
+            "graphite",
+            "motionless",
+          ])
+          .parse(arg.key);
+        await tx.query(
+          "insert into preferences values ($1,$2) on conflict(key) do update set value=excluded.value",
+          [key, String(z.boolean().parse(arg.value))],
+        );
+        return { rev };
+      }
+      if (op === "language") {
+        await tx.query(
+          "insert into preferences values ('language',$1) on conflict(key) do update set value=excluded.value",
+          [z.enum(["en", "ru"]).parse(arg.language)],
+        );
+        return { rev };
+      }
+      if (op === "sync") return rev === arg.rev ? { rev } : snapshot(tx, rev);
+      if (op === "previous") {
+        const old = (
+          await all(tx, "select previous from events where seq=$1", [
+            z.number().int().positive().parse(arg.seq),
+          ])
+        )[0]?.previous;
+        if (!old) throw Error("No previous version");
+        return old;
+      }
+      if (op === "folders")
+        return all(tx, "select id,name,parent from folders order by name");
+      if (op === "search") {
+        const term = z
+          .string()
+          .max(250)
+          .parse(arg.query ?? "")
+          .trim()
+          .toLowerCase();
+        return all(
+          tx,
+          `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'due' as due from cards
+ where $1='' or strpos(txt,$1)>0 or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1) or $1 <% txt
+ order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,word_similarity($1,txt) desc,(data->>'time')::bigint desc limit $2`,
+          [
+            term,
+            z
+              .number()
+              .int()
+              .min(1)
+              .max(50)
+              .parse(arg.limit ?? 5),
+          ],
+        );
+      }
+      if (op === "read") {
+        const x = (
+          await all(tx, "select data from cards where id=$1", [
+            id.parse(arg.id),
+          ])
+        )[0]?.data;
+        if (!x) throw Error("Card not found");
+        return { ...x, files: x.files.map((f: { name: string }) => f.name) };
+      }
+      if (!["add", "import"].includes(op) && arg.rev !== rev) {
+        // A concurrent capture in another card must not invalidate this draft.
+        const unaffected =
+          ["put", "remove"].includes(op) &&
+          Number.isSafeInteger(arg.rev) &&
+          arg.rev >= 0 &&
+          arg.rev < rev &&
+          !(
+            await all(
+              tx,
+              "select 1 from events where seq>$1 and summary->>'id'=$2 limit 1",
+              [arg.rev, id.parse(arg.item.id)],
+            )
+          ).length;
+        if (!unaffected)
+          throw Error("Conflict: reload the current version / Обновите данные");
+      }
+      const time = Date.now();
+      let summary,
+        previous = null,
+        payload = null,
+        requestId = null;
+      if (op === "folder" || op === "updateFolder") {
+        const row = z.tuple([id, title, id.nullish()]).parse(arg.row);
+        if (op === "updateFolder") {
+          const [existing] = await all(
+            tx,
+            "select name,parent from folders where id=$1",
+            [row[0]],
+          );
+          if (
+            !existing ||
+            existing.name !== arg.before?.[0] ||
+            existing.parent !== (arg.before?.[1] ?? null)
+          )
+            throw Error("Folder changed / Папка изменилась");
+          if (
+            row[2] &&
+            (
+              await all(
+                tx,
+                `with recursive subtree as (select id from folders where id=$1 union select f.id from folders f join subtree s on f.parent=s.id) select 1 from subtree where id=$2`,
+                [row[0], row[2]],
+              )
+            ).length
+          )
+            throw Error("Circular nesting / Циклическая вложенность");
+        }
+        await tx.query(
+          op === "updateFolder"
+            ? "update folders set name=$2,parent=$3 where id=$1"
+            : "insert into folders values ($1,$2,$3)",
+          [row[0], row[1], row[2] ?? null],
+        );
+        summary = {
+          id: row[0],
+          name: row[1],
+          author: actor,
+          action: op === "folder" ? 50 : 49,
+          time,
+          folderEvent: true,
+        };
+      } else {
+        let next, key, action;
+        if (op === "undo") {
+          const last = (
+            await all(tx, "select * from events where seq=$1", [rev])
+          )[0];
+          if (!last || last.summary.folderEvent || last.summary.action === 28)
+            throw Error("Nothing to undo");
+          key = last.summary.id;
+          next = last.previous;
+          action = 28;
+        } else if (op === "add" || op === "import") {
+          payload =
+            op === "import"
+              ? z
+                  .object({
+                    ...fields,
+                    files: z.array(attachment).min(1),
+                    requestId: id.optional(),
+                  })
+                  .parse(arg)
+              : additions.parse(arg);
+          if (
+            op === "import" &&
+            payload.folder !== "inbox" &&
+            !payload.body.trim()
+          )
+            throw Error("Provide --context outside Inbox");
+          requestId = payload.requestId ?? null;
+          if (requestId) {
+            const prior = (
+              await all(
+                tx,
+                'select summary,(\'{"remind":""}\'::jsonb || payload)=$2::jsonb as same from events where request_id=$1',
+                [requestId, JSON.stringify(payload)],
+              )
+            )[0];
+            if (prior) {
+              if (!prior.same) throw Error("Request ID reused");
+              return prior.summary;
+            }
+          }
+          key = randomUUID();
+          next = card.parse({
+            ...payload,
+            steps: ("steps" in payload ? payload.steps : undefined)?.map(
+              (name) => ({ name, done: false }),
+            ),
+            id: key,
+            type:
+              op === "import"
+                ? 33
+                : "kind" in payload && payload.kind === "task"
+                  ? 31
+                  : 32,
+          });
+        } else if (op === "put" || op === "remove") {
+          key = id.parse(arg.item.id);
+          next = op === "put" ? card.parse(arg.item) : null;
+        } else throw Error("Unknown operation");
+        previous =
+          (await all(tx, "select data from cards where id=$1", [key]))[0]
+            ?.data ?? null;
+        if (next) {
+          for (const f of next.files) await store.verify(f);
+          if (
+            next.folder !== "inbox" &&
+            !(await all(tx, "select 1 from folders where id=$1", [next.folder]))
+              .length
+          )
+            throw Error("Folder not found");
+          if (next.due && next.type !== 31)
+            throw Error("Only tasks have due dates");
+          if (!action)
+            next = {
+              ...next,
+              time,
+              author: previous?.author || actor,
+              doneAt: next.done ? previous?.doneAt || time : null,
+            };
+          await tx.query(
+            "insert into cards values ($1,$2,$3) on conflict(id) do update set data=excluded.data,txt=excluded.txt",
+            [key, JSON.stringify(next), searchable(next)],
+          );
+        } else {
+          if (!previous) throw Error("Card not found");
+          await tx.query("delete from cards where id=$1", [key]);
+        }
+        const { name, folder } = next || previous;
+        summary = {
+          id: key,
+          name,
+          folder,
+          time,
+          author: actor,
+          action: action ?? (!next ? 51 : previous ? 49 : 50),
+        };
+      }
+      await tx.query(
+        "insert into events(summary,previous,request_id,payload) values($1,$2,$3,$4)",
+        [
+          JSON.stringify(summary),
+          JSON.stringify(previous),
+          requestId,
+          JSON.stringify(payload),
+        ],
+      );
+      if (op === "add" || op === "import") return summary;
+      return snapshot(tx, await revision(tx));
+    });
+  }
+  const hasRequest = async (requestId: string) =>
+    (await db.query("select 1 from events where request_id=$1", [requestId]))
+      .rows.length > 0;
+  // The receipt includes the chosen instant. Edits to the title or body do not re-arm an alert.
+  const pendingSQL = `select data->>'name' as name, data->>'remind' as instant,
+     'notified:'||c.id::text||':'||(data->>'remind') as receipt,
+     (select value from preferences where key='language') as language
+     from cards c where data->>'remind'<>'' and data->>'done'='false'
+     and not exists (select 1 from preferences where key='notifications' and value='false')
+     and not exists (select 1 from preferences where key='notified:'||c.id::text||':'||(data->>'remind'))`;
+  const pendingReminders = (until: number) =>
+    all<Reminder>(
+      db,
+      pendingSQL + " and data->>'remind' <= $1 order by instant",
+      [new Date(until).toISOString()],
+    );
+  const hasReminders = async () =>
+    !!(await all(db, pendingSQL + " limit 1")).length;
+  const privateAlerts = async () =>
+    !!(
+      await all(
+        db,
+        "select 1 from preferences where key='privateAlerts' and value='true'",
+      )
+    ).length;
+  const recordReminders = (rows: Reminder[]) =>
+    db.transaction(async (tx) => {
+      for (const row of rows)
+        await tx.query(
+          "insert into preferences(key,value) values ($1,$2) on conflict do nothing",
+          [row.receipt, new Date().toISOString()],
+        );
+    });
+  const tables = ["preferences", "folders", "cards", "events"] as const;
+  const exportData = () =>
+    db.transaction(async (tx) => {
+      const data: Record<string, unknown> = { version: 1 };
+      for (const table of tables)
+        data[table] = await all(tx, "select * from " + table);
+      return data;
+    });
+  // Called only for a fresh, private recovery directory.
+  const restoreData = (data: Archive) =>
+    db.transaction(async (tx) => {
+      if ((await revision(tx)) !== 0) throw Error("Non-empty destination");
+      await tx.query("delete from preferences");
+      for (const table of tables) {
+        await tx.query(
+          "insert into " +
+            table +
+            " select * from jsonb_populate_recordset(null::" +
+            table +
+            ",$1::jsonb)",
+          [JSON.stringify(data[table])],
+        );
+      }
+      const last = await revision(tx);
+      if (last)
+        await tx.query("select setval('events_seq_seq',$1,true)", [last]);
+    });
+  return {
+    run,
+    store,
+    hasRequest,
+    exportData,
+    restoreData,
+    pendingReminders,
+    hasReminders,
+    privateAlerts,
+    recordReminders,
+    close: () => db.close(),
+  };
+}

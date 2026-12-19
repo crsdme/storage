@@ -1,0 +1,212 @@
+import { home, endpoint, tools } from "../../packages/client";
+import { randomUUID, createHash } from "node:crypto";
+import { createServer } from "node:http";
+import { createServer as lockServer, type AddressInfo } from "node:net";
+import { spawn } from "node:child_process";
+import { writeFileSync, readFileSync, createReadStream } from "node:fs";
+import { unlink, stat } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
+export async function serve() {
+  const lock = lockServer((socket) => socket.destroy());
+  lock.on("error", (e: NodeJS.ErrnoException) => {
+    if (e.code === "EADDRINUSE") process.exit(0);
+    throw e;
+  });
+  lock.listen(
+    "\\\\.\\pipe\\storage-" +
+      createHash("sha256").update(home.toLowerCase()).digest("hex"),
+  );
+  await new Promise((ok) => lock.once("listening", ok));
+  const lib = await (await import("./library")).library(home);
+  const inbox = await (await import("./inbox")).inbox(home, lib);
+  const reminders = (await import("./reminders")).scheduler(lib);
+  reminders.tick();
+  const downloads = new Map<
+    string,
+    { until: number; name: string; hash: string }
+  >();
+  const key = randomUUID(),
+    agentKey = randomUUID();
+  let last = Date.now(),
+    origin: string;
+  let transfers = 0;
+  const html = readFileSync(
+    new URL("./web/index.html", import.meta.url),
+    "utf8",
+  );
+  const hashes = Array.from(
+    html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi),
+    (m) =>
+      "'sha256-" +
+      createHash("sha256")
+        .update(m[1].replace(/\r\n?/g, "\n"))
+        .digest("base64") +
+      "'",
+  ).join(" ");
+  const server = createServer(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; img-src data: blob:; font-src data:; script-src " +
+        hashes +
+        "; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    );
+    if (
+      "http://" + req.headers.host !== origin ||
+      (req.headers.origin && req.headers.origin !== origin)
+    )
+      return res.writeHead(403).end();
+    if (req.method === "GET" && req.url === "/") {
+      res.writeHead(200, { "Content-Type": "text/html;charset=utf-8" });
+      return res.end(html);
+    }
+    const agent = req.headers.authorization === "Bearer " + agentKey;
+    const ui = req.headers.authorization === "Bearer " + key;
+    try {
+      if (req.method === "GET" && req.url && downloads.has(req.url)) {
+        const ticket = downloads.get(req.url)!;
+        downloads.delete(req.url);
+        if (ticket.until < Date.now()) return res.writeHead(410).end();
+        const src = lib.store.path(ticket.hash);
+        const { size } = await stat(src);
+        res.writeHead(200, {
+          "Content-Type": "application/octet-stream",
+          "Content-Length": size,
+          "Content-Disposition":
+            "attachment; filename*=UTF-8''" +
+            encodeURIComponent(ticket.name).replaceAll("'", "%27"),
+        });
+        return await pipeline(createReadStream(src), res);
+      }
+      if ((ui || agent) && req.method === "PUT" && req.url === "/objects") {
+        transfers++;
+        try {
+          const file = await lib.store.put(
+            req,
+            Number(req.headers["content-length"]),
+          );
+          return res.end(JSON.stringify(file));
+        } finally {
+          last = Date.now();
+          transfers--;
+        }
+      }
+      if (ui && req.method === "GET" && req.url?.startsWith("/preview/")) {
+        const data = await lib.store.preview(req.url.slice(9));
+        res.writeHead(200, { "Content-Type": "image/webp" });
+        return res.end(data);
+      }
+    } catch (e) {
+      if (!res.headersSent) res.writeHead(400).end(e.message);
+      return;
+    }
+    if (
+      req.method !== "POST" ||
+      req.url !== "/api" ||
+      (!agent && req.headers.authorization !== "Bearer " + key)
+    )
+      return res.writeHead(403).end();
+    try {
+      last = Date.now();
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 40 * 1024 * 1024) throw Error("Request exceeds 40 MB");
+        chunks.push(chunk);
+      }
+      const { op, arg, actor } = JSON.parse(Buffer.concat(chunks).toString());
+      if (ui && op === "stop") {
+        if (transfers) throw Error("Import in progress");
+        res.end("{}");
+        stop();
+        return;
+      }
+      if (ui && op === "backup")
+        return res.end(JSON.stringify(await lib.exportData()));
+      if (ui && op === "openInbox") {
+        spawn("explorer.exe", [inbox.path], {
+          detached: true,
+          stdio: "ignore",
+        }).unref();
+        return res.end("{}");
+      }
+      if (ui && op === "download") {
+        lib.store.path(arg.hash);
+        const url = "/download/" + randomUUID();
+        downloads.set(url, {
+          hash: arg.hash,
+          name: String(arg.name),
+          until: Date.now() + 30000,
+        });
+        setTimeout(() => downloads.delete(url), 30000).unref();
+        return res.end(JSON.stringify({ url }));
+      }
+      if (
+        !(
+          agent
+            ? tools.concat("ping", "import")
+            : [
+                "sync",
+                "put",
+                "remove",
+                "folder",
+                "updateFolder",
+                "undo",
+                "language",
+                "previous",
+                "preference",
+                "searches",
+                "search",
+              ]
+        ).includes(op)
+      )
+        throw Error("Access denied");
+      const result: Record<string, unknown> =
+        op === "ping"
+          ? {
+              home,
+              inbox: inbox.status(),
+              version: 5,
+              notificationError: reminders.status(),
+            }
+          : await lib.run(
+              op,
+              arg,
+              agent ? (actor === "MCP" ? "MCP" : "CLI") : "You",
+            );
+      if (op === "sync") {
+        result.inbox = inbox.status();
+        result.notificationError = reminders.status();
+      }
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(result));
+    } catch (e) {
+      res.writeHead(400).end(e.message);
+    }
+  });
+  server.listen(0, "127.0.0.1", () => {
+    origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+    writeFileSync(endpoint, JSON.stringify({ origin, key, agentKey }));
+  });
+  let stopping = false;
+  function stop() {
+    if (stopping) return;
+    stopping = true;
+    clearInterval(timer);
+    server.close(async () => {
+      await inbox.stop();
+      await reminders.stop();
+      await lib.close();
+      await unlink(endpoint).catch(() => {});
+      lock.close();
+    });
+  }
+  const timer = setInterval(async () => {
+    if (
+      !transfers &&
+      Date.now() - last > Number(process.env.STORAGE_IDLE_MS || 900000)
+    )
+      if (!(await lib.hasReminders())) stop();
+  }, 2000);
+}

@@ -1,0 +1,56 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const b = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.setDefaultTimeout(3500);
+  p.on("pageerror", (e) => console.log(e));
+  await p.goto(new URL("Storage.html", import.meta.url).href);
+  const btn = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  await p.locator(".detail img").waitFor();
+  await p.screenshot({ path: process.env.TEMP + "/storage-shot.png" });
+  await btn("New");
+  await p.getByPlaceholder("Title").fill("Test card");
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "sample.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("abc"),
+    });
+  await btn("Save");
+  await p.locator(".detail").getByText("sample.txt").waitFor();
+  await p.reload();
+  await p.getByPlaceholder("Search").fill("sample.txt");
+  await p.locator(".entry").click();
+  await btn("Edit");
+  await p.getByPlaceholder("Title").fill("Changed");
+  await btn("Save");
+  await btn("Activity");
+  await btn("Undo");
+  await p.getByPlaceholder("Search").fill("Test card");
+  assert.equal(await p.locator(".entry").count(), 1);
+  await btn("Settings");
+  await p.locator("select").selectOption("ru");
+  await p.keyboard.press("Escape");
+  await p.reload();
+  await p.getByText("Настройки").waitFor();
+  await btn("Новая папка");
+  await p.getByPlaceholder("Название").fill("Проект");
+  await btn("Сохранить");
+  await p.getByRole("heading", { name: "Проект" }).waitFor();
+  for (const width of [1366, 940]) {
+    await p.setViewportSize({width,height:768});
+    await p.reload();
+    await p.locator(".detail img").waitFor();
+    assert.ok(await p.locator(".detail").evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+    await btn("Закрыть");
+    if(width===940) await btn("Боковая панель");
+    await p.locator("nav button").filter({hasText:"Файлы"}).click();
+    await p.locator(".grid").first().waitFor();
+  }
+  console.log("passed");
+} finally {
+  await b.close();
+}
