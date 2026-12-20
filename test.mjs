@@ -9,6 +9,18 @@ try {
   const btn = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   await p.locator(".detail img").waitFor();
+  const demoImage = p.locator(".detail .attachmentPreview").first();
+  await demoImage.click();
+  const gallery = p.getByRole("dialog", { name: "Attachment gallery" });
+  await gallery.getByRole("img").waitFor();
+  const bounds = await gallery.boundingBox();
+  assert.equal(Math.round(bounds.width), 1440);
+  assert.equal(Math.round(bounds.height), 900);
+  await p.keyboard.press("Escape");
+  await gallery.waitFor({ state: "detached" });
+  assert.ok(
+    await demoImage.evaluate((button) => document.activeElement === button),
+  );
   await p.screenshot({ path: process.env.TEMP + "/storage-shot.png" });
   await btn("New");
   await p.getByPlaceholder("Title").fill("Test card");

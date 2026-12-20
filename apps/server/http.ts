@@ -96,7 +96,12 @@ export async function serve() {
           }
         }
         if (ui && req.method === "GET" && req.url?.startsWith("/preview/")) {
-          const data = await lib.store.preview(req.url.slice(9));
+          const path = req.url.slice("/preview/".length);
+          const gallery = path.startsWith("gallery/");
+          const data = await lib.store.preview(
+            gallery ? path.slice("gallery/".length) : path,
+            gallery,
+          );
           res.writeHead(200, { "Content-Type": "image/webp" });
           return res.end(data);
         }

@@ -86,9 +86,9 @@ export async function objects(home: string) {
     if ((await stat(path(f.hash))).size !== f.size)
       throw Error("Invalid object size");
   }
-  async function preview(h: string) {
+  async function preview(h: string, gallery = false) {
     const src = path(h),
-      dest = join(cache, h + ".webp");
+      dest = join(cache, h + (gallery ? "-gallery.webp" : ".webp"));
     try {
       return await readFile(dest);
     } catch (e) {
@@ -101,7 +101,10 @@ export async function objects(home: string) {
       throw Error("No preview");
     const data = await image
       .autoOrient()
-      .resize(640, 480, { fit: "inside", withoutEnlargement: true })
+      .resize(gallery ? 2560 : 640, gallery ? 1600 : 480, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
       .webp({ quality: 81 })
       .toBuffer();
     const tmp = join(staging, "storage-" + randomUUID() + ".part");

@@ -271,6 +271,21 @@ try {
   assert.equal(upload().id, imported.id);
   await p.locator(".entry").filter({ hasText: "Import test" }).click();
   await p.locator(".detail img").waitFor();
+  const gallery = p.getByRole("dialog", { name: "Attachment gallery" });
+  const singleImage = p.getByRole("button", {
+    name: "Open image “образец.png”",
+  });
+  await singleImage.press("Enter");
+  await gallery.getByRole("img", { name: "образец.png" }).waitFor();
+  assert.equal(
+    await gallery.getByRole("button", { name: "Next image" }).count(),
+    0,
+  );
+  await p.keyboard.press("Escape");
+  await gallery.waitFor({ state: "detached" });
+  assert.ok(
+    await singleImage.evaluate((button) => document.activeElement === button),
+  );
   const download = p.waitForEvent("download");
   await p.getByTitle("Download").click();
   assert.deepEqual(readFileSync(await (await download).path()), bytes);
@@ -319,6 +334,89 @@ try {
   await p.locator(".detail h2").getByText("large.bin").waitFor();
   assert.equal(cli("search", "large.bin").length, 2);
   assert.deepEqual(readdirSync(join(home, "staging")), []);
+  const largeImage = join(home, "gallery-wide.png");
+  writeFileSync(
+    largeImage,
+    await sharp({
+      create: { width: 1440, height: 960, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer(),
+  );
+  const galleryNotes = join(home, "gallery-notes.txt");
+  writeFileSync(galleryNotes, "Notes between two images.");
+  const mixed = cli(
+    "import",
+    file,
+    galleryNotes,
+    largeImage,
+    "--group",
+    "Gallery mixed",
+  );
+  await p.locator(".entry").filter({ hasText: "Gallery mixed" }).click();
+  const notes = p
+    .locator(".attachment")
+    .filter({ hasText: "gallery-notes.txt" });
+  await notes.getByTitle("Download").waitFor();
+  assert.equal(await notes.locator("button.attachmentPreview").count(), 0);
+  await p.evaluate(() => {
+    window.galleryRevoked = [];
+    const revoke = URL.revokeObjectURL;
+    URL.revokeObjectURL = (url) => {
+      window.galleryRevoked.push(url);
+      revoke(url);
+    };
+  });
+  const firstImage = p.getByRole("button", {
+    name: "Open image “образец.png”",
+  });
+  await firstImage.click();
+  const original = gallery.getByRole("img", { name: "образец.png" });
+  await original.waitFor();
+  const firstUrl = await original.getAttribute("src");
+  await gallery.getByText("1 / 2", { exact: true }).waitFor();
+  assert.equal(
+    await gallery
+      .getByRole("button", { name: "Previous image" })
+      .getAttribute("aria-disabled"),
+    "true",
+  );
+  await p.keyboard.press("ArrowRight");
+  await gallery.getByText("2 / 2", { exact: true }).waitFor();
+  const wide = gallery.getByRole("img", { name: "gallery-wide.png" });
+  await wide.waitFor();
+  await p.waitForFunction(
+    () => document.querySelector(".galleryStage img").naturalWidth === 1440,
+  );
+  await p.waitForFunction(
+    (url) => window.galleryRevoked.includes(url),
+    firstUrl,
+  );
+  const secondUrl = await wide.getAttribute("src");
+  assert.equal(
+    await gallery
+      .getByRole("button", { name: "Next image" })
+      .getAttribute("aria-disabled"),
+    "true",
+  );
+  await p.keyboard.press("ArrowLeft");
+  await gallery.getByText("1 / 2", { exact: true }).waitFor();
+  await p.waitForFunction(
+    (url) => window.galleryRevoked.includes(url),
+    secondUrl,
+  );
+  await gallery.getByRole("button", { name: "Next image" }).click();
+  await wide.waitFor();
+  const lastUrl = await wide.getAttribute("src");
+  await gallery.getByRole("button", { name: "Close gallery" }).click();
+  await gallery.waitFor({ state: "detached" });
+  await p.waitForFunction(
+    (url) => window.galleryRevoked.includes(url),
+    lastUrl,
+  );
+  assert.ok(
+    await firstImage.evaluate((button) => document.activeElement === button),
+  );
   const inbox = join(home, "Inbox");
   const capture = join(inbox, "Snapshot.png");
   writeFileSync(capture, bytes);
@@ -426,14 +524,14 @@ try {
     ),
     "uncommitted object",
   );
-  assert.equal(check.referenced, 2);
+  assert.equal(check.referenced, 4);
   assert.deepEqual(check.corrupt, []);
   assert.deepEqual(check.missing, []);
   assert.ok(check.unreferenced.length > 0);
   const dest = home + "-backup",
     recovered = home + "-restored";
-  assert.equal(cli("backup", dest).objects, 2);
-  assert.equal(cli("restore", dest, recovered).objects, 2);
+  assert.equal(cli("backup", dest).objects, 4);
+  assert.equal(cli("restore", dest, recovered).objects, 4);
   const restored = await (
     await import("./dist/library.mjs")
   ).library(recovered);
@@ -441,6 +539,11 @@ try {
     assert.deepEqual((await restored.run("read", { id: bundle.id })).files, [
       "large.bin",
       "образец.png",
+    ]);
+    assert.deepEqual((await restored.run("read", { id: mixed.id })).files, [
+      "образец.png",
+      "gallery-notes.txt",
+      "gallery-wide.png",
     ]);
     const { rev } = await restored.run("sync");
     await restored.run("add", { name: "New after restore" });

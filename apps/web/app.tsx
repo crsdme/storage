@@ -3,6 +3,8 @@ import { EditorForm, types } from "./editor-form";
 import { FolderDelete } from "./folder-delete";
 import { FolderTree } from "./folder-tree";
 import { CardDetails } from "./card-details";
+import { AttachmentImage, canPreview } from "./attachment-gallery";
+import { CardAttachments } from "./card-attachments";
 import {
   SelectionBar,
   SelectionButton,
@@ -53,13 +55,12 @@ import {
   Trash2,
   Undo2,
   ArrowUp,
-  Download,
   CheckCircle2,
   LayoutGrid,
   List,
   Pencil,
 } from "lucide-react";
-import { seed, words, day, art } from "./data";
+import { seed, words, day } from "./data";
 import { Bell } from "lucide-react";
 import { Calendar, localTime, onDate } from "./calendar";
 const icons = [Inbox, Sun, Star, SquareCheckBig, CalendarDays, Images, History],
@@ -86,6 +87,7 @@ let request: IDBOpenDBRequest;
 const token = window.storageDesktop
   ? "desktop"
   : location.hash.slice(1) || sessionStorage.token || "";
+const previewToken = live ? token : undefined;
 async function api(op: string, arg: unknown = {}) {
   const res = await fetch("/api", {
     method: "POST",
@@ -112,32 +114,6 @@ if (live) {
       .get("data");
     r.onsuccess = () => root.render(<App initial={r.result || seed()} />);
   };
-}
-function Preview({ file }: { file: Attachment }) {
-  const [src, setSrc] = use("");
-  useEffect(() => {
-    let url: string | undefined,
-      closed = false;
-    async function load() {
-      if (file.local) url = URL.createObjectURL(file.local);
-      else {
-        const response = await fetch("/preview/" + file.hash, {
-          headers: { Authorization: "Bearer " + token },
-        });
-        if (!response.ok) return;
-        const blob = await response.blob();
-        if (closed) return;
-        url = URL.createObjectURL(blob);
-      }
-      setSrc(url);
-    }
-    load().catch(() => setSrc(""));
-    return () => {
-      closed = true;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [file.hash, file.local]);
-  return src ? <img alt={file.name} src={src} /> : null;
 }
 function App({ initial }: { initial: Snapshot }) {
   const desktop = useDesktop();
@@ -902,13 +878,13 @@ function App({ initial }: { initial: Snapshot }) {
     moveFolder: (row, parent) => saveFolder(row, row[1], parent),
     importFiles: inboxInfo ? importFiles : undefined,
   });
-  function thumb(f: Attachment) {
-    if (live)
-      return f && /\.(png|jpe?g|gif|webp|avif|heic)$/i.test(f.name) ? (
-        <Preview key={f.hash || f.name} file={f} />
-      ) : null;
-    return f && (f.art != null || f.url?.startsWith("data:image/")) ? (
-      <img alt={f.name} src={f.art != null ? art(f.art) : f.url} />
+  function thumb(file?: Attachment) {
+    return file && canPreview(file, previewToken) ? (
+      <AttachmentImage
+        key={file.hash || file.name}
+        file={file}
+        token={previewToken}
+      />
     ) : null;
   }
   function mark(x: Card) {
@@ -1102,59 +1078,16 @@ function App({ initial }: { initial: Snapshot }) {
       )
     );
   }
-  function attachments(x: Card, editing = false) {
-    return x.files.map((f, i) => (
-      <div className="attachment" key={i}>
-        {thumb(f)}
-        <div>
-          <Paperclip />
-          <span>{f.name}</span>
-          {live && (
-            <small>
-              {(f.size ?? 0) >= 1048576
-                ? ((f.size ?? 0) / 1048576).toFixed(1) + " MB"
-                : Math.ceil((f.size ?? 0) / 1024) + " KB"}
-            </small>
-          )}
-          {editing ? (
-            <button
-              type="button"
-              title={t[75]}
-              onClick={() =>
-                D({ ...x, files: x.files.filter((_, j) => j !== i) })
-              }
-            >
-              <X />
-            </button>
-          ) : live ? (
-            <button
-              title={t[53]}
-              onClick={async () => {
-                try {
-                  const { url } = await api("download", f);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = f.name;
-                  a.click();
-                } catch (e) {
-                  E(e.message);
-                }
-              }}
-            >
-              <Download />
-            </button>
-          ) : (
-            <a
-              title={t[53]}
-              download={f.name}
-              href={f.art != null ? art(f.art) : f.url}
-            >
-              <Download />
-            </a>
-          )}
-        </div>
-      </div>
-    ));
+  async function downloadAttachment(file: Attachment) {
+    try {
+      const { url } = await api("download", file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file.name;
+      link.click();
+    } catch (e) {
+      E(e.message);
+    }
   }
 
   function pathTo(key?: string) {
@@ -1895,7 +1828,15 @@ function App({ initial }: { initial: Snapshot }) {
               mark={mark(x)}
               star={star(x)}
               steps={steps(x, false)}
-              attachments={attachments(x)}
+              attachments={
+                <CardAttachments
+                  key={x.id}
+                  files={x.files}
+                  lang={lang}
+                  token={previewToken}
+                  download={downloadAttachment}
+                />
+              }
               onPin={() => commit({ ...x, pin: !x.pin })}
               onClose={() => I(null)}
               onEdit={() => edit(x)}
@@ -2062,7 +2003,20 @@ function App({ initial }: { initial: Snapshot }) {
               submit={submit}
               cancel={() => M("")}
               steps={steps(draft, true)}
-              attachments={attachments(draft, true)}
+              attachments={
+                <CardAttachments
+                  files={draft.files}
+                  lang={lang}
+                  token={previewToken}
+                  download={downloadAttachment}
+                  remove={(index) =>
+                    D({
+                      ...draft,
+                      files: draft.files.filter((_, i) => i !== index),
+                    })
+                  }
+                />
+              }
             />
           )}
         </div>
