@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import { scheduler } from "./dist/reminders.mjs";
 import { rmSync } from "node:fs";
 const home = mkdtempSync(join(tmpdir(), "Storage migration "));
@@ -20,7 +21,7 @@ const old = {
   type: 32,
   files: [{ name: "a.txt", url: "data:text/plain;base64,YWJj" }],
 };
-await legacy.query("insert into cards values($1,$2,'abc')", [
+await legacy.query("insert into cards values($1,$2,'legacy metadata')", [
   id,
   JSON.stringify({ ...old, name: "After" }),
 ]);
@@ -34,6 +35,12 @@ const first = await lib.run("sync");
 const f = first.items[0].files[0];
 assert.equal(f.url, undefined);
 assert.equal(readFileSync(lib.store.path(f.hash), "utf8"), "abc");
+let legacyHit;
+for (let attempt = 0; attempt < 60 && !legacyHit; attempt++) {
+  [legacyHit] = await lib.run("search", { query: "abc" });
+  if (!legacyHit) await sleep(100);
+}
+assert.equal(legacyHit?.id, id);
 const restored = await lib.run("undo", { rev: first.rev });
 assert.equal(restored.items[0].name, "Before");
 assert.deepEqual(restored.items[0].files, [f]);
@@ -42,6 +49,8 @@ assert.deepEqual(readdirSync(join(home, "staging")), []);
 await lib.close();
 lib = await library(home);
 assert.deepEqual((await lib.run("sync")).items[0].files, [f]);
+assert.equal((await lib.run("search", { query: "abc" }))[0]?.id, id);
+assert.equal((await lib.run("sync")).indexRev, 0);
 const base = await lib.run("sync");
 const draft = { ...base.items[0], name: "Preserved edit" };
 await lib.run("add", { name: "Concurrent capture" });

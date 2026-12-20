@@ -53,6 +53,7 @@ export type Preferences = Record<
 >;
 export type Snapshot = {
   rev?: number;
+  indexRev?: number;
   items: Card[];
   folders: Folder[];
   events: Activity[];

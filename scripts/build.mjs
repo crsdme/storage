@@ -16,6 +16,7 @@ const png = await sharp(
 for (const [source, name, format] of [
   ["apps/cli/index.ts", "storage", "esm"],
   ["apps/server/library.ts", "library", "esm"],
+  ["apps/server/attachment-text.ts", "attachment-text", "esm"],
   ["apps/server/backup.ts", "backup", "esm"],
   ["apps/server/reminders.ts", "reminders", "esm"],
   ["apps/desktop/main.ts", "main", "cjs"],

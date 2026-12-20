@@ -243,6 +243,7 @@ function App({ initial }: { initial: Snapshot }) {
     rev?: number;
     ranks: Map<Card["id"], number>;
   } | null>(null);
+  const [indexRev, setIndexRev] = use(initial.indexRev ?? 0);
   useEffect(() => {
     if (!live || !q.trim()) return;
     let active = true;
@@ -265,7 +266,7 @@ function App({ initial }: { initial: Snapshot }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [q, db.rev]);
+  }, [q, db.rev, indexRev]);
   const ranks =
     suggestions?.q === q && suggestions.rev === db.rev
       ? suggestions.ranks
@@ -369,6 +370,8 @@ function App({ initial }: { initial: Snapshot }) {
   const applyRemote = (
     data: Snapshot & { changedIds?: string[]; base?: number },
   ) => {
+    if (data.indexRev !== undefined)
+      setIndexRev((current) => Math.max(current, data.indexRev ?? 0));
     if ("notificationError" in data) deliveryStatus(data.notificationError);
     if (data.inbox) setInboxInfo(data.inbox);
     set((prev) => {

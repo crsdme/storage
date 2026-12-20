@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
 import { attachment, objects, migrate } from "./objects";
+import { attachmentIndex, setupAttachmentIndex } from "./attachment-index";
 
 const id = z.uuid();
 const title = z.string().trim().min(1).max(512);
@@ -80,7 +81,10 @@ export async function library(home: string) {
       await migrate(tx, store);
       await tx.query("insert into preferences values ('objects-v1','ready')");
     }
+    await setupAttachmentIndex(tx);
   });
+  const index = attachmentIndex(db, store.path);
+  index.wake();
   const all = async <T = Record<string, any>>(
     tx: Transaction | PGlite,
     sql: string,
@@ -162,7 +166,7 @@ export async function library(home: string) {
     };
   }
   async function run(op: string, arg: Record<string, any> = {}, actor = "CLI") {
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       let rev = await revision(tx);
       if (op === "shortcuts") {
         const shortcuts = parseShortcuts(arg.shortcuts);
@@ -216,10 +220,19 @@ export async function library(home: string) {
         );
         return { rev };
       }
-      if (op === "sync")
+      if (op === "sync") {
+        const indexRev = index.revision();
         return rev === arg.rev
-          ? { rev }
-          : snapshot(tx, rev, arg.delta === true ? arg.rev : undefined);
+          ? { rev, indexRev }
+          : {
+              ...(await snapshot(
+                tx,
+                rev,
+                arg.delta === true ? arg.rev : undefined,
+              )),
+              indexRev,
+            };
+      }
       if (op === "previous") {
         const old = (
           await all(tx, "select previous from events where seq=$1", [
@@ -237,6 +250,7 @@ export async function library(home: string) {
           .max(250)
           .parse(arg.query ?? "")
           .trim()
+          .normalize("NFC")
           .toLowerCase();
         const limit = z
           .number()
@@ -251,12 +265,20 @@ export async function library(home: string) {
             projection + " order by (data->>'time')::bigint desc,id limit $1",
             [limit],
           );
+        const match = `txt like $3 escape '!'
+          or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1)
+          or to_tsvector('english',txt) @@ plainto_tsquery('english',$1)`;
         const hits = await all(
           tx,
           projection +
             `
- where txt like $3 escape '!' or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1)
- order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,(data->>'time')::bigint desc,id limit $2`,
+ where (${match}) or id in (
+   select r.card_id from attachment_text t
+   join card_attachment_refs r using(hash,format)
+   where ${match}
+ )
+ order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,(${match}) desc,
+          (data->>'time')::bigint desc,id limit $2`,
           [term, limit, "%" + term.replace(/[!%_]/g, "!$&") + "%"],
         );
         // Fuzzy matching over long texts is expensive and may bury exact results.
@@ -573,6 +595,8 @@ export async function library(home: string) {
         arg.delta === true ? arg.rev : undefined,
       );
     });
+    if (["add", "import", "put", "undo"].includes(op)) index.wake();
+    return result;
   }
   const hasRequest = async (requestId: string) =>
     (await db.query("select 1 from events where request_id=$1", [requestId]))
@@ -616,8 +640,8 @@ export async function library(home: string) {
       return data;
     });
   // Called only for a fresh, private recovery directory.
-  const restoreData = (data: Archive) =>
-    db.transaction(async (tx) => {
+  const restoreData = async (data: Archive) => {
+    await db.transaction(async (tx) => {
       if ((await revision(tx)) !== 0) throw Error("Non-empty destination");
       await tx.query("delete from preferences");
       for (const table of tables) {
@@ -634,6 +658,8 @@ export async function library(home: string) {
       if (last)
         await tx.query("select setval('events_seq_seq',$1,true)", [last]);
     });
+    index.wake();
+  };
   return {
     run,
     store,
@@ -644,6 +670,10 @@ export async function library(home: string) {
     hasReminders,
     privateAlerts,
     recordReminders,
-    close: () => db.close(),
+    indexing: index.busy,
+    async close() {
+      await index.close();
+      await db.close();
+    },
   };
 }

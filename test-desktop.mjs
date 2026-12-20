@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   existsSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -418,6 +419,15 @@ for (const first of [true, false]) {
       await p
         .locator(".shortcuts")
         .getByRole("button", { name: "Search all folders · Ctrl+F" })
+        .waitFor();
+      await p.keyboard.press("Escape");
+      const attachment = join(sandbox, "searchable.txt");
+      writeFileSync(attachment, "Amphibian taxonomy");
+      await p.getByPlaceholder("Search", { exact: true }).fill("amphibian");
+      cli("import", attachment, "--group", "Packaged search fixture");
+      await p
+        .locator(".entry")
+        .getByText("Packaged search fixture", { exact: true })
         .waitFor();
     }
   } finally {

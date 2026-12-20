@@ -227,10 +227,12 @@ export async function serve() {
     if (
       !stopping &&
       !requests &&
+      !lib.indexing() &&
       Date.now() - last > Number(process.env.STORAGE_IDLE_MS || 900000)
     )
       if (
         !(await lib.hasReminders()) &&
+        !lib.indexing() &&
         !requests &&
         !stopping &&
         Date.now() - last > Number(process.env.STORAGE_IDLE_MS || 900000)

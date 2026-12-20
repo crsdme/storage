@@ -5,8 +5,10 @@ import { execFileSync } from "node:child_process";
 import {
   readFileSync,
   mkdtempSync,
+  mkdirSync,
   writeFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   existsSync,
 } from "node:fs";
@@ -27,6 +29,25 @@ const cli = (...args) =>
     }),
   );
 const req = randomUUID();
+function pdfWithText(text) {
+  const stream = `BT /F1 20 Tf 30 100 Td (${text}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return String(offset).padStart(10, "0");
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.map((offset) => offset + " 00000 n ").join("\n")}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "ascii");
+}
 const create = () =>
   cli(
     "add",
@@ -596,6 +617,85 @@ try {
     restore(dest, recovered + "-corrupt"),
     /checksum mismatch/,
   );
+  const indexFixtures = join(sandbox, "index-fixtures");
+  mkdirSync(join(indexFixtures, "word"), { recursive: true });
+  const textFile = join(indexFixtures, "plain.txt");
+  const markdownFile = join(indexFixtures, "notes.md");
+  const pdfFile = join(indexFixtures, "reference.pdf");
+  const docxFile = join(indexFixtures, "letter.docx");
+  writeFileSync(textFile, Buffer.from("\ufeffархивными договорами", "utf16le"));
+  writeFileSync(markdownFile, "# Zebrafish observations");
+  writeFileSync(pdfFile, pdfWithText("Albatross instrumentation"));
+  writeFileSync(
+    join(indexFixtures, "word", "document.xml"),
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>квантовыми спектрами</w:t></w:r></w:p></w:body></w:document>',
+  );
+  const docxZip = join(indexFixtures, "letter.zip");
+  execFileSync("tar.exe", [
+    "-a",
+    "-cf",
+    docxZip,
+    "-C",
+    indexFixtures,
+    "word/document.xml",
+  ]);
+  renameSync(docxZip, docxFile);
+  const searchBox = p.getByPlaceholder("Поиск", { exact: true });
+  await searchBox.fill("квантовый");
+  const artifacts = cli(
+    "import",
+    textFile,
+    markdownFile,
+    pdfFile,
+    docxFile,
+    "--group",
+    "Indexed attachments",
+  );
+  const indexedEntry = p
+    .locator(".entry")
+    .getByText("Indexed attachments", { exact: true });
+  await indexedEntry.waitFor({ timeout: 12000 });
+  for (const query of ["договор", "zebrafish", "albatross", "квантовый"]) {
+    await searchBox.fill(query);
+    await indexedEntry.waitFor({ timeout: 12000 });
+    const found = await ui("search", { query });
+    assert.ok(
+      found.some(({ id }) => id === artifacts.id),
+      query,
+    );
+    assert.deepEqual(Object.keys(found[0]).sort(), [
+      "due",
+      "folder",
+      "id",
+      "kind",
+      "name",
+    ]);
+  }
+  const indexedSnapshot = await ui("sync");
+  const indexed = indexedSnapshot.items.find(({ id }) => id === artifacts.id);
+  await ui("put", {
+    item: { ...indexed, name: "Renamed attachments" },
+    rev: indexedSnapshot.rev,
+  });
+  const renamedEntry = p
+    .locator(".entry")
+    .getByText("Renamed attachments", { exact: true });
+  await renamedEntry.waitFor();
+  const renamedSnapshot = await ui("sync");
+  assert.equal(renamedSnapshot.indexRev, indexedSnapshot.indexRev);
+  await ui("put", {
+    item: { ...indexed, files: [] },
+    rev: renamedSnapshot.rev,
+  });
+  await renamedEntry.waitFor({ state: "detached" });
+  assert.ok(
+    !(await ui("search", { query: "квантовый" })).some(
+      ({ id }) => id === artifacts.id,
+    ),
+  );
+  const copied = cli("import", docxFile, "--group", "Reused attachment");
+  assert.equal((await ui("search", { query: "квантовый" }))[0].id, copied.id);
+  assert.equal((await ui("sync")).indexRev, indexedSnapshot.indexRev);
   assert.deepEqual(dialogs, []);
   console.log(
     "Local CLI, PostgreSQL, MCP, UI sync, undo, language and folders passed",
