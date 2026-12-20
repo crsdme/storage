@@ -100,6 +100,92 @@ try {
   const folder = cli("folders")[0].id;
   cli("add", "Запись", "--folder", folder);
   await p.locator(".entry").getByText("Запись").waitFor();
+  const requestOp = (op, arg = {}, key = session.key) =>
+    fetch(session.origin + "/api", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key },
+      body: JSON.stringify({ op, arg }),
+    });
+  const ui = async (op, arg) => {
+    const response = await requestOp(op, arg);
+    assert.equal(
+      response.status,
+      200,
+      response.ok ? undefined : await response.text(),
+    );
+    return response.json();
+  };
+  const createFolder = async (name, parent = null) => {
+    const row = [randomUUID(), name, parent];
+    await ui("folder", { row, rev: (await ui("sync")).rev });
+    return row;
+  };
+  const rejectDeletion = async (row, reason, options = {}) => {
+    const before = await ui("sync");
+    const response = await requestOp(
+      "deleteFolder",
+      { row, rev: options.rev ?? before.rev },
+      options.key,
+    );
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), reason);
+    assert.deepEqual(await ui("sync"), before);
+  };
+  await rejectDeletion([folder, "Проект", null], /Move cards and subfolders/);
+  const parent = await createFolder("Deletion parent");
+  const child = await createFolder("Deletion child", parent[0]);
+  await rejectDeletion(parent, /Move cards and subfolders/);
+  const revBeforeRename = (await ui("sync")).rev;
+  const renamed = [child[0], "Renamed child", parent[0]];
+  await ui("updateFolder", {
+    row: renamed,
+    before: child.slice(1),
+    rev: revBeforeRename,
+  });
+  await rejectDeletion(child, /Refresh the folder list/);
+  await rejectDeletion(renamed, /Access denied/, { key: session.agentKey });
+  await p
+    .locator("nav .folder")
+    .getByText("Renamed child")
+    .click({ button: "right" });
+  await p.getByRole("menuitem", { name: "Delete folder" }).click();
+  const deletion = p.getByRole("dialog", { name: "Delete folder" });
+  const revBeforeCapture = (await ui("sync")).rev;
+  const captured = cli("add", "Late capture", "--folder", child[0]);
+  await rejectDeletion(renamed, /Refresh the folder list/, {
+    rev: revBeforeCapture,
+  });
+  await rejectDeletion(renamed, /Move cards and subfolders/);
+  await deletion
+    .getByRole("alert")
+    .getByText("Move cards and subfolders first.")
+    .waitFor();
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+  const beforeRemoval = await ui("sync");
+  await ui("remove", { item: { id: captured.id }, rev: beforeRemoval.rev });
+  await p.locator("nav .folder").getByText("Renamed child").click();
+  const beforeDeletion = await ui("sync");
+  const deleted = await ui("deleteFolder", {
+    row: renamed,
+    rev: beforeDeletion.rev,
+    delta: true,
+  });
+  assert.equal(deleted.rev, beforeDeletion.rev + 1);
+  assert.deepEqual(deleted.changedIds, []);
+  assert.equal(deleted.events[0].action, 51);
+  assert.equal(deleted.events[0].folderEvent, true);
+  assert.equal(deleted.undo, null);
+  await p.getByRole("heading", { name: "Deletion parent" }).waitFor();
+  await p.locator("nav button").filter({ hasText: "Activity" }).click();
+  const event = p.locator(".event").filter({ hasText: "Late capture" }).first();
+  await event.getByText("Recover copy", { exact: true }).click();
+  await p.locator(".surface .choice").getByText("Inbox").waitFor();
+  await p
+    .getByRole("status")
+    .getByText(/original folder was deleted/)
+    .waitFor();
+  await p.getByText("Cancel", { exact: true }).click();
+  await p.locator("nav .folder").getByText("Проект").click();
   assert.equal((await invoke("search", { query: "Another" }))[0].id, m.id);
   const bytes = await sharp({
     create: { width: 800, height: 600, channels: 3, background: "red" },

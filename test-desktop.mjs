@@ -167,6 +167,58 @@ for (const first of [true, false]) {
         .locator('nav .folder[style*="0px"]')
         .filter({ hasText: "Sketches" })
         .waitFor();
+      await archive
+        .getByText("Archive", { exact: true })
+        .click({ button: "right" });
+      await p.getByRole("menuitem", { name: "New subfolder" }).click();
+      await p.getByPlaceholder("Title").fill("Empty child");
+      await p.getByText("Save", { exact: true }).click();
+      const empty = p.locator("nav .folder").filter({ hasText: "Empty child" });
+      const emptyHeading = p.getByRole("heading", {
+        name: "Empty child",
+        exact: true,
+      });
+      await emptyHeading.waitFor();
+      const deleteDialog = p.getByRole("dialog", { name: "Delete folder" });
+      await empty.getByRole("button", { name: /More actions/ }).click();
+      await p.getByRole("menuitem", { name: "Delete folder" }).click();
+      await deleteDialog
+        .getByText("Archive / Empty child", { exact: true })
+        .waitFor();
+      await p.keyboard.press("Escape");
+      await deleteDialog.waitFor({ state: "detached" });
+      await emptyHeading.waitFor();
+      await empty
+        .getByText("Empty child", { exact: true })
+        .click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Delete folder" }).click();
+      await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
+      await empty.waitFor({ state: "detached" });
+      const archiveHeading = p.getByRole("heading", {
+        name: "Archive",
+        exact: true,
+      });
+      await archiveHeading.waitFor();
+      await p.getByTitle("Previous", { exact: true }).click();
+      await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
+      await p.getByTitle("Next", { exact: true }).click();
+      await archiveHeading.waitFor();
+      await p.locator("nav").getByText("Activity", { exact: true }).click();
+      const folderEvents = p
+        .locator(".event")
+        .filter({ hasText: "Empty child" });
+      await folderEvents
+        .first()
+        .getByText(/Deleted/)
+        .waitFor();
+      assert.equal(await folderEvents.count(), 2);
+      assert.equal(
+        await folderEvents
+          .getByRole("button", { name: /Empty child/ })
+          .evaluateAll((buttons) => buttons.every((button) => button.disabled)),
+        true,
+      );
+      assert.equal(await p.getByText("Undo", { exact: true }).count(), 0);
       await p.locator("nav").getByText("Inbox", { exact: true }).click();
       const quick = p.locator(".quick input");
       await quick.fill("Сверить фотографии для нового каталога");
@@ -266,6 +318,8 @@ for (const first of [true, false]) {
       );
     } else {
       await p.locator("main.graphite").waitFor();
+      assert.ok(cli("folders").some((f) => f.name === "Archive"));
+      assert.ok(!cli("folders").some((f) => f.name === "Empty child"));
       await p.locator(".entry").getByText("Integration test").click();
       await p.locator(".detail p").getByText("Draft").waitFor();
       await p.locator(".threadLink").getByText("Sample thread").waitFor();

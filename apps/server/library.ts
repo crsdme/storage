@@ -15,6 +15,8 @@ import { attachment, objects, migrate } from "./objects";
 
 const id = z.uuid();
 const title = z.string().trim().min(1).max(512);
+const folderConflict =
+  "Folder changed. Refresh the folder list. / Папка изменилась. Обновите список папок.";
 export const fields = {
   name: title,
   model: z.string().trim().min(1).max(96).optional(),
@@ -269,6 +271,7 @@ export async function library(home: string) {
               [arg.rev, id.parse(arg.item.id)],
             )
           ).length;
+        if (op === "deleteFolder") throw Error(folderConflict);
         if (!unaffected)
           throw Error("Conflict: reload the current version / Обновите данные");
       }
@@ -277,7 +280,41 @@ export async function library(home: string) {
         previous = null,
         payload = null,
         requestId = null;
-      if (op === "folder" || op === "updateFolder") {
+      if (op === "deleteFolder") {
+        const [key, name, parent] = z
+          .tuple([id, title, id.nullish()])
+          .parse(arg.row);
+        const [existing] = await all(
+          tx,
+          "select name,parent from folders where id=$1",
+          [key],
+        );
+        if (
+          !existing ||
+          existing.name !== name ||
+          existing.parent !== (parent ?? null)
+        )
+          throw Error(folderConflict);
+        const [{ occupied }] = await all<{ occupied: boolean }>(
+          tx,
+          `select exists(select 1 from folders where parent=$1::uuid)
+               or exists(select 1 from cards where lower(data->>'folder')=$1::uuid::text) as occupied`,
+          [key],
+        );
+        if (occupied)
+          throw Error(
+            "Move cards and subfolders first. / Сначала переместите карточки и подпапки.",
+          );
+        await tx.query("delete from folders where id=$1", [key]);
+        summary = {
+          id: key,
+          name,
+          author: actor,
+          action: 51,
+          time,
+          folderEvent: true,
+        };
+      } else if (op === "folder" || op === "updateFolder") {
         const row = z.tuple([id, title, id.nullish()]).parse(arg.row);
         if (op === "updateFolder") {
           const [existing] = await all(

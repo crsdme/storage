@@ -1,5 +1,6 @@
 import { useLibraryDrag } from "./library-drag";
 import { EditorForm, types } from "./editor-form";
+import { FolderDelete } from "./folder-delete";
 import { CardDetails } from "./card-details";
 import { Choice } from "./inputs";
 import { Keyboard, Palette, SlidersHorizontal, Bot } from "lucide-react";
@@ -71,6 +72,7 @@ const emptyDraft = () => ({
   due: "",
   parent: "",
 });
+type FolderTarget = { row: Snapshot["folders"][number]; path: string };
 const uid = () => crypto.randomUUID();
 if (window.storageDesktop) document.documentElement.classList.add("desktop");
 const root = createRoot(document.getElementById("root")!);
@@ -150,10 +152,12 @@ function App({ initial }: { initial: Snapshot }) {
   const [deliveryError, deliveryStatus] = use(initial.notificationError);
   const [popup, pop] = use<
     | { kind: "commands" }
-    | { kind: "folder"; key: string; point: Point }
+    | ({ kind: "folder"; point: Point } & FolderTarget)
     | { kind: "card" | "move"; key: Card["id"]; point?: Point }
     | null
   >(null);
+  const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
+  const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
   const [settingsPage, choosePage] = use("general");
   const [searches, saveSearches] = use<SavedSearch[]>(
@@ -198,6 +202,11 @@ function App({ initial }: { initial: Snapshot }) {
     () => new Map(folders.map((f) => [f[0], f])),
     [folders],
   );
+  const previousFolders = useRef(folderIndex);
+  const validView = (key: string) =>
+    views.includes(key) || folderIndex.has(key);
+  const validDestination = (key: string) =>
+    key === "inbox" || folderIndex.has(key);
   const name = (k = "") =>
     folderIndex.get(k)?.[1] || t[labels[views.indexOf(k)]];
   const date = (d: string | number) =>
@@ -427,7 +436,7 @@ function App({ initial }: { initial: Snapshot }) {
 
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || popup) return;
+      if (e.defaultPrevented || popup || folderDeletion) return;
       if (modal) {
         if (
           e.ctrlKey &&
@@ -487,7 +496,8 @@ function App({ initial }: { initial: Snapshot }) {
   function go(k: string, pos?: number) {
     if (pos == null && k !== view)
       N({ stack: [...nav.stack.slice(0, nav.pos + 1), k], pos: nav.pos + 1 });
-    else if (pos != null) N({ ...nav, pos });
+    else if (pos != null)
+      N({ stack: nav.stack.map((key, i) => (i === pos ? k : key)), pos });
     V(k);
     I(null);
     Q("");
@@ -495,6 +505,22 @@ function App({ initial }: { initial: Snapshot }) {
     G(k === "files");
     if (innerWidth <= 960) S(false);
   }
+  React.useLayoutEffect(() => {
+    const previous = previousFolders.current;
+    previousFolders.current = folderIndex;
+    if (!validView(view)) {
+      let parent = previous.get(view)?.[2];
+      while (parent && !folderIndex.has(parent))
+        parent = previous.get(parent)?.[2];
+      reveal(parent);
+      go(parent ?? "inbox", nav.pos);
+    }
+    if (modal === "edit" && !validDestination(draft.folder)) {
+      D({ ...draft, folder: "inbox" });
+      setMissingDestination(true);
+    }
+    if (popup?.kind === "folder" && !folderIndex.has(popup.row[0])) pop(null);
+  });
   async function commit(x: Card, remove = false) {
     if (live) {
       const ok = await change(remove ? "remove" : "put", { item: x });
@@ -562,6 +588,7 @@ function App({ initial }: { initial: Snapshot }) {
 
   function edit(x?: Card) {
     if (writing) return;
+    setMissingDestination(false);
     D(x || freshCard());
     M("edit");
   }
@@ -666,6 +693,58 @@ function App({ initial }: { initial: Snapshot }) {
     go(k);
     return true;
   }
+  const deletedFolder = folderDeletion?.row[0];
+  const folderDeletionIssue = !folderDeletion
+    ? ""
+    : pathLabel(folderDeletion.row[0]) !== folderDeletion.path ||
+        folderIndex.get(folderDeletion.row[0])?.[2] !== folderDeletion.row[2]
+      ? ru
+        ? "Папка изменилась. Обновите список папок."
+        : "Folder changed. Refresh the folder list."
+      : folders.some((f) => f[2] === deletedFolder) ||
+          items.some((item) => item.folder.toLowerCase() === deletedFolder)
+        ? ru
+          ? "Сначала переместите карточки и подпапки."
+          : "Move cards and subfolders first."
+        : "";
+  async function deleteFolder() {
+    if (!folderDeletion || folderDeletionIssue || busy) return;
+    const [key, name, parent] = folderDeletion.row;
+    B(true);
+    try {
+      if (live) {
+        if (
+          !(await change("deleteFolder", { row: [key, name, parent ?? null] }))
+        ) {
+          try {
+            applyRemote(await api("sync", { rev: db.rev, delta: true }));
+          } catch {
+            // Keep the operation error. Periodic sync will retry.
+          }
+        }
+      } else {
+        save({
+          ...db,
+          folders: folders.filter((f) => f[0] !== key),
+          events: [
+            {
+              id: key,
+              name,
+              author: "You",
+              time: Date.now(),
+              action: 51,
+              folderEvent: true,
+            },
+            ...events,
+          ],
+          undo: null,
+        });
+      }
+    } finally {
+      B(false);
+      setFolderDeletion(null);
+    }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.name.trim() || busy) return;
@@ -753,9 +832,7 @@ function App({ initial }: { initial: Snapshot }) {
               {...drag.source({ kind: "folder", row: folderIndex.get(k)! })}
               {...drag.target(k)}
               className={"folder " + (!q && view === k ? "active" : "")}
-              onContextMenu={(e) =>
-                !writing && pop({ kind: "folder", key: k, point: at(e) })
-              }
+              onContextMenu={(e) => !writing && openFolderMenu(k, e)}
               style={{ paddingLeft: Math.min(depth, 5) * 12 }}
             >
               <button onClick={() => go(k)}>
@@ -765,9 +842,7 @@ function App({ initial }: { initial: Snapshot }) {
               <button
                 className="more"
                 aria-label={moreLabel + " · " + label}
-                onClick={(e) =>
-                  !writing && pop({ kind: "folder", key: k, point: at(e) })
-                }
+                onClick={(e) => !writing && openFolderMenu(k, e)}
               >
                 <Ellipsis />
               </button>
@@ -1027,10 +1102,11 @@ function App({ initial }: { initial: Snapshot }) {
     }
     return path;
   }
-  const pathLabel = (key: string) =>
-    pathTo(key)
+  function pathLabel(key: string) {
+    return pathTo(key)
       .map((k) => name(k))
       .join(" / ");
+  }
   function reveal(key?: string) {
     const path = pathTo(key);
     C((old) => old.filter((k) => !path.includes(k)));
@@ -1054,6 +1130,14 @@ function App({ initial }: { initial: Snapshot }) {
       : { left: box.left, top: box.bottom + 4 };
   }
   const moreLabel = ru ? "Другие действия" : "More actions";
+  function openFolderMenu(key: string, e: React.MouseEvent) {
+    pop({
+      kind: "folder",
+      row: folderIndex.get(key)!,
+      path: pathLabel(key),
+      point: at(e),
+    });
+  }
   const folderLabel = ru ? "Изменить папку" : "Edit folder";
   const paletteLabel = ru ? "Команды и переходы" : "Commands and navigation";
   const moveLabel = ru ? "Переместить в папку" : "Move to folder";
@@ -1129,7 +1213,8 @@ function App({ initial }: { initial: Snapshot }) {
         })),
       ];
     } else if (popup.kind === "folder") {
-      const key = popup.key;
+      const [key] = popup.row;
+      if (!folderIndex.has(key)) return null;
       point = popup.point;
       actions = [
         {
@@ -1143,6 +1228,12 @@ function App({ initial }: { initial: Snapshot }) {
           run: () => folderEditor(undefined, key),
         },
         { icon: Pencil, label: folderLabel, run: () => folderEditor(key) },
+        {
+          icon: Trash2,
+          label: ru ? "Удалить папку" : "Delete folder",
+          danger: true,
+          run: () => setFolderDeletion(popup),
+        },
       ];
     } else {
       const card = items.find((a) => a.id === popup.key);
@@ -1206,7 +1297,10 @@ function App({ initial }: { initial: Snapshot }) {
     );
   }
   const historyButtons = [ArrowLeft, ArrowRight].map((Icon, i) => {
-    let p = nav.pos + (i ? 1 : -1);
+    const direction = i ? 1 : -1;
+    let p = nav.pos + direction;
+    while (nav.stack[p] && (!validView(nav.stack[p]) || nav.stack[p] === view))
+      p += direction;
     return (
       <button
         key={i}
@@ -1556,59 +1650,71 @@ function App({ initial }: { initial: Snapshot }) {
                       ))}
                   </>
                 ) : (
-                  events.map((y, i) => (
-                    <div className="event" key={i}>
-                      <History />
-                      <button
-                        disabled={
-                          !y.folderEvent && !items.some((z) => z.id === y.id)
-                        }
-                        onClick={() => {
-                          if (y.folderEvent) return go(String(y.id));
-                          go(y.folder ?? "inbox");
-                          I(y.id);
-                        }}
-                      >
-                        <strong>{y.name}</strong>
-                        <small>
-                          {author(y.author)}
-                          {y.model ? " · " + y.model : ""} · {t[y.action]} ·{" "}
-                          {when(y.time)}
-                        </small>
-                      </button>
-                      {y.recoverable && (
+                  events.map((y, i) => {
+                    const card = y.folderEvent
+                      ? undefined
+                      : items.find((z) => z.id === y.id);
+                    const destination = y.folderEvent
+                      ? String(y.id)
+                      : card?.folder;
+                    return (
+                      <div className="event" key={i}>
+                        <History />
                         <button
-                          title={
-                            lang === "en"
-                              ? "Open previous version as a new card"
-                              : "Открыть предыдущую версию как новую карточку"
+                          disabled={
+                            !destination ||
+                            (y.folderEvent && !folderIndex.has(destination))
                           }
-                          onClick={async () => {
-                            try {
-                              const old = await api("previous", { seq: y.seq });
-                              edit({
-                                ...old,
-                                id: uid(),
-                                time: undefined,
-                                author: "You",
-                              });
-                            } catch (e) {
-                              E(e.message);
-                            }
+                          onClick={() => {
+                            if (!destination) return;
+                            reveal(destination);
+                            go(validView(destination) ? destination : "inbox");
+                            if (card) I(card.id);
                           }}
                         >
-                          <History />
-                          {lang === "en" ? "Recover copy" : "Вернуть копию"}
+                          <strong>{y.name}</strong>
+                          <small>
+                            {author(y.author)}
+                            {y.model ? " · " + y.model : ""} · {t[y.action]} ·{" "}
+                            {when(y.time)}
+                          </small>
                         </button>
-                      )}
-                      {i === 0 && db.undo && (
-                        <button onClick={undo}>
-                          <Undo2 />
-                          {t[28]}
-                        </button>
-                      )}
-                    </div>
-                  ))
+                        {!y.folderEvent && y.recoverable && (
+                          <button
+                            title={
+                              lang === "en"
+                                ? "Open previous version as a new card"
+                                : "Открыть предыдущую версию как новую карточку"
+                            }
+                            onClick={async () => {
+                              try {
+                                const old = await api("previous", {
+                                  seq: y.seq,
+                                });
+                                edit({
+                                  ...old,
+                                  id: uid(),
+                                  time: undefined,
+                                  author: "You",
+                                });
+                              } catch (e) {
+                                E(e.message);
+                              }
+                            }}
+                          >
+                            <History />
+                            {lang === "en" ? "Recover copy" : "Вернуть копию"}
+                          </button>
+                        )}
+                        {i === 0 && !y.folderEvent && db.undo && (
+                          <button onClick={undo}>
+                            <Undo2 />
+                            {t[28]}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1703,6 +1809,16 @@ function App({ initial }: { initial: Snapshot }) {
         </div>
       </div>
       {popup && !writing && renderPopup()}
+      {folderDeletion && (
+        <FolderDelete
+          lang={lang}
+          path={folderDeletion.path}
+          issue={folderDeletionIssue}
+          busy={busy}
+          close={() => setFolderDeletion(null)}
+          remove={deleteFolder}
+        />
+      )}
       {modal && (
         <div
           className={"surface " + (modal === "folder" ? "folderEdit" : modal)}
@@ -2048,7 +2164,11 @@ function App({ initial }: { initial: Snapshot }) {
           ) : (
             <EditorForm
               draft={draft}
-              update={D}
+              update={(next) => {
+                if (next.folder !== draft.folder) setMissingDestination(false);
+                D(next);
+              }}
+              missingDestination={missingDestination}
               lang={lang}
               editingCard={modal === "edit"}
               original={original}

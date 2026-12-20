@@ -20,6 +20,7 @@ type Props = {
   update: (next: Draft) => void;
   lang: Language;
   editingCard: boolean;
+  missingDestination: boolean;
   original: FolderRow | null;
   folders: FolderRow[];
   pathTo: (key: string) => string[];
@@ -38,6 +39,7 @@ export function EditorForm({
   update,
   lang,
   editingCard,
+  missingDestination,
   original,
   folders,
   pathTo,
@@ -115,6 +117,13 @@ export function EditorForm({
               change={(folder) => update({ ...draft, folder })}
             />
           </div>
+          {missingDestination && (
+            <small role="status">
+              {ru
+                ? "Исходная папка удалена. Для черновика выбрана папка «Входящие»."
+                : "The original folder was deleted. Inbox is selected for this draft."}
+            </small>
+          )}
           {draft.type === 31 && (
             <DateField
               label={t[21]}

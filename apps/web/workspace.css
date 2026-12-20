@@ -595,6 +595,26 @@ nav [data-drop] {
 .error {
   z-index: 50;
 }
+
+.folderDelete {
+  padding: 20px;
+}
+.folderDelete p {
+  overflow-wrap: anywhere;
+}
+.folderDelete footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.folderDelete button {
+  padding: 8px 12px;
+  border: 1px solid #36363b;
+  border-radius: 7px;
+}
+.folderDelete button:last-child:not(:disabled) {
+  color: #ff9b9b;
+}
 .month .monthDays button {
   height: clamp(74px, 9vh, 99px);
   gap: 3px;
