@@ -1,0 +1,643 @@
+/* Workspace chrome */
+.workspace[hidden] {
+  display: none;
+}
+main > aside:first-child header.brandBar {
+  padding: 0 16px;
+  gap: 9px;
+  height: 54px;
+}
+.brandMark {
+  display: grid;
+  place-items: center;
+  color: #9bb4ff;
+  width: 25px;
+  height: 25px;
+  background: #18213a;
+  border: 1px solid #35456b;
+  border-radius: 8px;
+}
+.brandBar .brandMark svg {
+  width: 17px;
+  height: 17px;
+}
+main > aside header.brandBar b {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.04em;
+}
+.brandBar button {
+  margin-left: auto;
+}
+.workspace > header {
+  height: 52px;
+  padding-left: 12px;
+}
+.workspace > header .crumb {
+  margin-left: 10px;
+}
+.workspace > header .commandLink {
+  gap: 3px;
+}
+.searchLine {
+  margin: 3px 10px 13px;
+}
+.searchLine .search {
+  background: #ffffff07;
+  border-color: #ffffff10;
+  padding: 0 8px;
+}
+.searchLine .search:focus-within {
+  border-color: #6688df;
+}
+.searchLine > button {
+  margin-left: 4px;
+}
+.wide .content,
+.wide .quick {
+  max-width: 1150px;
+}
+.entry small {
+  line-height: 1.4;
+}
+.grid .entry img {
+  height: clamp(118px, 14vh, 175px);
+}
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr));
+  gap: 14px;
+}
+.surface {
+  background: #101011;
+  color: #ededee;
+  border-left: 1px solid #ffffff15;
+  width: clamp(414px, 32vw, 536px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: none;
+  z-index: 6;
+}
+.surface > header {
+  height: 52px;
+  flex: none;
+  justify-content: space-between;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.desktop .surface > header {
+  padding-right: 148px;
+  -webkit-app-region: drag;
+}
+.surface > header button {
+  order: -1;
+}
+.surface:not(.settings) > header {
+  justify-content: flex-start;
+}
+.surface:not(.settings) > header button {
+  order: 0;
+  margin-left: auto;
+}
+.surface .form {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 22px;
+  gap: 16px;
+}
+.surface .form .itemTitle {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  outline: none;
+}
+.surface .form textarea {
+  min-height: 132px;
+  line-height: 1.65;
+  padding: 13px;
+  background: #ffffff04;
+  border-color: #ffffff12;
+  flex-shrink: 0;
+}
+.surface textarea:focus-visible,
+.clockPick input:focus-visible {
+  outline: 1px solid #688fff;
+}
+.surface .form > .actions {
+  margin: auto -22px -22px;
+  padding: 14px 22px;
+  position: sticky;
+  bottom: -22px;
+  justify-content: flex-end;
+  background: #101011;
+  border-top: 1px solid var(--edge);
+}
+.surface .actions button {
+  min-height: 34px;
+  padding: 6px 18px;
+}
+.surface .form > * {
+  flex-shrink: 0;
+}
+.kindTabs,
+.presets,
+.dateFoot,
+.prop,
+.prop > span,
+.clockPick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kindTabs {
+  padding: 3px;
+  border-radius: 11px;
+  background: #09090a;
+  border: 1px solid #ffffff10;
+  gap: 2px;
+}
+.kindTabs button {
+  flex: 1;
+  justify-content: center;
+  font-size: 13px;
+  gap: 6px;
+}
+.kindTabs button[aria-pressed="true"] {
+  background: #29292c;
+  color: white;
+  box-shadow: 0 1px 4px #0006;
+}
+.kindTabs button[aria-pressed="true"] svg {
+  color: #95b4ff;
+}
+.prop {
+  justify-content: space-between;
+  min-height: 35px;
+  font-size: 13px;
+  gap: 12px;
+}
+.prop > span {
+  color: #bbb;
+  flex: none;
+}
+.prop > span svg {
+  color: #888;
+}
+.choice,
+.dateTrigger {
+  min-width: 0;
+  max-width: 65%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #ffffff12;
+  background: #ffffff06;
+  gap: 7px;
+}
+.choice span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choice svg:last-child,
+.dateTrigger svg {
+  width: 13px;
+  color: #999;
+}
+.choiceMenu,
+.dateMenu {
+  border-radius: 13px;
+  background: #19191b;
+  color: #eee;
+  font:
+    13px "Inter Variable",
+    "Segoe UI",
+    sans-serif;
+  box-shadow: 0 14px 40px #0008;
+  border: 1px solid #39393d;
+  z-index: 30;
+  padding: 5px;
+}
+.choiceMenu {
+  min-width: max(var(--radix-select-trigger-width), 180px);
+  max-width: min(420px, 90vw);
+  max-height: min(320px, var(--radix-select-content-available-height));
+}
+.choiceItem {
+  cursor: pointer;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  outline: 0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.choiceItem[data-highlighted] {
+  background: #ffffff10;
+}
+.choiceItem[data-state="checked"] {
+  color: #98b6ff;
+}
+.dateMenu {
+  padding: 12px;
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+}
+.dateMenu .rdp-root {
+  --rdp-accent-color: #7199ff;
+  --rdp-day-width: 38px;
+  --rdp-day-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-height: 32px;
+  --rdp-day_button-border-radius: 9px;
+  --rdp-nav-height: 38px;
+  margin: 6px auto 0;
+}
+.dateMenu .rdp-month_caption {
+  font-size: 14px;
+  padding-left: 6px;
+}
+.dateMenu .rdp-selected button {
+  color: white;
+  background: #396be1;
+  border: 0;
+  font-size: 14px;
+}
+.dateMenu .rdp-day_button {
+  padding: 0;
+  margin: auto;
+}
+.dateMenu .rdp-nav {
+  flex-direction: row;
+  gap: 3px;
+}
+.dateMenu .rdp-chevron {
+  width: 16px;
+}
+.presets button {
+  background: #ffffff08;
+  font-size: 12px;
+  flex: 1;
+  justify-content: center;
+}
+.presets button:hover {
+  background: #ffffff15;
+}
+.clockPick,
+.dateFoot {
+  border-top: 1px solid #ffffff10;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.clockPick input {
+  width: 70px;
+  background: #080808;
+  padding: 7px;
+  border-radius: 6px;
+  margin-left: auto;
+  text-align: center;
+}
+.clockPick input[aria-invalid="true"] {
+  outline: 1px solid #ec8686;
+}
+.dateFoot {
+  justify-content: space-between;
+}
+.surface.settings {
+  width: 100%;
+  background: #080809;
+  overflow: auto;
+  border: 0;
+}
+.settings > header {
+  justify-content: flex-start;
+  gap: 20px;
+  border: 0;
+}
+.settings > header b {
+  display: none;
+}
+.settings .form:has(.settingTabs) {
+  margin: clamp(14px, 6vh, 80px) auto 50px;
+  display: flex;
+  width: min(760px, 90vw);
+  padding: 0 10px;
+  gap: 4px;
+  overflow: visible;
+  flex: none;
+  min-height: 0;
+}
+.settings .settingTabs {
+  position: static;
+  flex-direction: row;
+  width: 100%;
+  padding: 0 0 13px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.settings .settingTabs .active {
+  background: #28282b;
+}
+.settings .form h2 {
+  font-size: 24px;
+  margin: 26px 0 18px;
+}
+.settings .form h4 {
+  font-size: 15px;
+  color: #ddd;
+  margin-top: 22px;
+}
+.settings .prop,
+.settings .settingToggle {
+  min-height: 56px;
+  border-bottom: 1px solid #ffffff0e;
+  font-weight: 450;
+  font-size: 14px;
+}
+.settings .form small {
+  line-height: 1.65;
+  margin-top: 10px;
+}
+.settings .form p {
+  margin: 5px 0 12px;
+}
+.settings .choice {
+  min-width: 140px;
+  justify-content: space-between;
+}
+.settings .form h1 {
+  font-weight: 650;
+  font-size: 31px;
+  letter-spacing: -0.05em;
+  margin-bottom: 24px;
+}
+
+.settings .shortcuts > div {
+  min-height: 50px;
+}
+.month {
+  margin-top: 18px;
+}
+.content:has(.month) {
+  width: 94%;
+  max-width: 1180px;
+}
+.month .monthDays {
+  background: #202023;
+  gap: 1px;
+  border: 1px solid #202023;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.month .monthDays > small {
+  background: #141416;
+  padding: 10px 0;
+  color: #a4a4aa;
+}
+.month .monthDays button {
+  border-radius: 0;
+  background: #0c0c0e;
+  height: clamp(68px, 8.7vh, 102px);
+  padding: 8px;
+  gap: 4px;
+  overflow: hidden;
+  justify-content: flex-start;
+  position: relative;
+}
+.month .monthDays button.neighbor {
+  background: #09090a;
+  color: #626268;
+}
+.month .monthDays button:hover {
+  background: #161619;
+}
+.month .monthDays button[aria-pressed="true"] {
+  background: #141e35;
+  box-shadow: inset 0 0 0 1px #618cee;
+}
+.monthDays button > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.month .monthDays button[aria-current="date"] > span:first-child {
+  background: #3c6fee;
+  color: white;
+}
+.eventLine {
+  font-size: 11px;
+  font-weight: 500;
+  border-left: 2px solid #789dff;
+  border-radius: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  width: 100%;
+  padding: 4px 6px;
+  background: #202d48;
+  color: #bfd0ff;
+}
+.eventLine.ringing {
+  border-color: #edb86b;
+  color: #ffcf8e;
+  background: #37291a;
+}
+.eventLine.complete {
+  color: #aaa;
+  border-color: #777;
+  background: #222;
+  text-decoration: line-through;
+}
+.month .dayMarks {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+  gap: 3px;
+}
+.monthBar h2 {
+  font-size: 18px;
+}
+.monthCaption {
+  padding: 5px 0 16px;
+}
+@media (max-width: 1080px) {
+  main:has(.surface) > .workspace {
+    min-width: 0;
+  }
+  main:has(.surface) > aside {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .surface:not(.settings) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100vw, 452px);
+    box-shadow: -10px 0 44px #0008;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not(.motionless) .surface:not(.settings) {
+    animation: slide-in 0.17s ease-out;
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(25px);
+      opacity: 0;
+    }
+  }
+}
+
+.entry .blurb {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: #aaa;
+  margin-top: 4px;
+  letter-spacing: -0.01em;
+}
+.row:has(.blurb) {
+  min-height: 77px;
+}
+.row .entry img {
+  width: 68px;
+  height: 48px;
+  object-fit: cover;
+}
+.grid .row .entry img {
+  width: 100%;
+  height: 155px;
+}
+.surface .form .itemTitle::placeholder {
+  color: #777;
+}
+.desktop main:has(.surface:not(.settings)) .workspace > header {
+  padding-right: 12px;
+}
+.surface .form .prop .dateTrigger[data-value=""] {
+  color: #aaa;
+}
+.error {
+  z-index: 50;
+}
+.month .monthDays button {
+  height: clamp(74px, 9vh, 99px);
+  gap: 3px;
+  padding: 6px;
+}
+.month .eventLine {
+  flex: none;
+  padding: 3px 5px;
+  font-size: 11px;
+  letter-spacing: -0.015em;
+}
+.month .monthDays button > span:first-child {
+  height: 19px;
+  width: 19px;
+  flex: none;
+}
+.month .dayMarks {
+  top: 9px;
+}
+.month .monthDays .dayMarks small {
+  font-size: 11px;
+}
+.lookPreview {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.lookPreview button {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid #ffffff15;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 13px;
+}
+.lookPreview button[aria-pressed="true"] {
+  border-color: #648eff;
+}
+.lookPreview button svg {
+  margin-left: auto;
+  color: #86a8ff;
+}
+.lookPreview span {
+  flex: 0 0 100%;
+  border-radius: 7px;
+  height: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  justify-content: center;
+  background: linear-gradient(
+    90deg,
+    #0a0a0a 26%,
+    #242424 26% 26.5%,
+    #000 26.5%
+  );
+  border: 1px solid #ffffff12;
+}
+.lookPreview .previewGray {
+  background: linear-gradient(
+    90deg,
+    #222 26%,
+    #393939 26% 26.5%,
+    #141414 26.5%
+  );
+}
+.lookPreview i {
+  height: 5px;
+  border-radius: 4px;
+  width: 48%;
+  margin-left: 34%;
+  background: #555;
+}
+.lookPreview i:first-child {
+  background: #bbb;
+  width: 24%;
+}
+.lookPreview i:last-child {
+  background: #456eff;
+  width: 16%;
+}
+@media (max-height: 740px) {
+  .month .monthDays button {
+    height: 67px;
+    padding: 4px;
+    gap: 1px;
+  }
+  .month .eventLine {
+    padding: 2px 4px;
+  }
+}
+
+.threadLink {
+  width: 100%;
+  background: #ffffff06;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.threadLink svg {
+  color: var(--blue);
+}
+.threadLink small {
+  display: block;
+  margin-top: 4px;
+}

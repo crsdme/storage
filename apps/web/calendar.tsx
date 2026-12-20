@@ -45,6 +45,7 @@ export function Calendar({
     today = day();
   const date = new Date(selected + "T12:00");
   const days = monthCells(selected);
+  if (days[35].slice(0, 7) !== selected.slice(0, 7)) days.splice(35);
   const format = (key: string, options: Intl.DateTimeFormatOptions) =>
     new Date(key + "T12:00").toLocaleDateString(lang, options);
   function shift(offset: number) {
@@ -61,11 +62,17 @@ export function Calendar({
     for (const key of new Set([item.due, reminder])) {
       if (!key) continue;
       if (!entries.has(key))
-        entries.set(key, { due: 0, done: 0, bells: 0, names: [] });
+        entries.set(key, { due: 0, done: 0, bells: 0, names: [], labels: [] });
       const group = entries.get(key);
       if (item.due === key) group[item.done ? "done" : "due"]++;
       if (reminder === key && !item.done) group.bells++;
       group.names.push(item.name);
+      group.labels.push({
+        name: item.name,
+        done: item.done,
+        alarm: reminder === key,
+        time: reminder === key ? localTime(item.remind).slice(11) : "",
+      });
     }
   }
   return (
@@ -108,6 +115,30 @@ export function Calendar({
               onClick={() => select(key)}
             >
               <span>{Number(key.slice(-2))}</span>
+              {entry?.labels
+                .slice(0, 2)
+                .map(
+                  (
+                    a: {
+                      name: string;
+                      done: boolean;
+                      alarm: boolean;
+                      time: string;
+                    },
+                    i: number,
+                  ) => (
+                    <span
+                      key={i}
+                      className={
+                        "eventLine" +
+                        (a.done ? " complete" : a.alarm ? " ringing" : "")
+                      }
+                    >
+                      {a.time && a.time + " "}
+                      {a.name}
+                    </span>
+                  ),
+                )}
               <span className="dayMarks">
                 {entry?.due > 0 && (
                   <small className="blue">

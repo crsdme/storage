@@ -175,7 +175,7 @@ export async function serve() {
             ? {
                 home,
                 inbox: inbox.status(),
-                version: 6,
+                version: 7,
                 notificationError: reminders.status(),
               }
             : await lib.run(

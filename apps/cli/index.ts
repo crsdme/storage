@@ -87,6 +87,7 @@ async function main() {
             group: { type: "string" },
             folder: { type: "string" },
             "request-id": { type: "string" },
+            model: { type: "string" },
           }
         : cmd === "add"
           ? {
@@ -97,6 +98,7 @@ async function main() {
               step: { type: "string", multiple: true },
               folder: { type: "string" },
               "request-id": { type: "string" },
+              model: { type: "string" },
             }
           : {},
   });
@@ -133,6 +135,7 @@ async function main() {
       folder: values.folder,
       body: values.context,
       requestId: values["request-id"],
+      model: values.model,
       files,
     });
     console.log(JSON.stringify({ ...result, files: files.length }));
@@ -166,6 +169,7 @@ async function main() {
           folder: values.folder,
           kind: values.task ? "task" : "note",
           requestId: values["request-id"],
+          model: values.model,
         }
       : cmd === "read"
         ? { id: positionals[0] }

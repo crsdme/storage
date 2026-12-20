@@ -181,13 +181,16 @@ for (const first of [true, false]) {
       );
       await p.getByText("Settings", { exact: true }).click();
       await p.getByText("Appearance", { exact: true }).click();
-      await p.getByRole("switch", { name: "Graphite background" }).click();
+      await p.getByRole("button", { name: "Graphite" }).click();
       await p.locator("main.graphite").waitFor();
       await p.keyboard.press("Escape");
-      cli("add", "Integration test", "--task");
+      cli("add", "Integration test", "--task", "--model", "Example");
       await p.locator(".entry").getByText("Integration test").click();
+      await p.locator(".detail").getByText("CLI · Example").waitFor();
       await p.getByText("Edit", { exact: true }).click();
-      await p.locator("textarea").fill("Draft");
+      const linkedDraft =
+        "Draft\n\n[Sample thread](t3-thread://v2/sample/project)";
+      await p.locator("textarea").fill(linkedDraft);
       await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].close(),
       );
@@ -198,18 +201,21 @@ for (const first of [true, false]) {
         false,
       );
       await app.evaluate(({ app }) => app.emit("second-instance"));
-      assert.equal(await p.locator("textarea").inputValue(), "Draft");
+      assert.equal(await p.locator("textarea").inputValue(), linkedDraft);
       await p.getByText("Save", { exact: true }).click();
       await p.locator(".detail p").getByText("Draft").waitFor();
+      await p.locator(".threadLink").getByText("Sample thread").waitFor();
+      await p.locator(".detail").getByText("CLI · Example").waitFor();
       await p.waitForTimeout(150);
       assert.equal(
         cli("read", cli("search", "Integration test")[0].id).body,
-        "Draft",
+        linkedDraft,
       );
     } else {
       await p.locator("main.graphite").waitFor();
       await p.locator(".entry").getByText("Integration test").click();
       await p.locator(".detail p").getByText("Draft").waitFor();
+      await p.locator(".threadLink").getByText("Sample thread").waitFor();
     }
   } finally {
     await app.evaluate(({ dialog }) => {

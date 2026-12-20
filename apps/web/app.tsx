@@ -1,7 +1,10 @@
+import { Choice, DateField } from "./inputs";
+import { Keyboard, Palette, SlidersHorizontal, Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
 import { Ellipsis, FolderInput, FolderPlus, Command } from "lucide-react";
 import { Grip, useDesktop } from "./desktop";
 import "./style.css";
+import "./workspace.css";
 import type {
   Snapshot,
   Preferences,
@@ -14,6 +17,7 @@ import type {
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Link2,
   Layers,
   ArrowLeft,
   ArrowRight,
@@ -137,6 +141,65 @@ function Preview({ file }: { file: Attachment }) {
   }, [file.hash, file.local]);
   return src ? <img alt={file.name} src={src} /> : null;
 }
+function Description({
+  body,
+  placeholder,
+  ru,
+}: {
+  body: string;
+  placeholder: string;
+  ru: boolean;
+}) {
+  const [status, setStatus] = use("idle");
+  const last = body.trimEnd().split("\n").at(-1)?.trim() || "";
+  const thread =
+    /^\[([^\]\r\n]{1,240})\]\(t3-thread:\/\/v2\/[a-z0-9_-]{1,100}\/[a-z0-9_-]{1,100}\)$/i.exec(
+      last,
+    );
+  if (!thread) return <p>{body || placeholder}</p>;
+  const intro = body.trimEnd().slice(0, -last.length).trimEnd();
+  return (
+    <>
+      {intro && <p>{intro}</p>}
+      <button
+        type="button"
+        className="threadLink"
+        title={last}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(last);
+            setStatus("copied");
+          } catch {
+            setStatus("select");
+          }
+        }}
+      >
+        <Link2 />
+        <span>
+          {thread[1]}
+          <small>
+            {status === "copied"
+              ? ru
+                ? "Скопировано"
+                : "Copied"
+              : ru
+                ? "Копировать ссылку T3"
+                : "Copy T3 thread link"}
+          </small>
+        </span>
+      </button>
+      {status === "select" && (
+        <input
+          aria-label="T3"
+          readOnly
+          autoFocus
+          onFocus={(e) => e.target.select()}
+          value={last}
+        />
+      )}
+    </>
+  );
+}
 function App({ initial }: { initial: Snapshot }) {
   const desktop = useDesktop();
   const [prefs, setPrefs] = use<Preferences>(() => ({
@@ -189,8 +252,7 @@ function App({ initial }: { initial: Snapshot }) {
     [quickId, setQuickId] = use<Card["id"] | null>(null),
     [busy, B] = use(false);
   const input = useRef<HTMLInputElement>(null),
-    chooser = useRef<HTMLInputElement>(null),
-    dialog = useRef<HTMLDialogElement>(null);
+    chooser = useRef<HTMLInputElement>(null);
   useEffect(() => {
     window.storageDesktop?.setDirty(
       modal === "edit" || modal === "folder" || !!quick.trim(),
@@ -354,6 +416,10 @@ function App({ initial }: { initial: Snapshot }) {
   const [dragging, setDragging] = use(false);
   function importFiles(list: FileList | null) {
     if (!inboxInfo || !list?.length) return;
+    if (writing) {
+      if (modal === "edit") void attach(list);
+      return;
+    }
     edit({
       id: uid(),
       name: list[0].name,
@@ -416,8 +482,7 @@ function App({ initial }: { initial: Snapshot }) {
       applyRemote(next);
       return true;
     } catch (e) {
-      if (modal) alert(e.message);
-      else E(e.message);
+      E(e.message);
       return false;
     }
   }
@@ -426,12 +491,30 @@ function App({ initial }: { initial: Snapshot }) {
     window.storageDesktop?.setLocale(lang);
     localStorage.language = lang;
   }, [lang]);
-  useEffect(() => {
-    if (modal) dialog.current?.showModal();
-  }, [modal]);
+
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (modal || popup) return;
+      if (e.defaultPrevented || popup) return;
+      if (modal) {
+        if (
+          e.ctrlKey &&
+          e.key === "Enter" &&
+          !busy &&
+          !document.querySelector(".choiceMenu,.dateMenu")
+        ) {
+          e.preventDefault();
+          document
+            .querySelector<HTMLFormElement>(".surface form")
+            ?.requestSubmit();
+        }
+        if (
+          e.key === "Escape" &&
+          !busy &&
+          !document.querySelector(".choiceMenu,.dateMenu")
+        )
+          M("");
+        return;
+      }
       if (e.ctrlKey && e.code === "Comma") {
         e.preventDefault();
         choosePage("general");
@@ -545,6 +628,7 @@ function App({ initial }: { initial: Snapshot }) {
   }
 
   function edit(x?: Card) {
+    if (writing) return;
     D(x || freshCard());
     M("edit");
   }
@@ -625,7 +709,7 @@ function App({ initial }: { initial: Snapshot }) {
             f[0] !== original?.[0],
         )
       )
-        return alert(t[79]);
+        return E(t[79]);
       const k = original?.[0] ?? uid();
       if (live) {
         if (
@@ -684,7 +768,7 @@ function App({ initial }: { initial: Snapshot }) {
           setQuickId(null);
         }
       } catch (e) {
-        alert(e.message);
+        E(e.message);
         return;
       } finally {
         B(false);
@@ -711,7 +795,7 @@ function App({ initial }: { initial: Snapshot }) {
             <div
               className={"folder " + (!q && view === k ? "active" : "")}
               onContextMenu={(e) =>
-                pop({ kind: "folder", key: k, point: at(e) })
+                !writing && pop({ kind: "folder", key: k, point: at(e) })
               }
               style={{ paddingLeft: Math.min(depth, 5) * 12 }}
             >
@@ -722,7 +806,9 @@ function App({ initial }: { initial: Snapshot }) {
               <button
                 className="more"
                 aria-label={moreLabel + " · " + label}
-                onClick={(e) => pop({ kind: "folder", key: k, point: at(e) })}
+                onClick={(e) =>
+                  !writing && pop({ kind: "folder", key: k, point: at(e) })
+                }
               >
                 <Ellipsis />
               </button>
@@ -852,7 +938,7 @@ function App({ initial }: { initial: Snapshot }) {
               <div
                 key={x.id}
                 onContextMenu={(e) =>
-                  pop({ kind: "card", key: x.id, point: at(e) })
+                  !writing && pop({ kind: "card", key: x.id, point: at(e) })
                 }
                 className={
                   "row " +
@@ -865,8 +951,18 @@ function App({ initial }: { initial: Snapshot }) {
                   {thumb(x.files[0])}
                   <div>
                     <strong>{x.name}</strong>
+                    {x.body && !showGrid && !prefs.compact && (
+                      <span className="blurb">{x.body.slice(0, 150)}</span>
+                    )}
                     <small>
                       {q || !current ? name(x.folder) : t[x.type]}
+                      {x.author !== "You" && (
+                        <>
+                          {" "}
+                          · <Bot />
+                          {x.model || x.author}
+                        </>
+                      )}
                       {!!x.steps?.length && (
                         <>
                           {" "}
@@ -980,6 +1076,7 @@ function App({ initial }: { initial: Snapshot }) {
     C((old) => old.filter((k) => !path.includes(k)));
   }
   function folderEditor(key?: string, parent?: string) {
+    if (writing) return;
     const row = folders.find((f) => f[0] === key);
     setOriginal(row ?? null);
     D({
@@ -1167,6 +1264,7 @@ function App({ initial }: { initial: Snapshot }) {
     );
   });
   const x = selected;
+  const writing = modal === "edit" || modal === "folder";
   return (
     <main
       className={[
@@ -1176,7 +1274,7 @@ function App({ initial }: { initial: Snapshot }) {
         prefs.motionless ? "motionless" : "",
       ].join(" ")}
     >
-      {side && (
+      {side && modal !== "settings" && (
         <aside style={{ width: desktop.widths.left }}>
           {window.storageDesktop && (
             <Grip
@@ -1185,18 +1283,13 @@ function App({ initial }: { initial: Snapshot }) {
               label={ru ? "Ширина меню" : "Sidebar width"}
             />
           )}
-          <header>
+          <header className="brandBar">
+            <span className="brandMark">
+              <Layers />
+            </span>
+            <b>Storage</b>
             <button title={t[61]} onClick={() => S(false)}>
               <PanelLeft />
-            </button>
-            <b>Storage</b>
-            {historyButtons}
-            <button
-              className="commandsButton"
-              title={paletteLabel + " (Ctrl+K)"}
-              onClick={() => pop({ kind: "commands" })}
-            >
-              <Command />
             </button>
           </header>
           <div className="searchLine">
@@ -1221,7 +1314,7 @@ function App({ initial }: { initial: Snapshot }) {
                 <kbd>Ctrl F</kbd>
               )}
             </label>
-            <button title={t[35]} onClick={() => edit()}>
+            <button disabled={writing} title={t[35]} onClick={() => edit()}>
               <SquarePen />
             </button>
           </div>
@@ -1277,6 +1370,7 @@ function App({ initial }: { initial: Snapshot }) {
             <h4>
               {t[6]}
               <button
+                disabled={writing}
                 title={t[14]}
                 onClick={() => {
                   folderEditor();
@@ -1289,6 +1383,7 @@ function App({ initial }: { initial: Snapshot }) {
           </nav>
           <footer>
             <button
+              disabled={writing}
               onClick={() => {
                 choosePage("general");
                 M("settings");
@@ -1304,20 +1399,29 @@ function App({ initial }: { initial: Snapshot }) {
           </footer>
         </aside>
       )}
-      <div className="workspace">
+      <div className="workspace" hidden={modal === "settings"}>
         <header>
           {!side && (
             <button title={t[61]} onClick={() => S(true)}>
               <PanelLeft />
             </button>
           )}
-          {!side && historyButtons}
-          <Layers className="libraryIcon" />
+          {historyButtons}
           <span className="crumb">{name(current?.[2]) || "Storage"}</span>
           <span className="slash">/</span>
           <b>{title}</b>
           <div className="actions">
             <button
+              disabled={writing}
+              className="commandLink"
+              title={paletteLabel + " (Ctrl+K)"}
+              onClick={() => pop({ kind: "commands" })}
+            >
+              <Command />
+              <kbd>Ctrl K</kbd>
+            </button>
+            <button
+              disabled={writing}
               title={reminderLabel}
               aria-label={reminderLabel}
               onClick={() => {
@@ -1328,7 +1432,7 @@ function App({ initial }: { initial: Snapshot }) {
               <Bell className={past.length ? "alarm" : ""} />
               {past.length || null}
             </button>
-            {!activity && (
+            {!activity && !modal && (
               <button
                 disabled={!x && !rows.length}
                 title={t[74]}
@@ -1372,7 +1476,7 @@ function App({ initial }: { initial: Snapshot }) {
               <div className="content">
                 <div className="heading tracking-tight">
                   <h1>{title}</h1>
-                  {!activity && (
+                  {!activity && !writing && (
                     <button className="primary" onClick={() => edit()}>
                       <Plus />
                       {t[60]}
@@ -1511,7 +1615,9 @@ function App({ initial }: { initial: Snapshot }) {
                       >
                         <strong>{y.name}</strong>
                         <small>
-                          {author(y.author)} · {t[y.action]} · {when(y.time)}
+                          {author(y.author)}
+                          {y.model ? " · " + y.model : ""} · {t[y.action]} ·{" "}
+                          {when(y.time)}
                         </small>
                       </button>
                       {y.recoverable && (
@@ -1550,7 +1656,7 @@ function App({ initial }: { initial: Snapshot }) {
                 )}
               </div>
             </div>
-            {!activity && !calendar && (
+            {!activity && !calendar && !writing && (
               <div className="quick">
                 <input
                   maxLength={512}
@@ -1619,7 +1725,7 @@ function App({ initial }: { initial: Snapshot }) {
               </div>
             )}
           </article>
-          {x && !activity && (
+          {x && !activity && !modal && (
             <aside className="detail" style={{ width: desktop.widths.right }}>
               {window.storageDesktop && (
                 <Grip
@@ -1647,7 +1753,12 @@ function App({ initial }: { initial: Snapshot }) {
               </header>
               <div className="detailBody">
                 <h2>{x.name}</h2>
-                <p>{x.body || t[24]}</p>
+                <Description
+                  key={x.id}
+                  body={x.body}
+                  placeholder={t[24]}
+                  ru={ru}
+                />
                 {steps(x, false)}
                 {x.done && x.doneAt && (
                   <small>
@@ -1664,7 +1775,11 @@ function App({ initial }: { initial: Snapshot }) {
                   {(
                     [
                       [Folder, 18, name(x.folder)],
-                      [User, 20, author(x.author)],
+                      [
+                        User,
+                        20,
+                        [author(x.author), x.model].filter(Boolean).join(" · "),
+                      ],
                       [Clock3, 52, when(x.time)],
                       ...(x.remind ? [[Bell, 83, reminderTime(x.remind)]] : []),
                       ...(x.type === 31
@@ -1705,7 +1820,7 @@ function App({ initial }: { initial: Snapshot }) {
                 <button
                   title={moreLabel}
                   onClick={(e) =>
-                    pop({ kind: "card", key: x.id, point: at(e) })
+                    !writing && pop({ kind: "card", key: x.id, point: at(e) })
                   }
                 >
                   <Ellipsis />
@@ -1719,11 +1834,20 @@ function App({ initial }: { initial: Snapshot }) {
           )}
         </div>
       </div>
-      {popup && renderPopup()}
+      {popup && !writing && renderPopup()}
       {modal && (
-        <dialog
-          ref={dialog}
-          onCancel={(e) => (busy ? e.preventDefault() : M(""))}
+        <div
+          className={"surface " + (modal === "folder" ? "folderEdit" : modal)}
+          role="region"
+          aria-label={
+            modal === "settings"
+              ? t[7]
+              : modal === "folder"
+                ? t[14]
+                : modal === "alarms"
+                  ? reminderLabel
+                  : t[35]
+          }
         >
           <header>
             <b>
@@ -1739,8 +1863,15 @@ function App({ initial }: { initial: Snapshot }) {
                       ? t[62]
                       : t[35]}
             </b>
-            <button disabled={busy} onClick={() => M("")}>
-              <X />
+            <button title={t[44]} disabled={busy} onClick={() => M("")}>
+              {modal === "settings" ? (
+                <>
+                  <ArrowLeft />
+                  {ru ? "К библиотеке" : "Back to library"}
+                </>
+              ) : (
+                <X />
+              )}
             </button>
           </header>
           {modal === "alarms" ? (
@@ -1805,6 +1936,7 @@ function App({ initial }: { initial: Snapshot }) {
             </div>
           ) : modal === "settings" ? (
             <div className="form">
+              <h1>{t[7]}</h1>
               <div className="settingTabs">
                 {Object.entries({
                   general: t[16],
@@ -1817,10 +1949,31 @@ function App({ initial }: { initial: Snapshot }) {
                     className={settingsPage === k ? "active" : ""}
                     onClick={() => choosePage(k)}
                   >
+                    {k === "general" ? (
+                      <SlidersHorizontal />
+                    ) : k === "look" ? (
+                      <Palette />
+                    ) : k === "storage" ? (
+                      <HardDrive />
+                    ) : (
+                      <Keyboard />
+                    )}
                     {label}
                   </button>
                 ))}
               </div>
+              <h2>
+                {
+                  (
+                    {
+                      general: ru ? "Основные настройки" : "General settings",
+                      look: ru ? "Внешний вид" : "Customize appearance",
+                      storage: ru ? "Локальная библиотека" : "Local library",
+                      shortcuts: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
+                    } as Record<string, string>
+                  )[settingsPage]
+                }
+              </h2>
               {settingsPage === "general" ? (
                 <>
                   {desktop.settings?.packaged && (
@@ -1840,23 +1993,24 @@ function App({ initial }: { initial: Snapshot }) {
                       />
                     </label>
                   )}
-                  <label>
-                    {t[15]}
-                    <select
+                  <div className="prop">
+                    <span>{t[15]}</span>
+                    <Choice
+                      label={t[15]}
                       value={lang}
-                      onChange={async (e) => {
-                        const languageCode = e.target.value;
+                      options={[
+                        ["en", "English"],
+                        ["ru", "Русский"],
+                      ]}
+                      change={async (code) => {
                         if (
                           !live ||
-                          (await change("language", { language: languageCode }))
+                          (await change("language", { language: code }))
                         )
-                          language(languageCode as Language);
+                          language(code as Language);
                       }}
-                    >
-                      <option value="en">English</option>
-                      <option value="ru">Русский</option>
-                    </select>
-                  </label>
+                    />
+                  </div>
                   {live && (
                     <>
                       <h4>
@@ -1907,6 +2061,34 @@ function App({ initial }: { initial: Snapshot }) {
                 </div>
               ) : settingsPage === "look" ? (
                 <>
+                  <div className="lookPreview">
+                    {[false, true].map((graphite) => (
+                      <button
+                        key={String(graphite)}
+                        aria-pressed={prefs.graphite === graphite}
+                        onClick={() => {
+                          if (prefs.graphite !== graphite)
+                            void toggle("graphite");
+                        }}
+                      >
+                        <span
+                          className={graphite ? "previewGray" : "previewBlack"}
+                        >
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        {graphite
+                          ? ru
+                            ? "Графит"
+                            : "Graphite"
+                          : ru
+                            ? "Чёрный"
+                            : "Black"}
+                        {prefs.graphite === graphite && <CheckCircle2 />}
+                      </button>
+                    ))}
+                  </div>
                   {window.storageDesktop && (
                     <small>
                       {ru
@@ -1914,10 +2096,7 @@ function App({ initial }: { initial: Snapshot }) {
                         : "Drag a panel edge to resize. Double-click to reset."}
                     </small>
                   )}
-                  {option(
-                    "graphite",
-                    ru ? "Графитовый фон" : "Graphite background",
-                  )}
+
                   {option(
                     "motionless",
                     ru ? "Уменьшить движение" : "Reduce motion",
@@ -2002,6 +2181,7 @@ function App({ initial }: { initial: Snapshot }) {
             <form
               className="form"
               onSubmit={submit}
+              key={String(draft.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -2009,6 +2189,7 @@ function App({ initial }: { initial: Snapshot }) {
               }}
             >
               <input
+                className="itemTitle"
                 required
                 autoFocus
                 placeholder={t[36]}
@@ -2017,70 +2198,70 @@ function App({ initial }: { initial: Snapshot }) {
               />
               {modal === "edit" ? (
                 <>
-                  <div className="fields">
-                    <select
-                      value={draft.type}
-                      onChange={(e) =>
-                        D({
-                          ...draft,
-                          type: +e.target.value,
-                          due: "",
-                          done: false,
-                        })
-                      }
-                    >
-                      {[32, 31, 33].map((n) => (
-                        <option key={n} value={n}>
+                  <div className="kindTabs">
+                    {[32, 31, 33].map((n) => {
+                      const Icon = types[n];
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          aria-pressed={draft.type === n}
+                          onClick={() => {
+                            if (n !== draft.type)
+                              D({ ...draft, type: n, due: "", done: false });
+                          }}
+                        >
+                          <Icon />
                           {t[n]}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={draft.folder}
-                      onChange={(e) => D({ ...draft, folder: e.target.value })}
-                    >
-                      {["inbox", ...folders.map((f) => f[0])].map((k) => (
-                        <option key={k} value={k}>
-                          {name(k)}
-                        </option>
-                      ))}
-                    </select>
+                        </button>
+                      );
+                    })}
                   </div>
-                  {draft.type === 31 && (
-                    <label>
-                      {t[21]}
-                      <input
-                        type="date"
-                        value={draft.due}
-                        onChange={(e) => D({ ...draft, due: e.target.value })}
-                      />
-                    </label>
-                  )}
-                  <label>
-                    {t[83]}
-                    <input
-                      type="datetime-local"
-                      value={localTime(draft.remind)}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        if (value && localTime(value) !== value)
-                          return alert(t[84]);
-                        D({
-                          ...draft,
-                          remind: value ? new Date(value).toISOString() : "",
-                        });
-                      }}
-                    />
-                  </label>
-                  {draft.remind && <small>{live ? t[85] : t[86]}</small>}
-                  {(draft.type === 31 || !!draft.steps?.length) &&
-                    steps(draft, true)}
                   <textarea
                     rows={5}
                     placeholder={t[24]}
                     value={draft.body}
                     onChange={(e) => D({ ...draft, body: e.target.value })}
                   />
+                  <div className="prop">
+                    <span>
+                      <Folder />
+                      {t[18]}
+                    </span>
+                    <Choice
+                      folder
+                      label={t[18]}
+                      value={draft.folder}
+                      options={["inbox", ...folders.map((f) => f[0])].map(
+                        (k) => [k, pathLabel(k)],
+                      )}
+                      change={(folder) => D({ ...draft, folder })}
+                    />
+                  </div>
+                  {draft.type === 31 && (
+                    <DateField
+                      label={t[21]}
+                      russian={ru}
+                      value={draft.due}
+                      change={(due) => D({ ...draft, due })}
+                    />
+                  )}
+                  <DateField
+                    alarm
+                    label={t[83]}
+                    russian={ru}
+                    value={localTime(draft.remind)}
+                    change={(v) =>
+                      D({
+                        ...draft,
+                        remind: v ? new Date(v).toISOString() : "",
+                      })
+                    }
+                  />
+                  {draft.remind && <small>{live ? t[85] : t[86]}</small>}
+                  {(draft.type === 31 || !!draft.steps?.length) &&
+                    steps(draft, true)}
+
                   {attachments(draft, true)}
                   <input
                     hidden
@@ -2098,36 +2279,41 @@ function App({ initial }: { initial: Snapshot }) {
                   </button>
                 </>
               ) : (
-                <label>
-                  {t[77]}
-                  <select
+                <div className="prop">
+                  <span>
+                    <Folder />
+                    {t[77]}
+                  </span>
+                  <Choice
+                    label={t[77]}
                     value={draft.parent || ""}
-                    onChange={(e) => D({ ...draft, parent: e.target.value })}
-                  >
-                    <option value="">{t[78]}</option>
-                    {folders
-                      .filter(
-                        ([k]) => !original || !pathTo(k).includes(original[0]),
-                      )
-                      .map(([k]) => (
-                        <option key={k} value={k}>
-                          {pathLabel(k)}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                    options={[
+                      ["", t[78]],
+                      ...folders
+                        .filter(
+                          ([k]) =>
+                            !original || !pathTo(k).includes(original[0]),
+                        )
+                        .map(([k]): [string, string] => [k, pathLabel(k)]),
+                    ]}
+                    change={(parent) => D({ ...draft, parent })}
+                  />
+                </div>
               )}
               <div className="actions">
                 <button disabled={busy} type="button" onClick={() => M("")}>
                   {t[26]}
                 </button>
-                <button disabled={busy} className="primary">
+                <button
+                  disabled={busy || !draft.name.trim()}
+                  className="primary"
+                >
                   {busy ? "…" : t[25]}
                 </button>
               </div>
             </form>
           )}
-        </dialog>
+        </div>
       )}
       {error && (
         <button className="error" onClick={() => E("")}>

@@ -17,6 +17,7 @@ const id = z.uuid();
 const title = z.string().trim().min(1).max(512);
 export const fields = {
   name: title,
+  model: z.string().trim().min(1).max(96).optional(),
   body: z.string().max(500000).default(""),
   folder: z.union([id, z.literal("inbox")]).default("inbox"),
   due: z.union([z.iso.date(), z.literal("")]).default(""),
@@ -394,6 +395,9 @@ export async function library(home: string) {
               ...next,
               time,
               author: previous?.author || actor,
+              model:
+                previous?.model ??
+                (op === "add" || op === "import" ? next.model : undefined),
               doneAt: next.done ? previous?.doneAt || time : null,
             };
           await tx.query(
@@ -411,6 +415,7 @@ export async function library(home: string) {
           folder,
           time,
           author: actor,
+          model: payload?.model,
           action: action ?? (!next ? 51 : previous ? 49 : 50),
         };
       }

@@ -80,7 +80,11 @@ try {
     return JSON.parse(result.content[0].text);
   };
   assert.equal((await agent.listTools()).tools.length, 4);
-  const m = await invoke("add", { name: "Another card" });
+  const m = await invoke("add", {
+    name: "Another card",
+    model: "Sample model",
+  });
+  assert.equal((await invoke("read", { id: m.id })).model, "Sample model");
   await p.locator(".entry").getByText("Another card").waitFor();
   await p.getByText("Save", { exact: true }).click();
   await p.locator(".detail").getByText("Сохранить черновик").waitFor();
@@ -183,7 +187,8 @@ try {
   assert.equal(cli("search", "Skip.tmp").length, 0);
   assert.deepEqual(readFileSync(capture), bytes);
   await p.getByText("Settings", { exact: true }).click();
-  await p.locator("select").selectOption("ru");
+  await p.getByRole("combobox", { name: "Language" }).click();
+  await p.getByRole("option", { name: "Русский" }).click();
   await p.getByText("Язык", { exact: false }).waitFor();
   await p.evaluate(() => localStorage.clear());
   await p.reload();
@@ -194,9 +199,18 @@ try {
     .locator(".monthDays [aria-pressed=true]")
     .getAttribute("data-day");
   await p.getByText("Создать", { exact: true }).click();
-  assert.equal(await p.locator("input[type=date]").inputValue(), chosen);
+  assert.equal(
+    await p.locator(".dateTrigger").first().getAttribute("data-value"),
+    chosen,
+  );
   await p.getByPlaceholder("Название").fill("Проверить даты");
-  await p.locator("input[type=datetime-local]").fill("2099-10-12T16:45");
+  await p.locator(".dateTrigger").last().click();
+  await p.locator(".dateMenu").getByText("Завтра", { exact: true }).click();
+  await p.getByLabel("Время", { exact: true }).fill("16:45");
+  await p.getByText("Применить", { exact: true }).click();
+  const expectedReminder = (
+    await p.locator(".dateTrigger").last().getAttribute("data-value")
+  ).slice(0, 10);
   await p.getByText("Добавить шаг").click();
   await p.getByPlaceholder("Шаг", { exact: true }).fill("Просмотреть отчёт");
   await p.getByText("Сохранить", { exact: true }).click();
@@ -213,7 +227,7 @@ try {
   await p.locator(".agenda strong").getByText("Проверить даты").click();
   assert.equal(
     await p.locator(".monthDays [aria-pressed=true]").getAttribute("data-day"),
-    "2099-10-12",
+    expectedReminder,
   );
   await p.getByText("Настройки", { exact: true }).click();
   await p.getByText("Вид", { exact: true }).click();

@@ -12,7 +12,7 @@ export async function mcp(script: string) {
   for (const [op, description, inputSchema] of [
     [
       "add",
-      "Create one note or task. Default folder inbox. For a task use kind=task, due YYYY-MM-DD, optional steps (strings). A reminder requires remind in ISO 8601 with an explicit UTC offset. Use the same requestId UUID for retries.",
+      "Create one note or task. Default folder inbox. For a task use kind=task, due YYYY-MM-DD, optional steps (strings). A reminder requires remind in ISO 8601 with an explicit UTC offset. Optionally set model to your actual model name when known. Use the same requestId UUID for retries.",
       additions,
     ],
     ["folders", "List local folders and IDs.", z.object({})],

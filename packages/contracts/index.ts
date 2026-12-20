@@ -15,6 +15,7 @@ export type Card = {
   name: string;
   body: string;
   author: string;
+  model?: string;
   time?: number;
   folder: string;
   files: Attachment[];
@@ -29,6 +30,7 @@ export type Card = {
 export type Folder = [string, string, string?];
 export type Activity = Pick<Card, "id" | "name" | "author" | "time"> & {
   action: number;
+  model?: string;
   seq?: number;
   folder?: string;
   folderEvent?: boolean;

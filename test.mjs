@@ -12,13 +12,11 @@ try {
   await p.screenshot({ path: process.env.TEMP + "/storage-shot.png" });
   await btn("New");
   await p.getByPlaceholder("Title").fill("Test card");
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "sample.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("abc"),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("abc"),
+  });
   await btn("Save");
   await p.locator(".detail").getByText("sample.txt").waitFor();
   await p.reload();
@@ -32,7 +30,8 @@ try {
   await p.getByPlaceholder("Search").fill("Test card");
   assert.equal(await p.locator(".entry").count(), 1);
   await btn("Settings");
-  await p.locator("select").selectOption("ru");
+  await p.getByRole("combobox", { name: "Language" }).click();
+  await p.getByRole("option", { name: "Русский" }).click();
   await p.keyboard.press("Escape");
   await p.reload();
   await p.getByText("Настройки").waitFor();
@@ -41,13 +40,17 @@ try {
   await btn("Сохранить");
   await p.getByRole("heading", { name: "Проект" }).waitFor();
   for (const width of [1366, 940]) {
-    await p.setViewportSize({width,height:768});
+    await p.setViewportSize({ width, height: 768 });
     await p.reload();
     await p.locator(".detail img").waitFor();
-    assert.ok(await p.locator(".detail").evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+    assert.ok(
+      await p
+        .locator(".detail")
+        .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+    );
     await btn("Закрыть");
-    if(width===940) await btn("Боковая панель");
-    await p.locator("nav button").filter({hasText:"Файлы"}).click();
+    if (width === 940) await btn("Боковая панель");
+    await p.locator("nav button").filter({ hasText: "Файлы" }).click();
     await p.locator(".grid").first().waitFor();
   }
   console.log("passed");

@@ -94,7 +94,7 @@ async function start() {
   backend = await connect(script);
   const origin = backend.origin;
   const status = await call(backend, "ping");
-  if (status.version !== 6)
+  if (status.version !== 7)
     throw Error(
       "The previous Storage service is still running. Stop it before upgrading.",
     );
