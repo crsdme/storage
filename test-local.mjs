@@ -671,6 +671,125 @@ try {
   const bundle = cli("import", big, file, "--group", "Bundle");
   assert.equal(bundle.files, 2);
   assert.equal(cli("search", "large.bin")[0].id, bundle.id);
+  await p.locator("nav button").filter({ hasText: "Files" }).click();
+  await p.getByText("By folder", { exact: true }).click();
+  const bins = p.locator(".fileBins");
+  const tiles = p.locator(".fileTiles");
+  const binEditor = p.getByRole("textbox", { name: "File folder name" });
+  await p.getByText("New file folder").click();
+  await binEditor.fill("Print files");
+  await binEditor.press("Enter");
+  await bins.getByText("Print files").waitFor();
+  await bins.getByText("My files").click();
+  const binary = tiles.getByRole("combobox", { name: "Folder for large.bin" });
+  await binary.click();
+  await p.getByRole("option", { name: "Print files" }).click();
+  await binary.waitFor({ state: "detached" });
+  const stateWithFiles = await ui("sync");
+  const organized = stateWithFiles.items.find((item) => item.id === bundle.id);
+  assert.equal(organized.folder, "inbox");
+  assert.equal(
+    organized.files[0].container,
+    stateWithFiles.fileLayout.folders[0].id,
+  );
+  assert.equal(organized.files[1].container, undefined);
+  assert.equal(
+    (await requestOp("fileLayout", { version: 0, folders: [] })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await requestOp(
+        "fileLayout",
+        { version: 1, folders: [] },
+        session.agentKey,
+      )
+    ).status,
+    400,
+  );
+  await bins.getByText("Print files").click();
+  await p.locator(".fileFolders input[type=file]").setInputFiles({
+    name: "direct.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("direct fixture"),
+  });
+  await p.getByText("Save", { exact: true }).click();
+  await tiles.getByText("direct.txt", { exact: true }).waitFor();
+  await p.reload();
+  await p.locator("nav button").filter({ hasText: "Files" }).click();
+  await p.getByText("By folder", { exact: true }).click();
+  await bins.getByText("Print files").click();
+  await binary.waitFor();
+  await tiles.getByText("direct.txt", { exact: true }).waitFor();
+  await p.getByTitle("Rename file folder").click();
+  await binEditor.fill("Print ready");
+  await binEditor.press("Enter");
+  await bins.getByText("Print ready").waitFor();
+  await p.getByTitle("Delete file folder").click();
+  await p
+    .locator(".confirmDialog")
+    .getByText("Delete folder", { exact: true })
+    .click();
+  await bins.getByText("Print ready").waitFor({ state: "detached" });
+  await binary.waitFor();
+  assert.deepEqual(cli("read", bundle.id).files, ["large.bin", "образец.png"]);
+  await p.getByText("New file folder").click();
+  await binEditor.fill("Originals");
+  await binEditor.press("Enter");
+  await bins.getByText("Originals").waitFor();
+  await bins.getByText("My files").click();
+  await tiles
+    .locator("strong")
+    .getByText("large.bin", { exact: true })
+    .dragTo(bins.getByText("Originals"));
+  await binary.waitFor({ state: "detached" });
+  const originalFolder = (await ui("sync")).fileLayout.folders[0].id;
+  async function makeBin(name) {
+    await p.getByText("New file folder").click();
+    await binEditor.fill(name);
+    await binEditor.press("Enter");
+    await p
+      .locator(".filePath [aria-current]")
+      .getByText(name, { exact: true })
+      .waitFor();
+  }
+  await makeBin("Studio");
+  await makeBin("Winter");
+  await bins.getByText("My files").click();
+  await bins.getByText("Originals").dragTo(bins.getByText("Studio"));
+  await bins.getByText("Originals").waitFor({ state: "detached" });
+  await bins.getByText("Studio").click();
+  assert.equal(
+    await p.getByRole("button", { name: "Delete file folder" }).isDisabled(),
+    true,
+  );
+  await bins.getByText("Originals").click();
+  await binary.waitFor();
+  await p.getByTitle("Rename file folder").click();
+  await p.getByRole("combobox", { name: "Parent folder" }).click();
+  await p.getByRole("option", { name: "Studio / Winter" }).click();
+  await binEditor.press("Enter");
+  await p.locator(".filePath").getByText("Winter").waitFor();
+  await binary.waitFor();
+  const tree = (await ui("sync")).fileLayout;
+  const [, studio, winter] = tree.folders;
+  assert.equal(tree.folders[0].parent, winter.id);
+  assert.equal(winter.parent, studio.id);
+  for (const parent of [originalFolder, randomUUID()]) {
+    const folders = tree.folders.map((f) =>
+      f.id === studio.id ? { ...f, parent } : f,
+    );
+    assert.equal(
+      (await requestOp("fileLayout", { ...tree, folders })).status,
+      400,
+    );
+  }
+  await bins.getByText("My files").click();
+  assert.equal(await bins.getByRole("button", { name: "Studio 1" }).count(), 1);
+  await makeBin("Winter");
+  const savedTree = (await ui("sync")).fileLayout;
+  assert.equal(savedTree.folders.length, 4);
+  await p.locator("nav button").filter({ hasText: "Inbox" }).click();
   await p.getByText("New", { exact: true }).click();
   await p.locator("input[type=file]").setInputFiles(big);
   await p.getByText("Save", { exact: true }).click();
@@ -856,6 +975,22 @@ try {
   await editor.getByTitle("Удалить колонку").last().click();
   await editor.getByText("Сохранить").click();
   await boardTask.getByText("В работе", { exact: true }).waitFor();
+  await manageColumns.click();
+  await editor
+    .getByRole("button", { name: "Убрать с доски · В работе" })
+    .click();
+  await editor.getByText("Сохранить").click();
+  await boardTask.waitFor({ state: "detached" });
+  await p.reload();
+  await p.locator("nav button").filter({ hasText: "Доска" }).click();
+  await p.getByText(/Показать скрытые задачи/).click();
+  await boardTask.waitFor();
+  await manageColumns.click();
+  await editor
+    .getByRole("button", { name: "Вернуть на доску · В работе" })
+    .click();
+  await editor.getByText("Сохранить").click();
+  await editor.waitFor({ state: "detached" });
   const sameTask = cli("read", dates.id);
   assert.equal(sameTask.folder, dates.folder);
   assert.equal(sameTask.due, chosen);
@@ -963,14 +1098,14 @@ try {
     ),
     "uncommitted object",
   );
-  assert.equal(check.referenced, 4);
+  assert.equal(check.referenced, 5);
   assert.deepEqual(check.corrupt, []);
   assert.deepEqual(check.missing, []);
   assert.ok(check.unreferenced.length > 0);
   const dest = home + "-backup",
     recovered = home + "-restored";
-  assert.equal(cli("backup", dest).objects, 4);
-  assert.equal(cli("restore", dest, recovered).objects, 4);
+  assert.equal(cli("backup", dest).objects, 5);
+  assert.equal(cli("restore", dest, recovered).objects, 5);
   const restored = await (
     await import("./dist/library.mjs")
   ).library(recovered);
@@ -984,7 +1119,16 @@ try {
       "gallery-notes.txt",
       "gallery-wide.png",
     ]);
-    const { rev, shortcuts: restoredShortcuts } = await restored.run("sync");
+    const {
+      rev,
+      shortcuts: restoredShortcuts,
+      fileLayout: restoredLayout,
+      items: restoredItems,
+    } = await restored.run("sync");
+    assert.deepEqual(restoredLayout, savedTree);
+    const restoredBundle = restoredItems.find((c) => c.id === bundle.id);
+    assert.equal(restoredBundle.files[0].container, originalFolder);
+    assert.equal(restoredBundle.files[1].container, undefined);
     assert.deepEqual(restoredShortcuts, shortcuts);
     assert.equal(
       (await restored.run("sync")).folderNotes[folder],

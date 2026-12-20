@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowDown, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, Plus, Trash2, Undo2 } from "lucide-react";
 import type { BoardLayout } from "../../packages/contracts";
 
 export function BoardColumns({
@@ -16,6 +16,8 @@ export function BoardColumns({
   const dialog = useRef<HTMLDialogElement>(null);
   const [original] = useState(layout);
   const [rows, set] = useState(original.columns);
+  const [hidden, hide] = useState(original.hidden ?? []);
+  const empty = hidden.length === 3 && !rows.length;
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
   const title = ru ? "Колонки доски" : "Board columns";
@@ -44,10 +46,10 @@ export function BoardColumns({
     set(next);
   }
   async function submit() {
-    if (busy || duplicate || names.includes("")) return;
+    if (busy || empty || duplicate || names.includes("")) return;
     wait(true);
     try {
-      await configure({ version: original.version, columns });
+      await configure({ version: original.version, columns, hidden });
       close();
     } catch (e) {
       fail(e.message);
@@ -81,10 +83,49 @@ export function BoardColumns({
       </header>
       <small>
         {ru
-          ? "Свои колонки идут между «В работе» и «Готово». При удалении колонки задачи вернутся в «В работе»."
-          : "Custom columns appear between In progress and Done. Removing a column moves its tasks to In progress."}
+          ? "Стандартные колонки можно скрыть и вернуть. При удалении своей колонки её задачи перейдут в «В работе»."
+          : "Standard columns can be restored. Tasks from deleted custom columns return to In progress."}
       </small>
       <div className="reviewBody">
+        {standardColumns(ru).map(([id, name]) => {
+          const removed = hidden.includes(id);
+          const label = removed
+            ? ru
+              ? "Вернуть на доску"
+              : "Restore column"
+            : ru
+              ? "Убрать с доски"
+              : "Remove from board";
+          return (
+            <div key={id} className="columnRow standardColumn">
+              <span className={"stageDot " + id} />
+              <span style={{ flex: 1, opacity: removed ? 0.5 : 1 }}>
+                {name}
+              </span>
+              <button
+                disabled={busy}
+                title={label}
+                aria-label={label + " · " + name}
+                onClick={() =>
+                  hide(
+                    removed
+                      ? hidden.filter((key) => key !== id)
+                      : [...hidden, id],
+                  )
+                }
+              >
+                {removed ? (
+                  <>
+                    <Undo2 />
+                    {ru ? "Вернуть" : "Restore"}
+                  </>
+                ) : (
+                  <Trash2 />
+                )}
+              </button>
+            </div>
+          );
+        })}
         {rows.map(({ id, name }, i) => (
           <div className="columnRow" key={id}>
             <input
@@ -126,6 +167,11 @@ export function BoardColumns({
           </div>
         ))}
       </div>
+      {empty && (
+        <small role="alert">
+          {ru ? "Оставьте хотя бы одну колонку." : "Keep at least one column."}
+        </small>
+      )}
       {duplicate && (
         <small role="alert">
           {ru ? "Названия должны отличаться." : "Use distinct column names."}
@@ -141,7 +187,7 @@ export function BoardColumns({
           {ru ? "Добавить колонку" : "Add column"}
         </button>
         <button
-          disabled={busy || duplicate || names.includes("")}
+          disabled={busy || empty || duplicate || names.includes("")}
           onClick={submit}
         >
           {ru ? "Сохранить" : "Save"}
@@ -149,4 +195,12 @@ export function BoardColumns({
       </footer>
     </dialog>
   );
+}
+
+export function standardColumns(ru: boolean): [string, string][] {
+  return [
+    ["todo", ru ? "К выполнению" : "To do"],
+    ["doing", ru ? "В работе" : "In progress"],
+    ["done", ru ? "Готово" : "Done"],
+  ];
 }

@@ -1,5 +1,5 @@
 import type { Transaction } from "@electric-sql/pglite";
-import type { BoardLayout } from "../../packages/contracts";
+import type { BoardLayout, FileLayout } from "../../packages/contracts";
 import { parseShortcuts } from "../../packages/contracts/shortcuts";
 import { labelColors, preferenceKeys } from "../../packages/contracts";
 import { scheduleTask } from "../../packages/contracts/repeat";
@@ -64,7 +64,9 @@ const card = z.object({
     .array(z.object({ name: title, done: z.boolean().default(false) }))
     .max(100)
     .default([]),
-  files: z.array(attachment).default([]),
+  files: z
+    .array(attachment.extend({ container: z.uuid().optional() }))
+    .default([]),
 });
 export const additions = z.object({
   ...fields,
@@ -119,6 +121,13 @@ export async function library(home: string) {
   ) => (await tx.query<T>(sql, args)).rows;
   const revision = async (tx: Transaction) =>
     (await all(tx, "select coalesce(max(seq),0) as n from events"))[0].n;
+  async function fileLayout(tx: Transaction): Promise<FileLayout> {
+    const [row] = await all(
+      tx,
+      "select value from preferences where key='fileLayout'",
+    );
+    return row ? JSON.parse(row.value) : { version: 0, folders: [] };
+  }
   async function boardLayout(tx: Transaction): Promise<BoardLayout> {
     const [row] = await all(
       tx,
@@ -168,6 +177,7 @@ export async function library(home: string) {
     return {
       language,
       boardLayout: await boardLayout(tx),
+      fileLayout: await fileLayout(tx),
       searches: JSON.parse(
         (await all(tx, "select value from preferences where key='searches'"))[0]
           ?.value || "[]",
@@ -263,6 +273,53 @@ export async function library(home: string) {
         );
         return { rev };
       }
+      if (op === "fileLayout") {
+        const current = await fileLayout(tx);
+        if (current.version !== arg.version)
+          throw Error(
+            "File folders changed. Try again. / Папки файлов изменились. Повторите действие.",
+          );
+        const parsed = z
+          .array(
+            z.object({
+              id: z.uuid(),
+              name: z.string().trim().min(1).max(80),
+              parent: z.uuid().optional(),
+            }),
+          )
+          .safeParse(arg.folders);
+        if (
+          !parsed.success ||
+          new Set(parsed.data.map((f) => f.id)).size !== parsed.data.length ||
+          new Set(
+            parsed.data.map(
+              (f) => (f.parent ?? "") + "/" + f.name.toLowerCase(),
+            ),
+          ).size !== parsed.data.length
+        )
+          throw Error(
+            "Use unique file folder names. / Укажите разные названия папок файлов.",
+          );
+        const parents = new Map(parsed.data.map((f) => [f.id, f.parent]));
+        const checked = new Set<string>();
+        for (const folder of parsed.data) {
+          const path = new Set<string>();
+          let id: string | undefined = folder.id;
+          while (id && !checked.has(id)) {
+            if (path.has(id) || !parents.has(id))
+              throw Error("Invalid folder path. / Недопустимый путь к папке.");
+            path.add(id);
+            id = parents.get(id);
+          }
+          for (const key of path) checked.add(key);
+        }
+        const layout = { version: current.version + 1, folders: parsed.data };
+        await tx.query(
+          "insert into preferences values ('fileLayout',$1) on conflict(key) do update set value=excluded.value",
+          [JSON.stringify(layout)],
+        );
+        return { fileLayout: layout };
+      }
       if (op === "boardLayout") {
         const current = await boardLayout(tx);
         if (arg.version !== current.version)
@@ -281,7 +338,19 @@ export async function library(home: string) {
             columns.length
         )
           throw Error("Duplicate columns. / Колонки не должны повторяться.");
-        const layout = { version: current.version + 1, columns };
+        const hidden = [
+          ...new Set(
+            z
+              .array(z.enum(["todo", "doing", "done"]))
+              .default([])
+              .parse(arg.hidden),
+          ),
+        ];
+        if (hidden.length === 3 && !columns.length)
+          throw Error(
+            "Keep at least one column. / Оставьте хотя бы одну колонку.",
+          );
+        const layout = { version: current.version + 1, columns, hidden };
         await tx.query(
           "insert into preferences values ('boardLayout',$1) on conflict(key) do update set value=excluded.value",
           [JSON.stringify(layout)],
@@ -292,9 +361,13 @@ export async function library(home: string) {
         const indexRev = index.revision();
         if (rev === arg.rev) {
           const layout = await boardLayout(tx);
+          const files = await fileLayout(tx);
           return {
             rev,
             indexRev,
+            ...(files.version !== (arg.fileVersion ?? 0) && {
+              fileLayout: files,
+            }),
             ...(layout.version !== (arg.boardVersion ?? 0) && {
               boardLayout: layout,
             }),
@@ -691,6 +764,28 @@ export async function library(home: string) {
           (await all(tx, "select data from cards where id=$1", [key]))[0]
             ?.data ?? null;
         if (next && op === "put") {
+          if (
+            next.files.some((file: Card["files"][number]) => file.container)
+          ) {
+            const valid = new Set(
+              (await fileLayout(tx)).folders.map((f) => f.id),
+            );
+            for (const file of next.files) {
+              if (!file.container || valid.has(file.container)) continue;
+              if (
+                !previous?.files.some(
+                  (old: Card["files"][number]) =>
+                    old.container === file.container &&
+                    old.hash === file.hash &&
+                    old.name === file.name,
+                )
+              )
+                throw Error(
+                  "File folder no longer exists. / Папка файлов больше не существует.",
+                );
+              delete file.container;
+            }
+          }
           next.repeat =
             arg.item.repeat === undefined ? previous?.repeat : arg.item.repeat;
           scheduleTask(next, previous, new Date(time));

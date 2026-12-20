@@ -13,6 +13,7 @@ export const labelColors = [
 export type LabelColor = (typeof labelColors)[number];
 export type Step = { name: string; done: boolean };
 export type Attachment = {
+  container?: string;
   name: string;
   size?: number;
   hash?: string;
@@ -120,8 +121,14 @@ export type TrashEntry = Pick<Card, "id" | "name" | "folder"> & {
 export type BoardLayout = {
   version: number;
   columns: { id: string; name: string }[];
+  hidden?: string[];
+};
+export type FileLayout = {
+  version: number;
+  folders: { id: string; name: string; parent?: string }[];
 };
 export type Snapshot = {
+  fileLayout?: FileLayout;
   boardLayout?: BoardLayout;
   rev?: number;
   indexRev?: number;

@@ -200,6 +200,7 @@ export async function serve() {
                   "undoOperation",
                   "preference",
                   "boardLayout",
+                  "fileLayout",
                   "searches",
                   "shortcuts",
                   "search",

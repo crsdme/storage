@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Columns3, GripVertical } from "lucide-react";
 import type { BoardLayout, Card } from "../../packages/contracts";
-import { BoardColumns } from "./board-columns";
+import { BoardColumns, standardColumns } from "./board-columns";
 import { Choice } from "./inputs";
 import { ColorDot } from "./color-label";
 
@@ -25,6 +25,7 @@ export function TaskBoard({
   save: (card: Card) => void;
 }) {
   const [editing, edit] = useState(false);
+  const [showHidden, reveal] = useState(false);
   const custom = new Set(layout.columns.map((c) => c.id));
   const stage = (card: Card) =>
     card.done
@@ -41,12 +42,17 @@ export function TaskBoard({
     drag(null);
     highlight(null);
   }
+  const [todo, doing, done] = standardColumns(ru);
+  const hidden = layout.hidden ?? [];
+  const hiddenCount = cards.filter((card) =>
+    hidden.includes(stage(card)),
+  ).length;
   const options: [string, string][] = [
-    ["todo", ru ? "К выполнению" : "To do"],
-    ["doing", ru ? "В работе" : "In progress"],
+    todo,
+    doing,
     ...layout.columns.map((c): [string, string] => [c.id, c.name]),
-    ["done", ru ? "Готово" : "Done"],
-  ];
+    done,
+  ].filter(([key]) => showHidden || !hidden.includes(key));
   function move(card: Card, to: string) {
     if (disabled || stage(card) === to) return;
     save({
@@ -66,10 +72,25 @@ export function TaskBoard({
         <Columns3 />
         {ru ? "Колонки доски" : "Board columns"}
       </button>
+      {!!hidden.length && (hiddenCount > 0 || showHidden) && (
+        <button className="boardSettings" onClick={() => reveal(!showHidden)}>
+          {showHidden
+            ? ru
+              ? "Скрыть убранные колонки"
+              : "Hide removed columns"
+            : ru
+              ? "Показать скрытые задачи"
+              : "Show hidden tasks"}{" "}
+          ({hiddenCount})
+        </button>
+      )}
       {editing && (
         <BoardColumns
           layout={layout}
-          configure={configure}
+          configure={async (next) => {
+            await configure(next);
+            reveal(false);
+          }}
           ru={ru}
           close={() => edit(false)}
         />

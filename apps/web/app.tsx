@@ -95,6 +95,7 @@ import { seed, words, day } from "./data";
 import { Bell } from "lucide-react";
 import { Calendar, localTime, onDate } from "./calendar";
 import { TaskBoard } from "./task-board";
+import { FileFolders } from "./file-folders";
 import { TrashDialog } from "./trash-dialog";
 import { ConfirmDialog, type Confirmation } from "./confirm-dialog";
 import { scheduleTask } from "../../packages/contracts/repeat";
@@ -283,6 +284,20 @@ function App({ initial }: { initial: Snapshot }) {
   const folder = current ? view : "inbox";
   const calendar = !searching && view === "calendar";
   const board = !searching && view === "board";
+  const [fileFolder, chooseFileFolder] = use<string | null>(null);
+  const filesPage = !searching && view === "files";
+  const organizing = filesPage && fileFolder !== null;
+  const fileLayout = db.fileLayout ?? { version: 0, folders: [] };
+  const container =
+    organizing && fileLayout.folders.some((f) => f.id === fileFolder)
+      ? fileFolder
+      : undefined;
+  function switchFiles(key: string | null) {
+    selection.clear();
+    I(null);
+    F(9);
+    chooseFileFolder(key);
+  }
   const reminderTime = (value: string | number) =>
     new Date(value).toLocaleString(lang, {
       year:
@@ -452,7 +467,7 @@ function App({ initial }: { initial: Snapshot }) {
   const [inboxInfo, setInboxInfo] = use(initial.inbox);
   const [dragging, setDragging] = use(false);
   function importFiles(list: FileList | null, target = folder) {
-    if (!inboxInfo || !list?.length) return;
+    if ((!inboxInfo && !organizing) || !list?.length) return;
     if (writing) {
       if (modal === "edit") void attach(list);
       return;
@@ -477,9 +492,13 @@ function App({ initial }: { initial: Snapshot }) {
     if ("notificationError" in data) deliveryStatus(data.notificationError);
     if (data.inbox) setInboxInfo(data.inbox);
     set((prev) => {
+      if ((data.fileLayout?.version ?? 0) > (prev.fileLayout?.version ?? 0))
+        prev = { ...prev, fileLayout: data.fileLayout };
       if ((data.boardLayout?.version ?? 0) > (prev.boardLayout?.version ?? 0))
         prev = { ...prev, boardLayout: data.boardLayout };
       if (!data.items || (data.rev ?? 0) <= (prev.rev ?? 0)) return prev;
+      if ((data.fileLayout?.version ?? 0) < (prev.fileLayout?.version ?? 0))
+        data = { ...data, fileLayout: prev.fileLayout };
       if ((data.boardLayout?.version ?? 0) < (prev.boardLayout?.version ?? 0))
         data = { ...data, boardLayout: prev.boardLayout };
       if (!data.changedIds) return data;
@@ -505,6 +524,7 @@ function App({ initial }: { initial: Snapshot }) {
           await api("sync", {
             rev: db.rev,
             boardVersion: db.boardLayout?.version,
+            fileVersion: db.fileLayout?.version,
             delta: true,
           }),
         );
@@ -524,7 +544,7 @@ function App({ initial }: { initial: Snapshot }) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [db.rev, db.boardLayout?.version, lang]);
+  }, [db.rev, db.boardLayout?.version, db.fileLayout?.version, lang]);
   async function change(op: string, arg: object = {}) {
     try {
       const next = await api(op, { ...arg, rev: db.rev, delta: true });
@@ -771,7 +791,15 @@ function App({ initial }: { initial: Snapshot }) {
   useEffect(() => setOverrideKind(null), [view, filter]);
   const quickKind = overrideKind ?? defaultKind;
   function freshCard(): Card {
+    const hidden = db.boardLayout?.hidden ?? [];
+    const firstCustom = db.boardLayout?.columns[0]?.id;
     return {
+      ...(board &&
+        hidden.includes("todo") &&
+        (!hidden.includes("doing") || firstCustom) && {
+          inProgress: true,
+          boardColumn: hidden.includes("doing") ? firstCustom : undefined,
+        }),
       id: uid(),
       name: "",
       body: "",
@@ -821,6 +849,7 @@ function App({ initial }: { initial: Snapshot }) {
         files: [
           ...d.files,
           ...files.map((local) => ({
+            container,
             name: local.name,
             size: local.size,
             local,
@@ -839,7 +868,8 @@ function App({ initial }: { initial: Snapshot }) {
             new Promise<Attachment>((ok, no) => {
               let r = new FileReader();
               r.onerror = no;
-              r.onload = () => ok({ name: f.name, url: String(r.result) });
+              r.onload = () =>
+                ok({ name: f.name, url: String(r.result), container });
               r.readAsDataURL(f);
             }),
         ),
@@ -1022,7 +1052,11 @@ function App({ initial }: { initial: Snapshot }) {
             body: f.local,
           });
           if (!response.ok) throw Error(await response.text());
-          uploaded.push({ name: f.name, ...(await response.json()) });
+          uploaded.push({
+            name: f.name,
+            container: f.container,
+            ...(await response.json()),
+          });
         }
         x.files = uploaded;
         if (!(await commit(x))) return;
@@ -1037,7 +1071,7 @@ function App({ initial }: { initial: Snapshot }) {
         B(false);
       }
       if (
-        (!items.some((y) => y.id === x.id) && !calendar) ||
+        (!items.some((y) => y.id === x.id) && !calendar && !organizing) ||
         !matches(x, view) ||
         searching
       )
@@ -2016,7 +2050,7 @@ function App({ initial }: { initial: Snapshot }) {
           <article
             onDragOver={(e) => {
               if (
-                inboxInfo &&
+                (inboxInfo || organizing) &&
                 !activity &&
                 e.dataTransfer.types.includes("Files")
               ) {
@@ -2052,6 +2086,25 @@ function App({ initial }: { initial: Snapshot }) {
                     </button>
                   )}
                 </div>
+                {filesPage && (
+                  <div className="fileModes">
+                    <button
+                      disabled={writing || busy}
+                      aria-pressed={!organizing}
+                      onClick={() => switchFiles(null)}
+                    >
+                      {ru ? "Все файлы" : "All files"}
+                    </button>
+                    <button
+                      disabled={writing || busy}
+                      aria-pressed={organizing}
+                      onClick={() => switchFiles(container ?? "")}
+                    >
+                      <Folder />
+                      {ru ? "По папкам" : "By folder"}
+                    </button>
+                  </div>
+                )}
                 {filtersOpen && !writing && (
                   <SearchFilterPanel
                     tags={[
@@ -2090,7 +2143,38 @@ function App({ initial }: { initial: Snapshot }) {
                 )}
                 {!activity ? (
                   <>
-                    {board ? (
+                    {organizing ? (
+                      <FileFolders
+                        cards={rows}
+                        layout={fileLayout}
+                        current={container ?? ""}
+                        select={switchFiles}
+                        ru={ru}
+                        token={previewToken}
+                        disabled={busy || writing}
+                        open={I}
+                        ask={ask}
+                        save={commit}
+                        add={(list) => importFiles(list)}
+                        configure={async (layout) => {
+                          if (live)
+                            applyRemote(await api("fileLayout", layout));
+                          else if (
+                            !(await save(
+                              {
+                                ...db,
+                                fileLayout: {
+                                  ...layout,
+                                  version: layout.version + 1,
+                                },
+                              },
+                              true,
+                            ))
+                          )
+                            throw Error(t[57]);
+                        }}
+                      />
+                    ) : board ? (
                       <TaskBoard
                         layout={db.boardLayout ?? { version: 0, columns: [] }}
                         configure={async (layout) => {
@@ -2209,12 +2293,14 @@ function App({ initial }: { initial: Snapshot }) {
                       </details>
                     )}
                     {!board &&
+                      !organizing &&
                       groups.map(([label, cards]) => (
                         <React.Fragment key={label}>
                           {group(label, cards)}
                         </React.Fragment>
                       ))}
                     {!board &&
+                      !organizing &&
                       !rows.length &&
                       (inboxInfo &&
                       !searching &&

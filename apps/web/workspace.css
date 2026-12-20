@@ -1088,6 +1088,85 @@ nav [data-drop] {
   max-height: 180px;
   overflow-y: auto;
 }
+.fileModes, .fileActions, .fileBins, .standardColumn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fileModes {
+  margin: 10px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.fileModes button, .fileFolders button, .standardColumn button {
+  gap: 6px;
+  font-size: 13px;
+}
+.fileModes [aria-pressed="true"] { color: white; background: #ffffff15; }
+.fileBins { margin: 12px 0; }
+.filePath { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; }
+.filePath button { color: var(--muted); }
+.fileBins .filePath button { background: transparent; border-color: transparent; padding: 5px; }
+.filePath button[aria-current] { color: white; font-weight: 600; }
+.filePath span { max-width: 220px; }
+.fileFolders .columnRow { flex-wrap: wrap; margin-top: 8px; }
+.fileFolders .columnRow .choice { max-width: min(300px,100%); }
+.fileBins.fileChildren {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(185px,100%),1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.fileChildren button { min-width: 0; cursor: grab; }
+.fileChildren small { margin-left: auto; }
+.fileChildren svg { color: #91aedb; flex-shrink: 0; }
+.fileBins button {
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.fileBins small { color: var(--muted); }
+.fileBins button.dropHere {
+  background: #437afa20;
+  color: #aac6ff;
+  border-color: #739eff80;
+}
+.fileBins button:hover { border-color: #ffffff50; }
+.fileTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(155px,100%),1fr));
+  gap: 10px;
+}
+.fileTiles > div {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  padding: 5px;
+}
+.fileTiles button:first-child { display: block; width: 100%; cursor: grab; }
+.fileTiles button:first-child > span {
+  display: grid;
+  place-items: center;
+  height: 100px;
+  background: #ffffff06;
+  border-radius: 7px;
+  margin-bottom: 8px;
+}
+.fileTiles img { width: 100%; height: 100px; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.fileTiles button:first-child svg { width: 28px; height: 28px; color: #8096bc; }
+.fileTiles .choice { max-width: 100%; width: fit-content; font-size: 12px; }
+.fileTiles strong, .fileTiles small, .fileTiles .choice span:first-child, .fileBins span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileTiles small { color: var(--muted); margin-top: 3px; }
+.fileFolders p { color: var(--muted); padding-block: 16px; }
+.standardColumn { padding-left: 8px; }
 .boardSettings {
   gap: 6px;
   padding: 6px 8px;
