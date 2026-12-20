@@ -291,10 +291,13 @@ for (const first of [true, false]) {
       );
       await p.locator(".surface .choice").getByText("Sketches").waitFor();
       await p.keyboard.press("Escape");
-      await p.getByText("Settings", { exact: true }).click();
+      await p.keyboard.press("Control+,");
+      await p.getByRole("heading", { name: "General settings" }).waitFor();
       await p.getByText("Appearance", { exact: true }).click();
       await p.getByRole("button", { name: "Graphite" }).click();
       await p.locator("main.graphite").waitFor();
+      await p.getByRole("switch", { name: "Compact rows" }).click();
+      await p.locator("main.compact").waitFor();
       await p.keyboard.press("Escape");
       cli("add", "Integration test", "--task", "--model", "Example");
       await p.locator(".entry").getByText("Integration test").click();
@@ -325,6 +328,7 @@ for (const first of [true, false]) {
       );
     } else {
       await p.locator("main.graphite").waitFor();
+      await p.locator("main.compact").waitFor();
       assert.ok(cli("folders").some((f) => f.name === "Archive"));
       assert.ok(!cli("folders").some((f) => f.name === "Empty child"));
       await p.locator(".entry").getByText("Integration test").click();

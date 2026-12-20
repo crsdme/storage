@@ -3,8 +3,8 @@ import { EditorForm, types } from "./editor-form";
 import { FolderDelete } from "./folder-delete";
 import { FolderTree } from "./folder-tree";
 import { CardDetails } from "./card-details";
-import { Choice } from "./inputs";
-import { Keyboard, Palette, SlidersHorizontal, Bot } from "lucide-react";
+import { SettingsPanel, type SettingsPage } from "./settings-panel";
+import { Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
 import { FolderInput, FolderPlus, Command } from "lucide-react";
 import { Grip, useDesktop } from "./desktop";
@@ -48,7 +48,6 @@ import {
   Trash2,
   Undo2,
   ArrowUp,
-  HardDrive,
   Download,
   CheckCircle2,
   LayoutGrid,
@@ -159,7 +158,7 @@ function App({ initial }: { initial: Snapshot }) {
   const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
-  const [settingsPage, choosePage] = use("general");
+  const [settingsPage, choosePage] = use<SettingsPage>("general");
   const [searches, saveSearches] = use<SavedSearch[]>(
     () => initial.searches || JSON.parse(localStorage.savedSearches || "[]"),
   );
@@ -332,19 +331,6 @@ function App({ initial }: { initial: Snapshot }) {
     const value = !prefs[key];
     if (live && !(await change("preference", { key, value }))) return;
     setPrefs((p) => ({ ...p, [key]: value }));
-  }
-  function option(key: keyof Preferences, label: string) {
-    return (
-      <label className="settingToggle">
-        {label}
-        <input
-          type="checkbox"
-          role="switch"
-          checked={prefs[key]}
-          onChange={() => toggle(key)}
-        />
-      </label>
-    );
   }
   useEffect(() => {
     if (!live) localStorage.storagePrefs = JSON.stringify(prefs);
@@ -1780,33 +1766,59 @@ function App({ initial }: { initial: Snapshot }) {
           remove={deleteFolder}
         />
       )}
-      {modal && (
+      {modal === "settings" && (
+        <SettingsPanel
+          lang={lang}
+          prefs={prefs}
+          toggle={toggle}
+          settingsPage={settingsPage}
+          choosePage={choosePage}
+          live={live}
+          desktop={desktop}
+          inboxInfo={inboxInfo}
+          reminderLabel={reminderLabel}
+          paletteLabel={paletteLabel}
+          busy={busy}
+          close={() => M("")}
+          setLanguage={async (code) => {
+            if (!live || (await change("language", { language: code })))
+              language(code);
+          }}
+          openInbox={() => api("openInbox").catch((e) => alert(e.message))}
+          resetDemo={() => {
+            if (confirm(t[40])) {
+              save(seed());
+              N({ stack: ["studio"], pos: 0 });
+              go("studio", 0);
+              I(1);
+              M("");
+            }
+          }}
+        />
+      )}
+      {modal && modal !== "settings" && (
         <div
           className={"surface " + (modal === "folder" ? "folderEdit" : modal)}
           role="region"
           aria-label={
-            modal === "settings"
-              ? t[7]
-              : modal === "folder"
-                ? t[14]
-                : modal === "alarms"
-                  ? reminderLabel
-                  : t[35]
+            modal === "folder"
+              ? t[14]
+              : modal === "alarms"
+                ? reminderLabel
+                : t[35]
           }
         >
           <header>
             <b>
               {modal === "alarms"
                 ? reminderLabel
-                : modal === "settings"
-                  ? t[7]
-                  : modal === "folder"
-                    ? original
-                      ? folderLabel
-                      : t[14]
-                    : items.some((y) => y.id === draft.id)
-                      ? t[62]
-                      : t[35]}
+                : modal === "folder"
+                  ? original
+                    ? folderLabel
+                    : t[14]
+                  : items.some((y) => y.id === draft.id)
+                    ? t[62]
+                    : t[35]}
             </b>
             <button title={t[44]} disabled={busy} onClick={() => M("")}>
               {modal === "settings" ? (
@@ -1877,249 +1889,6 @@ function App({ initial }: { initial: Snapshot }) {
                       ))}
                     </section>
                   ),
-              )}
-            </div>
-          ) : modal === "settings" ? (
-            <div className="form">
-              <h1>{t[7]}</h1>
-              <div className="settingTabs">
-                {Object.entries({
-                  general: t[16],
-                  look: ru ? "Вид" : "Appearance",
-                  storage: ru ? "Хранилище" : "Storage",
-                  shortcuts: ru ? "Клавиши" : "Shortcuts",
-                }).map(([k, label]) => (
-                  <button
-                    key={k}
-                    className={settingsPage === k ? "active" : ""}
-                    onClick={() => choosePage(k)}
-                  >
-                    {k === "general" ? (
-                      <SlidersHorizontal />
-                    ) : k === "look" ? (
-                      <Palette />
-                    ) : k === "storage" ? (
-                      <HardDrive />
-                    ) : (
-                      <Keyboard />
-                    )}
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <h2>
-                {
-                  (
-                    {
-                      general: ru ? "Основные настройки" : "General settings",
-                      look: ru ? "Внешний вид" : "Customize appearance",
-                      storage: ru ? "Локальная библиотека" : "Local library",
-                      shortcuts: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
-                    } as Record<string, string>
-                  )[settingsPage]
-                }
-              </h2>
-              {settingsPage === "general" ? (
-                <>
-                  {desktop.settings?.packaged && (
-                    <label className="settingToggle">
-                      {ru
-                        ? "Запускать с Windows в трее"
-                        : "Start in tray with Windows"}
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={desktop.settings.login}
-                        onChange={(e) =>
-                          desktop
-                            .setLogin(e.target.checked)
-                            .catch((err) => alert(err.message))
-                        }
-                      />
-                    </label>
-                  )}
-                  <div className="prop">
-                    <span>{t[15]}</span>
-                    <Choice
-                      label={t[15]}
-                      value={lang}
-                      options={[
-                        ["en", "English"],
-                        ["ru", "Русский"],
-                      ]}
-                      change={async (code) => {
-                        if (
-                          !live ||
-                          (await change("language", { language: code }))
-                        )
-                          language(code as Language);
-                      }}
-                    />
-                  </div>
-                  {live && (
-                    <>
-                      <h4>
-                        <Bell />
-                        {reminderLabel}
-                      </h4>
-                      {option(
-                        "notifications",
-                        ru ? "Уведомления Windows" : "Windows notifications",
-                      )}
-                      {option(
-                        "privateAlerts",
-                        ru
-                          ? "Скрывать текст в уведомлениях"
-                          : "Hide titles in notifications",
-                      )}
-                      <small>
-                        {ru
-                          ? "Закрытие окна сворачивает Storage в трей. Для напоминаний приложение должно работать."
-                          : "Closing the window keeps Storage in the tray. Keep Storage running to receive reminders."}
-                      </small>
-                    </>
-                  )}
-                </>
-              ) : settingsPage === "shortcuts" ? (
-                <div className="shortcuts">
-                  {[
-                    [paletteLabel, "Ctrl K"],
-                    [t[30], "Ctrl F"],
-                    [t[35], "Ctrl N"],
-                    [t[61], "Ctrl B"],
-                    [t[7], "Ctrl ,"],
-                    [
-                      ru ? "Сохранить быстрый ввод" : "Save quick entry",
-                      "Enter",
-                    ],
-                    [
-                      ru ? "Открыть в редакторе" : "Expand quick entry",
-                      "Ctrl Enter",
-                    ],
-                    [t[44], "Esc"],
-                  ].map(([label, keys]) => (
-                    <div key={keys}>
-                      <span>{label}</span>
-                      <kbd>{keys}</kbd>
-                    </div>
-                  ))}
-                </div>
-              ) : settingsPage === "look" ? (
-                <>
-                  <div className="lookPreview">
-                    {[false, true].map((graphite) => (
-                      <button
-                        key={String(graphite)}
-                        aria-pressed={prefs.graphite === graphite}
-                        onClick={() => {
-                          if (prefs.graphite !== graphite)
-                            void toggle("graphite");
-                        }}
-                      >
-                        <span
-                          className={graphite ? "previewGray" : "previewBlack"}
-                        >
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                        {graphite
-                          ? ru
-                            ? "Графит"
-                            : "Graphite"
-                          : ru
-                            ? "Чёрный"
-                            : "Black"}
-                        {prefs.graphite === graphite && <CheckCircle2 />}
-                      </button>
-                    ))}
-                  </div>
-                  {window.storageDesktop && (
-                    <small>
-                      {ru
-                        ? "Перетащите границу панели. Двойной щелчок вернёт исходную ширину."
-                        : "Drag a panel edge to resize. Double-click to reset."}
-                    </small>
-                  )}
-
-                  {option(
-                    "motionless",
-                    ru ? "Уменьшить движение" : "Reduce motion",
-                  )}
-                  {option("compact", ru ? "Компактные строки" : "Compact rows")}
-                  {option(
-                    "counts",
-                    ru ? "Счётчики в боковой панели" : "Sidebar counts",
-                  )}
-                  {option(
-                    "wide",
-                    ru ? "Использовать всю ширину" : "Use full width",
-                  )}
-                </>
-              ) : (
-                <>
-                  <h4>
-                    <HardDrive />
-                    {live ? "PostgreSQL · PGlite" : t[17]}
-                  </h4>
-                  {live ? (
-                    <>
-                      <p>
-                        {lang === "en"
-                          ? "Local library · Shared with CLI and MCP"
-                          : "Локальная библиотека · Общая с CLI и MCP"}
-                      </p>
-                      {inboxInfo ? (
-                        <>
-                          <button
-                            onClick={() =>
-                              api("openInbox").catch((e) => alert(e.message))
-                            }
-                          >
-                            <FolderOpen />
-                            {lang === "en"
-                              ? "Open Inbox in Explorer"
-                              : "Открыть входящие в Проводнике"}
-                          </button>
-                          <small style={{ overflowWrap: "anywhere" }}>
-                            {inboxInfo.path}
-                          </small>
-                          <small>
-                            {lang === "en"
-                              ? "Files placed here are copied while Storage is running. Originals stay in place."
-                              : "Пока Storage запущен, файлы из этой папки копируются в библиотеку. Оригиналы остаются на месте."}
-                          </small>
-                          {inboxInfo.error && (
-                            <p role="alert">{inboxInfo.error}</p>
-                          )}
-                        </>
-                      ) : (
-                        <p>
-                          {lang === "en"
-                            ? "Previous service running. Close Storage for 15 minutes to update."
-                            : "Запущена старая версия. Закройте Storage на 15 минут для обновления."}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p>{t[38]}</p>
-                      <button
-                        onClick={() => {
-                          if (confirm(t[40])) {
-                            save(seed());
-                            N({ stack: ["studio"], pos: 0 });
-                            go("studio", 0);
-                            I(1);
-                            M("");
-                          }
-                        }}
-                      >
-                        {t[39]}
-                      </button>
-                    </>
-                  )}
-                </>
               )}
             </div>
           ) : (
