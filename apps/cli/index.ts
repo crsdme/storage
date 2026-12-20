@@ -6,17 +6,19 @@ import {
   call,
 } from "../../packages/client";
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
-import { stat } from "node:fs/promises";
-import { resolve, basename, dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { uploadFile } from "../../packages/client/upload";
+import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
+import { mcpConfig } from "../mcp/config";
 const script = fileURLToPath(import.meta.url);
 const connect = () => start(script);
 const [cmd = "open", ...args] = process.argv.slice(2);
 
 async function main() {
+  if (cmd === "mcp-config") return console.log(mcpConfig(script));
   if (cmd === "stop") {
     if (!existsSync(endpoint)) return;
     const session = JSON.parse(readFileSync(endpoint, "utf8"));
@@ -60,7 +62,7 @@ async function main() {
   if (cmd === "mcp") return (await import("../mcp")).mcp(script);
   if (!tools.concat("open", "status", "import").includes(cmd))
     throw Error(
-      'Usage: storage open | stop | status | check | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp',
+      'Usage: storage open | stop | status | check | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp | mcp-config',
     );
   if (cmd === "open") {
     const packaged = !!process.versions.electron;
@@ -87,6 +89,7 @@ async function main() {
             group: { type: "string" },
             folder: { type: "string" },
             "request-id": { type: "string" },
+            "operation-id": { type: "string" },
             model: { type: "string" },
           }
         : cmd === "add"
@@ -98,6 +101,7 @@ async function main() {
               step: { type: "string", multiple: true },
               folder: { type: "string" },
               "request-id": { type: "string" },
+              "operation-id": { type: "string" },
               model: { type: "string" },
             }
           : {},
@@ -111,30 +115,14 @@ async function main() {
     )
       throw Error("Provide --context outside Inbox");
     const files = [];
-    for (const filename of positionals) {
-      const before = await stat(filename);
-      if (!before.isFile()) throw Error("Expected a regular file: " + filename);
-      const response = await fetch(session.origin + "/objects", {
-        method: "PUT",
-        headers: {
-          Authorization: "Bearer " + session.agentKey,
-          "Content-Length": String(before.size),
-        },
-        duplex: "half",
-        body: before.size ? createReadStream(filename) : Buffer.alloc(0),
-      } as unknown as RequestInit);
-      if (!response.ok) throw Error(await response.text());
-      const info = await response.json();
-      const after = await stat(filename);
-      if (before.size !== after.size || before.mtimeMs !== after.mtimeMs)
-        throw Error("Source changed during import: " + filename);
-      files.push({ ...(info as object), name: basename(filename) });
-    }
+    for (const filename of positionals)
+      files.push(await uploadFile(session, filename));
     const result = await call(session, "import", {
       name: values.group || files[0].name,
       folder: values.folder,
       body: values.context,
       requestId: values["request-id"],
+      operationId: values["operation-id"],
       model: values.model,
       files,
     });
@@ -169,6 +157,7 @@ async function main() {
           folder: values.folder,
           kind: values.task ? "task" : "note",
           requestId: values["request-id"],
+          operationId: values["operation-id"],
           model: values.model,
         }
       : cmd === "read"

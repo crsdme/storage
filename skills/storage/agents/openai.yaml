@@ -1,0 +1,4 @@
+interface:
+  display_name: "Storage"
+  short_description: "Find and save concise local notes and tasks"
+  default_prompt: "Use $storage to find or save a note in my local library."
