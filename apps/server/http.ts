@@ -1,4 +1,5 @@
 import { home, endpoint, tools } from "../../packages/client";
+import type { Archive } from "../../packages/contracts";
 import { randomUUID, createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { createServer as lockServer, type AddressInfo } from "node:net";
@@ -18,8 +19,10 @@ export async function serve() {
   );
   await new Promise((ok) => lock.once("listening", ok));
   const lib = await (await import("./library")).library(home);
-  const inbox = await (await import("./inbox")).inbox(home, lib);
-  const reminders = (await import("./reminders")).scheduler(lib);
+  const { inbox: watchInbox } = await import("./inbox");
+  const { scheduler } = await import("./reminders");
+  let inbox = await watchInbox(home, lib);
+  let reminders = scheduler(lib);
   reminders.tick();
   const downloads = new Map<
     string,
@@ -45,7 +48,8 @@ export async function serve() {
       "'",
   ).join(" ");
   const server = createServer(async (req, res) => {
-    if (stopping) return res.writeHead(503).end("Storage is stopping");
+    if (stopping || transferring)
+      return res.writeHead(503).end("Storage is busy / Хранилище занято");
     requests++;
     try {
       res.setHeader("Cache-Control", "no-store");
@@ -125,12 +129,29 @@ export async function serve() {
           chunks.push(chunk);
         }
         const { op, arg, actor } = JSON.parse(Buffer.concat(chunks).toString());
-        if (ui && op === "stop") {
+        if (ui && (op === "stop" || op === "transferLibrary")) {
           if (transfers) throw Error("Import in progress");
           if (requests > 1)
             throw Error(
               "Storage busy. Retry after the current operation finishes.",
             );
+          if (op === "transferLibrary") {
+            transferring = true;
+            await Promise.all([inbox.stop(), reminders.stop()]);
+            try {
+              const { copyLibrary } = await import("./backup");
+              await copyLibrary(
+                home,
+                arg.dest,
+                (await lib.exportData()) as Archive,
+              );
+            } catch (error) {
+              inbox = await watchInbox(home, lib);
+              reminders = scheduler(lib);
+              transferring = false;
+              throw error;
+            }
+          }
           await stop();
           res.end("{}");
           return;
@@ -144,12 +165,13 @@ export async function serve() {
           }).unref();
           return res.end("{}");
         }
-        if (ui && op === "download") {
-          lib.store.path(arg.hash);
+        if ((ui && op === "download") || (agent && op === "exportFile")) {
+          const file = agent ? await lib.run("exportFile", arg) : arg;
+          lib.store.path(file.hash);
           const url = "/download/" + randomUUID();
           downloads.set(url, {
-            hash: arg.hash,
-            name: String(arg.name),
+            hash: file.hash,
+            name: String(file.name),
             until: Date.now() + 30000,
           });
           setTimeout(() => downloads.delete(url), 30000).unref();
@@ -158,19 +180,26 @@ export async function serve() {
         if (
           !(
             agent
-              ? tools.concat("ping", "import")
+              ? tools.concat("ping", "import", "findFiles")
               : [
                   "sync",
                   "put",
                   "remove",
+                  "trash",
+                  "restoreCard",
                   "folder",
                   "updateFolder",
                   "deleteFolder",
                   "moveCards",
+                  "removeCards",
                   "undo",
                   "language",
                   "previous",
+                  "operation",
+                  "versions",
+                  "undoOperation",
                   "preference",
+                  "boardLayout",
                   "searches",
                   "shortcuts",
                   "search",
@@ -210,7 +239,8 @@ export async function serve() {
     origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
     writeFileSync(endpoint, JSON.stringify({ origin, key, agentKey }));
   });
-  let stopping = false;
+  let stopping = false,
+    transferring = false;
   async function stop() {
     if (stopping) return;
     stopping = true;

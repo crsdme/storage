@@ -1,34 +1,35 @@
 import type { Library } from "./library";
-import type {
-  Session,
-  Archive,
-  Reminder,
-  Card,
-} from "../../packages/contracts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const run = promisify(execFile);
 // User text travels as data, never as PowerShell source.
 const script = String.raw`
 $ErrorActionPreference='Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-$icon=New-Object System.Windows.Forms.NotifyIcon
+$appId='Storage.Desktop'
+$logo=(Get-Item -LiteralPath $env:STORAGE_LOGO).FullName
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] > $null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType=WindowsRuntime] > $null
+$xml=[Windows.Data.Xml.Dom.XmlDocument]::new()
+$xml.LoadXml('<toast><visual><binding template="ToastGeneric"><image placement="appLogoOverride"/><text/></binding></visual></toast>')
+$xml.SelectSingleNode('//image').SetAttribute('src',([uri]$logo).AbsoluteUri)
+$xml.SelectSingleNode('//text').InnerText=$env:STORAGE_MESSAGE
+$toast=[Windows.UI.Notifications.ToastNotification]::new($xml)
+if ($env:STORAGE_VALIDATE -eq '1') { $toast.Content.GetXml(); exit }
+$registration=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\AppUserModelId\Storage.Desktop')
 try {
-  $icon.Icon=[System.Drawing.SystemIcons]::Information
-  $icon.Text='Storage'
-  $icon.Visible=$true
-  $icon.ShowBalloonTip(10000,'Storage',$env:STORAGE_MESSAGE,[System.Windows.Forms.ToolTipIcon]::Info)
-  Start-Sleep -Seconds 12
+  $registration.SetValue('DisplayName','Storage')
+  $registration.SetValue('IconUri',$logo)
+  $registration.SetValue('IconBackgroundColor','0')
 } finally {
-  $icon.Visible=$false
-  $icon.Dispose()
-}`;
-export async function windowsAlert(message: string) {
+  $registration.Dispose()
+}
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)`;
+export async function windowsAlert(message: string, validate = false) {
   if (process.platform !== "win32") throw Error("Windows required");
-  await run(
+  return run(
     join(
       process.env.SystemRoot!,
       "System32",
@@ -40,12 +41,20 @@ export async function windowsAlert(message: string) {
     {
       windowsHide: true,
       timeout: 30000,
-      env: { ...process.env, STORAGE_MESSAGE: message.slice(0, 240) },
+      env: {
+        ...process.env,
+        STORAGE_MESSAGE: message.slice(0, 240),
+        STORAGE_LOGO: fileURLToPath(new URL("./icon.png", import.meta.url)),
+        STORAGE_VALIDATE: validate ? "1" : "0",
+      },
     },
   );
 }
 
-export function scheduler(lib: Library, notify = windowsAlert) {
+export function scheduler(
+  lib: Library,
+  notify: (message: string) => Promise<unknown> = windowsAlert,
+) {
   let active: Promise<void> | undefined,
     failedUntil = 0,
     error: string | null = null,

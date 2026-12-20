@@ -3,6 +3,14 @@ import type { SearchFilters } from "./search";
 
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";
+export const labelColors = [
+  "red",
+  "yellow",
+  "green",
+  "blue",
+  "purple",
+] as const;
+export type LabelColor = (typeof labelColors)[number];
 export type Step = { name: string; done: boolean };
 export type Attachment = {
   name: string;
@@ -18,6 +26,9 @@ export type Card = {
   name: string;
   body: string;
   bodyFormat?: "markdown";
+  linkedIds?: (string | number)[];
+  tags?: string[];
+  color?: LabelColor | null;
   author: string;
   model?: string;
   time?: number;
@@ -26,44 +37,101 @@ export type Card = {
   pin?: boolean;
   star?: boolean;
   done?: boolean;
+  inProgress?: boolean;
+  boardColumn?: string;
   doneAt?: number | null;
   steps?: Step[];
   due: string;
+  repeat?: "daily" | "weekly" | "monthly" | null;
+  monthDay?: number;
   remind?: string;
 };
 export type Folder = [string, string, string?];
 export type Activity = Pick<Card, "id" | "name" | "author" | "time"> & {
   action: number;
+  restored?: boolean;
   model?: string;
   seq?: number;
   folder?: string;
   folderEvent?: boolean;
   batchMove?: boolean;
+  batchRemove?: boolean;
+  operationId?: string;
   recoverable?: boolean;
 };
+export type OperationReview = {
+  events: (Activity & { seq: number; stale: boolean })[];
+  canUndo: boolean;
+};
+export type Versions = { before: Card | null; after: Card | null };
 export type Search = {
   query: string;
   grid: boolean;
   filter: number;
   filters?: SearchFilters;
 };
+export const sidebarViews = [
+  "inbox",
+  "today",
+  "stars",
+  "tasks",
+  "board",
+  "calendar",
+  "files",
+  "duplicates",
+  "activity",
+] as const;
+export const sidebarSections = [...sidebarViews, "trash"] as const;
+export type SidebarSection = (typeof sidebarSections)[number];
+export const taskFields = [
+  "description",
+  "thumbnail",
+  "folder",
+  "author",
+  "progress",
+  "attachments",
+  "due",
+  "reminder",
+  "modified",
+] as const;
+export type TaskField = (typeof taskFields)[number];
+type VisibilityKey = `hide:${SidebarSection}` | `hideTask:${TaskField}`;
+export const preferenceKeys = [
+  "compact",
+  "counts",
+  "notifications",
+  "privateAlerts",
+  "wide",
+  "graphite",
+  "motionless",
+  ...sidebarSections.map((key) => `hide:${key}` as const),
+  ...taskFields.map((key) => `hideTask:${key}` as const),
+] as const;
 export type Preferences = Record<
-  | "compact"
-  | "counts"
-  | "notifications"
-  | "privateAlerts"
-  | "wide"
-  | "graphite"
-  | "motionless",
+  Exclude<(typeof preferenceKeys)[number], VisibilityKey>,
   boolean
->;
+> &
+  Partial<Record<VisibilityKey, boolean>>;
+export type TrashEntry = Pick<Card, "id" | "name" | "folder"> & {
+  seq: number;
+  time: number;
+  attachments: number;
+};
+export type BoardLayout = {
+  version: number;
+  columns: { id: string; name: string }[];
+};
 export type Snapshot = {
+  boardLayout?: BoardLayout;
   rev?: number;
   indexRev?: number;
   items: Card[];
   folders: Folder[];
+  folderNotes?: Record<string, string>;
+  favoriteFolders?: string[];
   events: Activity[];
-  undo: { id: Card["id"]; old?: Card } | null;
+  trash?: { card: Card; time: number }[];
+  undo: { id: Card["id"]; old?: Card; restored?: boolean } | null;
   language?: Language;
   preferences?: Partial<Preferences>;
   searches?: Search[];
@@ -85,12 +153,26 @@ export type Archive = {
   folders: unknown[];
 };
 export type PanelWidths = { left?: number; right?: number };
+export type UpdateStatus = {
+  current: string;
+  available?: string;
+  failed?: boolean;
+};
 export type DesktopBridge = {
+  checkUpdate: () => Promise<UpdateStatus>;
+  installUpdate: (version: string) => Promise<void>;
+  openUpdates: () => Promise<void>;
   readSettings: () => Promise<{
     widths: PanelWidths;
     login: boolean;
     packaged: boolean;
+    mcpConfig: string;
+    libraryPath: string;
+    workspace: string | null;
+    canSelectLibrary: boolean;
   }>;
+  chooseLibrary: (transfer?: boolean) => Promise<void>;
+  chooseWorkspace: (reset: boolean) => Promise<string | null>;
   resize: (side: keyof PanelWidths, width: number | null) => void;
   setLogin: (enabled: boolean) => Promise<boolean>;
   setDirty: (dirty: boolean) => void;

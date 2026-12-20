@@ -1,14 +1,10 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { resolve, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { libraryHome } from "./location";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Session } from "../contracts";
-const dir = resolve(
-  process.env.STORAGE_HOME ||
-    join(process.env.LOCALAPPDATA!, "Storage", "Library"),
-);
-mkdirSync(dir, { recursive: true });
-export const home = realpathSync.native(dir);
+export const home = libraryHome();
 export const endpoint = join(home, "session.json");
 
 export const tools = ["add", "search", "folders", "read"];
@@ -40,7 +36,7 @@ export async function connect(script: string): Promise<Session> {
     } catch {}
     if (!i)
       spawn(process.execPath, [script, "serve"], {
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+        env: { ...process.env, STORAGE_HOME: home, ELECTRON_RUN_AS_NODE: "1" },
         detached: true,
         stdio: "ignore",
         windowsHide: true,

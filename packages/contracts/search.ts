@@ -1,9 +1,13 @@
+import type { LabelColor } from "./index";
+
 export type SearchFilters = {
   folder?: string;
   from?: string;
   to?: string;
   fileType?: string;
   author?: string;
+  tag?: string;
+  color?: LabelColor;
 };
 
 export const searchFilterKeys = [
@@ -12,6 +16,8 @@ export const searchFilterKeys = [
   "to",
   "fileType",
   "author",
+  "tag",
+  "color",
 ] as const;
 
 export function hasSearchFilters(filters?: SearchFilters) {

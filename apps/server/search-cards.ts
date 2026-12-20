@@ -1,5 +1,6 @@
 import type { Transaction } from "@electric-sql/pglite";
 import { z } from "zod";
+import { labelColors } from "../../packages/contracts";
 import {
   modifiedRange,
   type SearchFilters,
@@ -12,6 +13,8 @@ export const searchFilters = z
     to: z.iso.date().optional(),
     fileType: z.string().min(1).max(60).toLowerCase().optional(),
     author: z.string().min(1).max(512).optional(),
+    tag: z.string().min(1).max(64).optional(),
+    color: z.enum(labelColors).optional(),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {
     message: "Invalid date range. / Некорректный диапазон дат.",
@@ -37,6 +40,8 @@ function scopeFor(params: unknown[], filters?: SearchFilters, kind?: number) {
     conditions.push(`(data->>'time')::bigint<${bind(until)}::bigint`);
   if (filters?.author)
     conditions.push(`data->>'author'=${bind(filters.author)}`);
+  if (filters?.tag) conditions.push(`(data->'tags') ? ${bind(filters.tag)}`);
+  if (filters?.color) conditions.push(`data->>'color'=${bind(filters.color)}`);
   if (filters?.fileType) {
     conditions.push(`exists (
              select 1 from jsonb_array_elements(data->'files') as a(file)

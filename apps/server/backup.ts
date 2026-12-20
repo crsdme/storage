@@ -131,6 +131,10 @@ export async function restore(src: string, dest: string) {
   )
     throw Error("Backup checksum mismatch");
   const data = JSON.parse(await readFile(file, "utf8"));
+  return copyLibrary(src, dest, data);
+}
+
+export async function copyLibrary(src: string, dest: string, data: Archive) {
   return publish(src, dest, async (tmp) => {
     const count = await copyObjects(data, src, tmp);
     const lib = await (await import("./library")).library(tmp);

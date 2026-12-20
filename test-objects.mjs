@@ -6,8 +6,13 @@ import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-import { scheduler } from "./dist/reminders.mjs";
+import { scheduler, windowsAlert } from "./dist/reminders.mjs";
 import { rmSync } from "node:fs";
+if (process.platform === "win32") {
+  const { stdout } = await windowsAlert("Sample <title> & text", true);
+  assert.match(stdout, /placement="appLogoOverride".*icon\.png/);
+  assert.match(stdout, /Sample &lt;title&gt; &amp; text/);
+}
 const home = mkdtempSync(join(tmpdir(), "Storage migration "));
 const legacy = new PGlite(join(home, "db"));
 await legacy.exec(`CREATE TABLE cards(id uuid primary key,data jsonb not null,txt text not null);
