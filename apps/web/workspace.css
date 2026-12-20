@@ -615,6 +615,34 @@ nav [data-drop] {
 .folderDelete button:last-child:not(:disabled) {
   color: #ff9b9b;
 }
+.selectionBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.selectionBar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.selectionBar button:last-child {
+  margin-left: auto;
+}
+.toolbar button[aria-pressed="true"] {
+  color: #a8c1ff;
+}
+.row.selected,
+.row.selected:hover {
+  background: #253146;
+  border-color: #617a9f;
+}
 .month .monthDays button {
   height: clamp(74px, 9vh, 99px);
   gap: 3px;

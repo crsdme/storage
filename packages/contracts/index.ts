@@ -34,6 +34,7 @@ export type Activity = Pick<Card, "id" | "name" | "author" | "time"> & {
   seq?: number;
   folder?: string;
   folderEvent?: boolean;
+  batchMove?: boolean;
   recoverable?: boolean;
 };
 export type Search = { query: string; grid: boolean; filter: number };

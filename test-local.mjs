@@ -186,6 +186,65 @@ try {
     .waitFor();
   await p.getByText("Cancel", { exact: true }).click();
   await p.locator("nav .folder").getByText("Проект").click();
+  const batchFolder = await createFolder("Batch destination");
+  const batchA = cli("add", "Batch note");
+  const batchB = cli("add", "Batch task", "--task", "--due", "2027-02-03");
+  const batchBefore = await ui("sync");
+  const batchCards = [batchA, batchB].map(({ id }) => ({
+    id,
+    rev: batchBefore.rev,
+  }));
+  const batch = { folder: batchFolder[0], cards: batchCards };
+  const rejectMove = async (args, reason, key) => {
+    const before = await ui("sync");
+    const response = await requestOp("moveCards", args, key);
+    assert.equal(response.status, 400);
+    assert.match(await response.text(), reason);
+    assert.deepEqual(await ui("sync"), before);
+  };
+  await rejectMove(batch, /Access denied/, session.agentKey);
+  await rejectMove({ ...batch, folder: randomUUID() }, /no longer exists/);
+  await rejectMove(
+    { ...batch, cards: [batchCards[0], batchCards[0]] },
+    /Selection changed/,
+  );
+  await rejectMove(
+    {
+      ...batch,
+      cards: [batchCards[0], { id: randomUUID(), rev: batchBefore.rev }],
+    },
+    /Selection changed/,
+  );
+  const edited = batchBefore.items.find(({ id }) => id === batchB.id);
+  await ui("put", {
+    item: { ...edited, body: "Concurrent edit" },
+    rev: batchBefore.rev,
+  });
+  await rejectMove(batch, /Selection changed/);
+  const afterEdit = await ui("sync");
+  cli("add", "Unrelated to the batch");
+  const beforeMove = await ui("sync");
+  const moved = await ui("moveCards", {
+    ...batch,
+    cards: [batchCards[0], { id: batchB.id, rev: afterEdit.rev }],
+    rev: beforeMove.rev,
+    delta: true,
+  });
+  assert.deepEqual(new Set(moved.changedIds), new Set([batchA.id, batchB.id]));
+  assert.ok(moved.items.every((card) => card.folder === batchFolder[0]));
+  assert.equal(
+    moved.items.find(({ id }) => id === batchB.id).body,
+    "Concurrent edit",
+  );
+  assert.equal(moved.items.find(({ id }) => id === batchB.id).due, edited.due);
+  assert.equal(moved.rev, beforeMove.rev + 2);
+  assert.ok(
+    moved.events
+      .slice(0, 2)
+      .every(({ batchMove, recoverable }) => batchMove && recoverable),
+  );
+  assert.equal(moved.undo, null);
+  assert.equal((await requestOp("undo", { rev: moved.rev })).status, 400);
   assert.equal((await invoke("search", { query: "Another" }))[0].id, m.id);
   const bytes = await sharp({
     create: { width: 800, height: 600, channels: 3, background: "red" },

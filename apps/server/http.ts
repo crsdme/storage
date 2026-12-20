@@ -161,6 +161,7 @@ export async function serve() {
                   "folder",
                   "updateFolder",
                   "deleteFolder",
+                  "moveCards",
                   "undo",
                   "language",
                   "previous",

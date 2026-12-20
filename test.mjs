@@ -29,6 +29,29 @@ try {
   await btn("Undo");
   await p.getByPlaceholder("Search").fill("Test card");
   assert.equal(await p.locator(".entry").count(), 1);
+  await p.locator("nav button").filter({ hasText: "Inbox" }).click();
+  for (const suffix of ["A", "B"]) {
+    await p.locator(".quick input").fill("Demo batch " + suffix);
+    await p.locator(".quick input").press("Enter");
+    await p
+      .locator(".entry")
+      .getByText("Demo batch " + suffix, { exact: true })
+      .waitFor();
+  }
+  const batch = p.locator(".entry").filter({ hasText: "Demo batch" });
+  await batch.first().click();
+  await batch.last().click({ modifiers: ["Control"] });
+  await p
+    .locator(".selectionBar")
+    .getByText("Selected: 2", { exact: true })
+    .waitFor();
+  await btn("Move selected");
+  await p.getByRole("option", { name: "Ideas", exact: true }).click();
+  await p.getByRole("heading", { name: "Ideas", exact: true }).waitFor();
+  await p.reload();
+  await p.locator("nav .folder").getByText("Ideas", { exact: true }).click();
+  await batch.nth(1).waitFor();
+  assert.equal(await batch.count(), 2);
   await btn("Settings");
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();

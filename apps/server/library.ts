@@ -146,6 +146,7 @@ export async function library(home: string) {
       undo:
         events.length &&
         !events[0].folderEvent &&
+        !events[0].batchMove &&
         [49, 50, 51].includes(events[0].action)
           ? { id: events[0].id }
           : null,
@@ -257,6 +258,82 @@ export async function library(home: string) {
         if (!x) throw Error("Card not found");
         return { ...x, files: x.files.map((f: { name: string }) => f.name) };
       }
+      if (op === "moveCards") {
+        const request = z
+          .object({
+            folder: z.union([id, z.literal("inbox")]),
+            cards: z
+              .array(z.object({ id, rev: z.number().int().nonnegative() }))
+              .min(1),
+          })
+          .safeParse(arg);
+        if (!request.success)
+          throw Error("Invalid selection. / Некорректный выбор карточек.");
+        const { cards } = request.data;
+        const folder = request.data.folder.toLowerCase();
+        if (
+          folder !== "inbox" &&
+          !(await all(tx, "select 1 from folders where id=$1", [folder])).length
+        )
+          throw Error(
+            "Destination folder no longer exists. / Папка назначения больше не существует.",
+          );
+
+        const entries = await all<{ data: Card | null; stale: boolean }>(
+          tx,
+          `select c.data, r.rev > $2 or exists (
+              select 1 from events e where e.seq > r.rev
+                and e.summary->>'id'=r.id::text
+                and e.summary->>'folderEvent' is distinct from 'true'
+            ) as stale
+            from jsonb_to_recordset($1::jsonb) as r(id uuid, rev bigint)
+            left join cards c on c.id=r.id`,
+          [JSON.stringify(cards), rev],
+        );
+        if (
+          new Set(cards.map((card) => card.id.toLowerCase())).size !==
+            cards.length ||
+          entries.some(({ data, stale }) => !data || stale)
+        )
+          throw Error(
+            "Selection changed. Refresh and select the cards again. / Выбранные карточки изменились. Обновите список и выделите их заново.",
+          );
+
+        const time = Date.now();
+        const changes = entries.flatMap(({ data: previous }) => {
+          if (!previous || previous.folder === folder) return [];
+          return [
+            {
+              id: previous.id,
+              next: { ...previous, folder, time },
+              previous,
+              summary: {
+                id: previous.id,
+                name: previous.name,
+                folder,
+                author: actor,
+                time,
+                action: 49,
+                batchMove: true,
+              },
+            },
+          ];
+        });
+        await tx.query(
+          `with changes as (
+             select * from jsonb_to_recordset($1::jsonb) as x(id uuid, next jsonb, previous jsonb, summary jsonb)
+           ), moved as (
+             update cards c set data=x.next from changes x where c.id=x.id
+           )
+           insert into events(summary,previous) select summary,previous from changes`,
+          [JSON.stringify(changes)],
+        );
+        return snapshot(
+          tx,
+          await revision(tx),
+          arg.delta === true ? arg.rev : undefined,
+        );
+      }
       if (!["add", "import"].includes(op) && arg.rev !== rev) {
         // A concurrent capture in another card must not invalidate this draft.
         const unaffected =
@@ -360,7 +437,12 @@ export async function library(home: string) {
           const last = (
             await all(tx, "select * from events where seq=$1", [rev])
           )[0];
-          if (!last || last.summary.folderEvent || last.summary.action === 28)
+          if (
+            !last ||
+            last.summary.folderEvent ||
+            last.summary.batchMove ||
+            last.summary.action === 28
+          )
             throw Error("Nothing to undo");
           key = last.summary.id;
           next = last.previous;

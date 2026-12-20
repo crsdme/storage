@@ -3,6 +3,11 @@ import { EditorForm, types } from "./editor-form";
 import { FolderDelete } from "./folder-delete";
 import { FolderTree } from "./folder-tree";
 import { CardDetails } from "./card-details";
+import {
+  SelectionBar,
+  SelectionButton,
+  useCardSelection,
+} from "./card-selection";
 import { SettingsPanel, type SettingsPage } from "./settings-panel";
 import { Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
@@ -151,6 +156,7 @@ function App({ initial }: { initial: Snapshot }) {
   const [deliveryError, deliveryStatus] = use(initial.notificationError);
   const [popup, pop] = use<
     | { kind: "commands" }
+    | { kind: "bulkMove"; point?: Point }
     | ({ kind: "folder"; point: Point } & FolderTarget)
     | { kind: "card" | "move"; key: Card["id"]; point?: Point }
     | null
@@ -306,6 +312,20 @@ function App({ initial }: { initial: Snapshot }) {
     );
   const isToday = view === "today" && !q;
   const overdue = (x: Card) => x.due && x.due < today;
+  const groups = isToday
+    ? ([
+        [56, rows.filter(overdue)],
+        [1, rows.filter((x) => !overdue(x))],
+      ] as const)
+    : ([
+        [11, rows.filter((x) => x.pin)],
+        [rows.some((x) => x.pin) ? 12 : 59, rows.filter((x) => !x.pin)],
+      ] as const);
+  const selection = useCardSelection(
+    groups.flatMap(([, cards]) => cards),
+    db.rev ?? 0,
+    JSON.stringify([view, q, filter, calendar ? selectedDay : null]),
+  );
   const activity = !q && view === "activity";
   const alarms = items
     .filter((x): x is Card & { remind: string } => !!x.remind && !x.done)
@@ -466,20 +486,32 @@ function App({ initial }: { initial: Snapshot }) {
         S(!side);
       }
       if (e.key === "Escape") {
-        if (q) Q("");
+        if (selection.enabled) {
+          if (!busy) selection.clear();
+        } else if (q) Q("");
         else I(null);
       }
     };
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
   });
-  function save(next: Snapshot) {
+  function save(next: Snapshot, waitForCommit = false) {
     const tx = request.result.transaction("demo", "readwrite");
-    tx.onabort = () => E(t[57]);
     tx.objectStore("demo").put(next, "data");
-    set(next);
+    if (!waitForCommit) set(next);
+    return new Promise<boolean>((resolve) => {
+      tx.oncomplete = () => {
+        if (waitForCommit) set(next);
+        resolve(true);
+      };
+      tx.onabort = () => {
+        E(t[57]);
+        resolve(false);
+      };
+    });
   }
   function go(k: string, pos?: number) {
+    selection.clear();
     if (pos == null && k !== view)
       N({ stack: [...nav.stack.slice(0, nav.pos + 1), k], pos: nav.pos + 1 });
     else if (pos != null)
@@ -799,6 +831,70 @@ function App({ initial }: { initial: Snapshot }) {
       I(card.id);
     }
   }
+  async function moveSelected(key: string) {
+    if (busy || !selection.picked.size) return;
+    const picked = [...selection.picked.values()];
+    B(true);
+    try {
+      if (live) {
+        if (
+          !(await change("moveCards", {
+            folder: key,
+            cards: picked.map(({ card, rev }) => ({ id: card.id, rev })),
+          }))
+        )
+          return;
+      } else {
+        if (
+          !validDestination(key) ||
+          picked.some(({ card }) => !items.includes(card))
+        ) {
+          E(
+            ru
+              ? "Выбранные карточки или папка изменились. Выделите карточки заново."
+              : "The selected cards or folder changed. Select the cards again.",
+          );
+          return;
+        }
+        const time = Date.now();
+        const changed = new Set(
+          picked
+            .filter(({ card }) => card.folder !== key)
+            .map(({ card }) => card.id),
+        );
+        const saved = await save(
+          {
+            ...db,
+            items: items.map((item) =>
+              changed.has(item.id) ? { ...item, folder: key, time } : item,
+            ),
+            events: [
+              ...picked
+                .filter(({ card }) => changed.has(card.id))
+                .map(({ card }) => ({
+                  id: card.id,
+                  name: card.name,
+                  author: "You",
+                  time,
+                  folder: key,
+                  action: 49,
+                  batchMove: true,
+                })),
+              ...events,
+            ],
+            undo: null,
+          },
+          true,
+        );
+        if (!saved) return;
+      }
+      E("");
+      reveal(key);
+      go(key);
+    } finally {
+      B(false);
+    }
+  }
   const drag = useLibraryDrag({
     disabled: !!modal || busy,
     pathTo,
@@ -911,18 +1007,45 @@ function App({ initial }: { initial: Snapshot }) {
             {arr.map((x) => (
               <div
                 key={x.id}
-                {...drag.source({ kind: "card", card: x })}
+                {...(!selection.picked.has(x.id) &&
+                  drag.source({ kind: "card", card: x }))}
                 onContextMenu={(e) =>
-                  !writing && pop({ kind: "card", key: x.id, point: at(e) })
+                  !writing &&
+                  !busy &&
+                  pop(
+                    selection.picked.has(x.id)
+                      ? { kind: "bulkMove", point: at(e) }
+                      : { kind: "card", key: x.id, point: at(e) },
+                  )
                 }
                 className={
                   "row " +
                   (x.id === id ? "active " : "") +
+                  (selection.picked.has(x.id) ? "selected " : "") +
                   (x.done ? "done" : "")
                 }
               >
                 {mark(x)}
-                <button className="entry" onClick={() => I(x.id)}>
+                <button
+                  className="entry"
+                  aria-pressed={
+                    selection.enabled ? selection.picked.has(x.id) : undefined
+                  }
+                  onClick={(event) => {
+                    if (busy) return;
+                    if (
+                      !writing &&
+                      selection.select(
+                        x,
+                        event.ctrlKey || event.metaKey,
+                        event.shiftKey,
+                        id,
+                      )
+                    )
+                      I(null);
+                    else I(x.id);
+                  }}
+                >
                   {thumb(x.files[0])}
                   <div>
                     <strong>{x.name}</strong>
@@ -1152,6 +1275,19 @@ function App({ initial }: { initial: Snapshot }) {
           },
         })),
       ];
+    } else if (popup.kind === "bulkMove") {
+      const picked = [...selection.picked.values()];
+      point = popup.point;
+      title = ru
+        ? `Переместить выбранное (${picked.length})`
+        : `Move selected (${picked.length})`;
+      actions = ["inbox", ...folders.map(([key]) => key)]
+        .filter((key) => picked.some(({ card }) => card.folder !== key))
+        .map((key) => ({
+          icon: Folder,
+          label: pathLabel(key),
+          run: () => void moveSelected(key),
+        }));
     } else if (popup.kind === "folder") {
       const [key] = popup.row;
       if (!folderIndex.has(key)) return null;
@@ -1533,29 +1669,35 @@ function App({ initial }: { initial: Snapshot }) {
                               <Icon />
                             </button>
                           ))}
+                          <SelectionButton
+                            lang={lang}
+                            enabled={selection.enabled}
+                            disabled={writing || busy || !rows.length}
+                            toggle={() => {
+                              if (selection.enabled) selection.clear();
+                              else {
+                                selection.enable(true);
+                                I(null);
+                              }
+                            }}
+                          />
                         </div>
                       </div>
                     )}
-                    {isToday ? (
-                      <>
-                        {group(56, rows.filter(overdue))}
-                        {group(
-                          1,
-                          rows.filter((y) => !overdue(y)),
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {group(
-                          11,
-                          rows.filter((y) => y.pin),
-                        )}
-                        {group(
-                          rows.some((y) => y.pin) ? 12 : 59,
-                          rows.filter((y) => !y.pin),
-                        )}
-                      </>
+                    {selection.enabled && !writing && (
+                      <SelectionBar
+                        lang={lang}
+                        count={selection.picked.size}
+                        busy={busy}
+                        move={() => pop({ kind: "bulkMove" })}
+                        clear={selection.clear}
+                      />
                     )}
+                    {groups.map(([label, cards]) => (
+                      <React.Fragment key={label}>
+                        {group(label, cards)}
+                      </React.Fragment>
+                    ))}
                     {!rows.length &&
                       (inboxInfo &&
                       !q &&
@@ -1622,8 +1764,13 @@ function App({ initial }: { initial: Snapshot }) {
                           <strong>{y.name}</strong>
                           <small>
                             {author(y.author)}
-                            {y.model ? " · " + y.model : ""} · {t[y.action]} ·{" "}
-                            {when(y.time)}
+                            {y.model ? " · " + y.model : ""} ·{" "}
+                            {y.batchMove
+                              ? ru
+                                ? "Перемещено"
+                                : "Moved"
+                              : t[y.action]}{" "}
+                            · {when(y.time)}
                           </small>
                         </button>
                         {!y.folderEvent && y.recoverable && (
@@ -1653,12 +1800,15 @@ function App({ initial }: { initial: Snapshot }) {
                             {lang === "en" ? "Recover copy" : "Вернуть копию"}
                           </button>
                         )}
-                        {i === 0 && !y.folderEvent && db.undo && (
-                          <button onClick={undo}>
-                            <Undo2 />
-                            {t[28]}
-                          </button>
-                        )}
+                        {i === 0 &&
+                          !y.folderEvent &&
+                          !y.batchMove &&
+                          db.undo && (
+                            <button onClick={undo}>
+                              <Undo2 />
+                              {t[28]}
+                            </button>
+                          )}
                       </div>
                     );
                   })

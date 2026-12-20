@@ -326,11 +326,43 @@ for (const first of [true, false]) {
         cli("read", cli("search", "Integration test")[0].id).body,
         linkedDraft,
       );
+      for (const suffix of ["first", "second", "third"])
+        cli("add", "Batch desktop " + suffix);
+      await p.getByPlaceholder("Search", { exact: true }).fill("Batch desktop");
+      const batchEntries = p
+        .locator(".entry")
+        .filter({ hasText: "Batch desktop" });
+      await batchEntries.nth(2).waitFor();
+      await batchEntries.nth(0).click();
+      await batchEntries.nth(1).click({ modifiers: ["Control"] });
+      const selection = p.locator(".selectionBar");
+      await selection.getByRole("status").getByText("Selected: 2").waitFor();
+      await p.keyboard.press("Escape");
+      await selection.waitFor({ state: "detached" });
+      assert.equal(await batchEntries.count(), 3);
+      await batchEntries.first().click();
+      await batchEntries.last().click({ modifiers: ["Shift"] });
+      await selection.getByRole("status").getByText("Selected: 3").waitFor();
+      await selection.getByRole("button", { name: "Move selected" }).click();
+      await p
+        .getByRole("combobox", { name: "Move selected (3)", exact: true })
+        .waitFor();
+      await p.keyboard.press("Escape");
+      await selection.getByRole("status").getByText("Selected: 3").waitFor();
+      await selection.getByRole("button", { name: "Move selected" }).click();
+      await p.getByRole("option", { name: "Archive", exact: true }).click();
+      await p.getByRole("heading", { name: "Archive", exact: true }).waitFor();
+      assert.equal(await batchEntries.count(), 3);
+      await selection.waitFor({ state: "detached" });
     } else {
       await p.locator("main.graphite").waitFor();
       await p.locator("main.compact").waitFor();
       assert.ok(cli("folders").some((f) => f.name === "Archive"));
       assert.ok(!cli("folders").some((f) => f.name === "Empty child"));
+      const archive = cli("folders").find((f) => f.name === "Archive");
+      const moved = cli("search", "Batch desktop");
+      assert.equal(moved.length, 3);
+      assert.ok(moved.every((card) => card.folder === archive.id));
       await p.locator(".entry").getByText("Integration test").click();
       await p.locator(".detail p").getByText("Draft").waitFor();
       await p.locator(".threadLink").getByText("Sample thread").waitFor();
