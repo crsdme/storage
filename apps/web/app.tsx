@@ -1,4 +1,7 @@
-import { Choice, DateField } from "./inputs";
+import { useLibraryDrag } from "./library-drag";
+import { EditorForm, types } from "./editor-form";
+import { CardDetails } from "./card-details";
+import { Choice } from "./inputs";
 import { Keyboard, Palette, SlidersHorizontal, Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
 import { Ellipsis, FolderInput, FolderPlus, Command } from "lucide-react";
@@ -17,7 +20,6 @@ import type {
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Link2,
   Layers,
   ArrowLeft,
   ArrowRight,
@@ -41,16 +43,11 @@ import {
   X,
   Pin,
   Paperclip,
-  FileText,
-  Image,
-  Circle,
   CalendarDays,
   Trash2,
   Undo2,
   ArrowUp,
   HardDrive,
-  User,
-  Clock3,
   Download,
   CheckCircle2,
   LayoutGrid,
@@ -62,12 +59,7 @@ import { Bell } from "lucide-react";
 import { Calendar, localTime, onDate } from "./calendar";
 const icons = [Inbox, Sun, Star, SquareCheckBig, CalendarDays, Images, History],
   views = ["inbox", "today", "stars", "tasks", "calendar", "files", "activity"],
-  labels = [0, 1, 2, 3, 82, 4, 5],
-  types: Record<number, typeof Circle> = {
-    31: Circle,
-    32: FileText,
-    33: Image,
-  };
+  labels = [0, 1, 2, 3, 82, 4, 5];
 const emptyDraft = () => ({
   id: crypto.randomUUID(),
   name: "",
@@ -140,65 +132,6 @@ function Preview({ file }: { file: Attachment }) {
     };
   }, [file.hash, file.local]);
   return src ? <img alt={file.name} src={src} /> : null;
-}
-function Description({
-  body,
-  placeholder,
-  ru,
-}: {
-  body: string;
-  placeholder: string;
-  ru: boolean;
-}) {
-  const [status, setStatus] = use("idle");
-  const last = body.trimEnd().split("\n").at(-1)?.trim() || "";
-  const thread =
-    /^\[([^\]\r\n]{1,240})\]\(t3-thread:\/\/v2\/[a-z0-9_-]{1,100}\/[a-z0-9_-]{1,100}\)$/i.exec(
-      last,
-    );
-  if (!thread) return <p>{body || placeholder}</p>;
-  const intro = body.trimEnd().slice(0, -last.length).trimEnd();
-  return (
-    <>
-      {intro && <p>{intro}</p>}
-      <button
-        type="button"
-        className="threadLink"
-        title={last}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(last);
-            setStatus("copied");
-          } catch {
-            setStatus("select");
-          }
-        }}
-      >
-        <Link2 />
-        <span>
-          {thread[1]}
-          <small>
-            {status === "copied"
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать ссылку T3"
-                : "Copy T3 thread link"}
-          </small>
-        </span>
-      </button>
-      {status === "select" && (
-        <input
-          aria-label="T3"
-          readOnly
-          autoFocus
-          onFocus={(e) => e.target.select()}
-          value={last}
-        />
-      )}
-    </>
-  );
 }
 function App({ initial }: { initial: Snapshot }) {
   const desktop = useDesktop();
@@ -414,7 +347,7 @@ function App({ initial }: { initial: Snapshot }) {
   const showGrid = grid && !activity;
   const [inboxInfo, setInboxInfo] = use(initial.inbox);
   const [dragging, setDragging] = use(false);
-  function importFiles(list: FileList | null) {
+  function importFiles(list: FileList | null, target = folder) {
     if (!inboxInfo || !list?.length) return;
     if (writing) {
       if (modal === "edit") void attach(list);
@@ -423,7 +356,7 @@ function App({ initial }: { initial: Snapshot }) {
     edit({
       id: uid(),
       name: list[0].name,
-      folder,
+      folder: target,
       type: 33,
       author: "You",
       files: [],
@@ -697,38 +630,48 @@ function App({ initial }: { initial: Snapshot }) {
       B(false);
     }
   }
+  async function saveFolder(
+    previous: Snapshot["folders"][number] | null,
+    title: string,
+    parent?: string,
+  ) {
+    if (previous && pathTo(parent).includes(previous[0])) return false;
+    if (
+      folders.some(
+        (f) =>
+          f[1].toLowerCase() === title.toLowerCase() &&
+          (f[2] || "") === (parent || "") &&
+          f[0] !== previous?.[0],
+      )
+    )
+      return E(t[79]);
+    const k = previous?.[0] ?? uid();
+    if (live) {
+      if (
+        !(await change(previous ? "updateFolder" : "folder", {
+          before: previous?.slice(1),
+          row: [k, title, parent || null],
+        }))
+      )
+        return;
+    } else
+      save({
+        ...db,
+        folders: [
+          ...folders.filter((f) => f[0] !== k),
+          [k, title, parent || undefined],
+        ],
+      });
+    reveal(parent);
+    go(k);
+    return true;
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.name.trim() || busy) return;
     if (modal === "folder") {
-      if (
-        folders.some(
-          (f) =>
-            f[1].toLowerCase() === draft.name.trim().toLowerCase() &&
-            (f[2] || "") === (draft.parent || "") &&
-            f[0] !== original?.[0],
-        )
-      )
-        return E(t[79]);
-      const k = original?.[0] ?? uid();
-      if (live) {
-        if (
-          !(await change(original ? "updateFolder" : "folder", {
-            before: original?.slice(1),
-            row: [k, draft.name.trim(), draft.parent || null],
-          }))
-        )
-          return;
-      } else
-        save({
-          ...db,
-          folders: [
-            ...folders.filter((f) => f[0] !== k),
-            [k, draft.name.trim(), draft.parent || undefined],
-          ],
-        });
-      reveal(draft.parent);
-      go(k);
+      if (!(await saveFolder(original, draft.name.trim(), draft.parent)))
+        return;
     } else {
       const x = {
         ...draft,
@@ -784,6 +727,20 @@ function App({ initial }: { initial: Snapshot }) {
     }
     M("");
   }
+  async function moveCard(card: Card, key: string) {
+    if (card.folder !== key && (await commit({ ...card, folder: key }))) {
+      reveal(key);
+      go(key);
+      I(card.id);
+    }
+  }
+  const drag = useLibraryDrag({
+    disabled: !!modal || busy,
+    pathTo,
+    moveCard,
+    moveFolder: (row, parent) => saveFolder(row, row[1], parent),
+    importFiles: inboxInfo ? importFiles : undefined,
+  });
   function tree(parent?: string, depth = 0): React.ReactNode {
     return folders
       .filter((f) => f[2] === parent)
@@ -793,6 +750,8 @@ function App({ initial }: { initial: Snapshot }) {
         return (
           <React.Fragment key={k}>
             <div
+              {...drag.source({ kind: "folder", row: folderIndex.get(k)! })}
+              {...drag.target(k)}
               className={"folder " + (!q && view === k ? "active" : "")}
               onContextMenu={(e) =>
                 !writing && pop({ kind: "folder", key: k, point: at(e) })
@@ -937,6 +896,7 @@ function App({ initial }: { initial: Snapshot }) {
             {arr.map((x) => (
               <div
                 key={x.id}
+                {...drag.source({ kind: "card", card: x })}
                 onContextMenu={(e) =>
                   !writing && pop({ kind: "card", key: x.id, point: at(e) })
                 }
@@ -1193,12 +1153,7 @@ function App({ initial }: { initial: Snapshot }) {
           .map((key) => ({
             icon: Folder,
             label: pathLabel(key),
-            run: async () => {
-              if (await commit({ ...card, folder: key })) {
-                open(key);
-                I(card.id);
-              }
-            },
+            run: () => moveCard(card, key),
           }));
       } else if (card) {
         point = popup.point;
@@ -1324,6 +1279,7 @@ function App({ initial }: { initial: Snapshot }) {
               return (
                 <button
                   key={k}
+                  {...(k === "inbox" ? drag.target(k) : {})}
                   className={view === k && !q ? "active" : ""}
                   onClick={() => go(k)}
                 >
@@ -1367,7 +1323,7 @@ function App({ initial }: { initial: Snapshot }) {
                 ))}
               </>
             )}
-            <h4>
+            <h4 {...drag.target(null)}>
               {t[6]}
               <button
                 disabled={writing}
@@ -1726,111 +1682,23 @@ function App({ initial }: { initial: Snapshot }) {
             )}
           </article>
           {x && !activity && !modal && (
-            <aside className="detail" style={{ width: desktop.widths.right }}>
-              {window.storageDesktop && (
-                <Grip
-                  side="right"
-                  resize={desktop.resize}
-                  label={ru ? "Ширина карточки" : "Details width"}
-                />
-              )}
-              <header>
-                {mark(x)}
-                {t[x.type]}
-                <div className="actions">
-                  {star(x)}
-                  <button
-                    className={x.pin ? "blue" : ""}
-                    title={t[x.pin ? 46 : 45]}
-                    onClick={() => commit({ ...x, pin: !x.pin })}
-                  >
-                    <Pin />
-                  </button>
-                  <button title={t[44]} onClick={() => I(null)}>
-                    <X />
-                  </button>
-                </div>
-              </header>
-              <div className="detailBody">
-                <h2>{x.name}</h2>
-                <Description
-                  key={x.id}
-                  body={x.body}
-                  placeholder={t[24]}
-                  ru={ru}
-                />
-                {steps(x, false)}
-                {x.done && x.doneAt && (
-                  <small>
-                    {ru ? "Выполнено" : "Completed"} · {reminderTime(x.doneAt)}
-                  </small>
-                )}
-                {x.files.length > 0 && (
-                  <>
-                    <h4>{t[22]}</h4>
-                    {attachments(x)}
-                  </>
-                )}
-                <dl>
-                  {(
-                    [
-                      [Folder, 18, name(x.folder)],
-                      [
-                        User,
-                        20,
-                        [author(x.author), x.model].filter(Boolean).join(" · "),
-                      ],
-                      [Clock3, 52, when(x.time)],
-                      ...(x.remind ? [[Bell, 83, reminderTime(x.remind)]] : []),
-                      ...(x.type === 31
-                        ? [
-                            [
-                              CalendarDays,
-                              21,
-                              x.due
-                                ? new Date(x.due + "T12:00").toLocaleDateString(
-                                    lang,
-                                    { dateStyle: "medium" },
-                                  )
-                                : t[71],
-                            ],
-                          ]
-                        : []),
-                    ] as [typeof Bell, number, string][]
-                  ).map(([Icon, k, v]) => (
-                    <div key={k}>
-                      <dt>
-                        <Icon />
-                        {t[k]}
-                      </dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <footer>
-                <button
-                  title={t[27]}
-                  onClick={() => {
-                    if (confirm(t[27] + " “" + x.name + "”?")) commit(x, true);
-                  }}
-                >
-                  <Trash2 />
-                </button>
-                <button
-                  title={moreLabel}
-                  onClick={(e) =>
-                    !writing && pop({ kind: "card", key: x.id, point: at(e) })
-                  }
-                >
-                  <Ellipsis />
-                </button>
-                <button onClick={() => edit(x)}>
-                  <Pencil />
-                  {t[62]}
-                </button>
-              </footer>
-            </aside>
+            <CardDetails
+              card={x}
+              desktop={desktop}
+              lang={lang}
+              folder={name(x.folder)}
+              modified={when(x.time)}
+              reminderTime={reminderTime}
+              mark={mark(x)}
+              star={star(x)}
+              steps={steps(x, false)}
+              attachments={attachments(x)}
+              onPin={() => commit({ ...x, pin: !x.pin })}
+              onClose={() => I(null)}
+              onEdit={() => edit(x)}
+              moreLabel={moreLabel}
+              onMore={(e) => pop({ kind: "card", key: x.id, point: at(e) })}
+            />
           )}
         </div>
       </div>
@@ -2178,140 +2046,24 @@ function App({ initial }: { initial: Snapshot }) {
               )}
             </div>
           ) : (
-            <form
-              className="form"
-              onSubmit={submit}
-              key={String(draft.id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (modal === "edit") attach(e.dataTransfer.files);
-              }}
-            >
-              <input
-                className="itemTitle"
-                required
-                autoFocus
-                placeholder={t[36]}
-                value={draft.name}
-                onChange={(e) => D({ ...draft, name: e.target.value })}
-              />
-              {modal === "edit" ? (
-                <>
-                  <div className="kindTabs">
-                    {[32, 31, 33].map((n) => {
-                      const Icon = types[n];
-                      return (
-                        <button
-                          key={n}
-                          type="button"
-                          aria-pressed={draft.type === n}
-                          onClick={() => {
-                            if (n !== draft.type)
-                              D({ ...draft, type: n, due: "", done: false });
-                          }}
-                        >
-                          <Icon />
-                          {t[n]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <textarea
-                    rows={5}
-                    placeholder={t[24]}
-                    value={draft.body}
-                    onChange={(e) => D({ ...draft, body: e.target.value })}
-                  />
-                  <div className="prop">
-                    <span>
-                      <Folder />
-                      {t[18]}
-                    </span>
-                    <Choice
-                      folder
-                      label={t[18]}
-                      value={draft.folder}
-                      options={["inbox", ...folders.map((f) => f[0])].map(
-                        (k) => [k, pathLabel(k)],
-                      )}
-                      change={(folder) => D({ ...draft, folder })}
-                    />
-                  </div>
-                  {draft.type === 31 && (
-                    <DateField
-                      label={t[21]}
-                      russian={ru}
-                      value={draft.due}
-                      change={(due) => D({ ...draft, due })}
-                    />
-                  )}
-                  <DateField
-                    alarm
-                    label={t[83]}
-                    russian={ru}
-                    value={localTime(draft.remind)}
-                    change={(v) =>
-                      D({
-                        ...draft,
-                        remind: v ? new Date(v).toISOString() : "",
-                      })
-                    }
-                  />
-                  {draft.remind && <small>{live ? t[85] : t[86]}</small>}
-                  {(draft.type === 31 || !!draft.steps?.length) &&
-                    steps(draft, true)}
-
-                  {attachments(draft, true)}
-                  <input
-                    hidden
-                    type="file"
-                    multiple
-                    ref={chooser}
-                    onChange={(e) => attach(e.target.files)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => chooser.current?.click()}
-                  >
-                    <Paperclip />
-                    {t[41]}
-                  </button>
-                </>
-              ) : (
-                <div className="prop">
-                  <span>
-                    <Folder />
-                    {t[77]}
-                  </span>
-                  <Choice
-                    label={t[77]}
-                    value={draft.parent || ""}
-                    options={[
-                      ["", t[78]],
-                      ...folders
-                        .filter(
-                          ([k]) =>
-                            !original || !pathTo(k).includes(original[0]),
-                        )
-                        .map(([k]): [string, string] => [k, pathLabel(k)]),
-                    ]}
-                    change={(parent) => D({ ...draft, parent })}
-                  />
-                </div>
-              )}
-              <div className="actions">
-                <button disabled={busy} type="button" onClick={() => M("")}>
-                  {t[26]}
-                </button>
-                <button
-                  disabled={busy || !draft.name.trim()}
-                  className="primary"
-                >
-                  {busy ? "…" : t[25]}
-                </button>
-              </div>
-            </form>
+            <EditorForm
+              draft={draft}
+              update={D}
+              lang={lang}
+              editingCard={modal === "edit"}
+              original={original}
+              folders={folders}
+              pathTo={pathTo}
+              pathLabel={pathLabel}
+              live={live}
+              busy={busy}
+              chooser={chooser}
+              attach={attach}
+              submit={submit}
+              cancel={() => M("")}
+              steps={steps(draft, true)}
+              attachments={attachments(draft, true)}
+            />
           )}
         </div>
       )}

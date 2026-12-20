@@ -137,6 +137,9 @@ for (const first of [true, false]) {
       await p.keyboard.press("Control+k");
       await palette.fill("New folder");
       await palette.press("Enter");
+      const bar = await p.locator(".workspace > header").boundingBox();
+      const panel = await p.locator(".surface").boundingBox();
+      assert.ok(panel.y >= bar.y + bar.height - 1);
       await p.getByPlaceholder("Title").fill("Ideas");
       await p.getByText("Save", { exact: true }).click();
       const ideas = p
@@ -146,7 +149,24 @@ for (const first of [true, false]) {
       await p.getByRole("menuitem", { name: "Edit folder" }).click();
       await p.getByPlaceholder("Title").fill("Sketches");
       await p.getByText("Save", { exact: true }).click();
-      await p.locator("nav .folder").getByText("Sketches").waitFor();
+      const sketches = p.locator("nav .folder").filter({ hasText: "Sketches" });
+      await sketches.waitFor();
+      await p.getByTitle("New folder", { exact: true }).click();
+      await p.getByPlaceholder("Title").fill("Archive");
+      await p.getByText("Save", { exact: true }).click();
+      const archive = p.locator("nav .folder").filter({ hasText: "Archive" });
+      await archive.waitFor();
+      await sketches.dragTo(archive);
+      await p
+        .locator('nav .folder[style*="12px"]')
+        .filter({ hasText: "Sketches" })
+        .waitFor();
+      await archive.dragTo(sketches);
+      await sketches.dragTo(p.locator("nav h4").filter({ hasText: "Folders" }));
+      await p
+        .locator('nav .folder[style*="0px"]')
+        .filter({ hasText: "Sketches" })
+        .waitFor();
       await p.locator("nav").getByText("Inbox", { exact: true }).click();
       const quick = p.locator(".quick input");
       await quick.fill("Сверить фотографии для нового каталога");
@@ -171,6 +191,8 @@ for (const first of [true, false]) {
         await p.getByPlaceholder("Title").inputValue(),
         "Review sketches",
       );
+      const attach = await p.locator(".attachFiles").boundingBox();
+      assert.ok(attach.height >= 48 && attach.width > 300);
       await p.keyboard.press("Escape");
       assert.equal(await quick.inputValue(), "Review sketches");
       await quick.press("Enter");
@@ -179,6 +201,37 @@ for (const first of [true, false]) {
         cli("read", cli("search", "Review sketches")[0].id).type,
         31,
       );
+      const review = p.locator(".row").filter({ hasText: "Review sketches" });
+      await review.dragTo(sketches);
+      await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
+      assert.equal(
+        cli("search", "Review sketches")[0].folder,
+        cli("folders").find((f) => f.name === "Sketches").id,
+      );
+      await review.dragTo(p.locator("nav button").filter({ hasText: "Inbox" }));
+      await p.getByRole("heading", { name: "Inbox", exact: true }).waitFor();
+      assert.equal(cli("search", "Review sketches")[0].folder, "inbox");
+      await p.locator(".detail footer").getByTitle("More actions").click();
+      await p.getByRole("menuitem", { name: "Delete" }).waitFor();
+      await p.keyboard.press("Escape");
+      await sketches.evaluate((el) => {
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File(["drop"], "new-file.txt"));
+        el.dispatchEvent(
+          new DragEvent("drop", {
+            dataTransfer,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      await p.getByPlaceholder("Title").waitFor();
+      assert.equal(
+        await p.getByPlaceholder("Title").inputValue(),
+        "new-file.txt",
+      );
+      await p.locator(".surface .choice").getByText("Sketches").waitFor();
+      await p.keyboard.press("Escape");
       await p.getByText("Settings", { exact: true }).click();
       await p.getByText("Appearance", { exact: true }).click();
       await p.getByRole("button", { name: "Graphite" }).click();

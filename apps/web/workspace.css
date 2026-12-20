@@ -67,11 +67,20 @@ main > aside header.brandBar b {
   grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr));
   gap: 14px;
 }
+main {
+  --sheet-width: clamp(414px, 32vw, 536px);
+  --bar-height: 52px;
+}
+.surface:not(.settings) {
+  margin-top: var(--bar-height);
+  border-top: 1px solid #ffffff18;
+  border-top-left-radius: 14px;
+}
 .surface {
   background: #101011;
   color: #ededee;
   border-left: 1px solid #ffffff15;
-  width: clamp(414px, 32vw, 536px);
+  width: var(--sheet-width);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -85,7 +94,7 @@ main > aside header.brandBar b {
   padding: 0 18px;
   font-size: 14px;
 }
-.desktop .surface > header {
+.desktop .surface.settings > header {
   padding-right: 148px;
   -webkit-app-region: drag;
 }
@@ -524,8 +533,61 @@ main > aside header.brandBar b {
 .surface .form .itemTitle::placeholder {
   color: #777;
 }
-.desktop main:has(.surface:not(.settings)) .workspace > header {
-  padding-right: 12px;
+@media (min-width: 861px) {
+  main:has(.surface:not(.settings)) .workspace > header {
+    width: calc(100% + var(--sheet-width));
+  }
+}
+.surface .form > .attachFiles {
+  width: 100%;
+  min-height: 54px;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ffffff04;
+  border: 1px dashed #ffffff32;
+  color: #ddd;
+  font-weight: 500;
+}
+.surface .form > .attachFiles svg {
+  width: 18px;
+  height: 18px;
+  color: #9db7ff;
+}
+.surface .form > .attachFiles:hover,
+nav [data-drop] {
+  background: #719dff18;
+  color: #bcd0ff;
+  border-color: #779cff;
+}
+nav [data-drop] {
+  outline: 1px solid #779cff;
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.row[draggable="true"] img {
+  -webkit-user-drag: none;
+}
+.detail footer {
+  height: 60px;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.detail footer button {
+  height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid #ffffff18;
+  background: #ffffff06;
+}
+.detail footer .editCard {
+  flex: 1;
+  background: #ffffff0f;
+  color: #eee;
+  font-weight: 500;
+}
+.detail footer button:hover {
+  background: #ffffff19;
 }
 .surface .form .prop .dateTrigger[data-value=""] {
   color: #aaa;
