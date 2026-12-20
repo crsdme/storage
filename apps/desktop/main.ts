@@ -13,6 +13,11 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { home, connect, call } from "../../packages/client";
+import { mcpConfig } from "../mcp/config";
+import { existingLibrary, selectLibrary } from "../../packages/client/location";
+import { savedWorkspace, saveWorkspace } from "../../packages/client/workspace";
+import { inspectUpdate, updateStatus, updatesFolder } from "./updates";
+import { mkdir } from "node:fs/promises";
 import type { Session, PanelWidths } from "../../packages/contracts";
 
 const profile = createHash("sha256")
@@ -27,6 +32,8 @@ let win: BrowserWindow | undefined,
   tray: Tray | undefined,
   backend: Session | undefined;
 let widths: PanelWidths = {};
+let nextLibrary: { path: string; transfer: boolean } | undefined;
+let installer: string | undefined;
 let stopping = false,
   quitting = false,
   dirty = false,
@@ -158,15 +165,123 @@ async function start() {
       throw Error("Invalid link. / Недопустимая ссылка.");
     await shell.openExternal(url.href);
   });
-  ipcMain.handle("storage:settings", (e) => {
+  ipcMain.handle("storage:update", async (e, action, version) => {
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      stopping ||
+      !app.isPackaged
+    )
+      throw Error("Unavailable");
+    if (action === "check") return updateStatus();
+    if (action === "folder") {
+      await mkdir(updatesFolder, { recursive: true });
+      if (await shell.openPath(updatesFolder)) throw Error("Unavailable");
+      return;
+    }
+    if (action !== "install" || dirty || nextLibrary)
+      throw Error("Unavailable");
+    const checked = await inspectUpdate();
+    if (!checked || checked.version !== version || stopping)
+      throw Error("Invalid update");
+    if (
+      dialog.showMessageBoxSync(window, {
+        message:
+          (ru
+            ? "Закрыть Storage и запустить установщик "
+            : "Close Storage and start setup for ") +
+          checked.version +
+          "?",
+        detail: ru
+          ? "Отключите MCP. Для переносной версии будет создана отдельная установка."
+          : "Disconnect MCP. Portable builds will be installed separately.",
+        buttons: ru ? ["Отмена", "Установить"] : ["Cancel", "Install"],
+        defaultId: 0,
+        cancelId: 0,
+      }) !== 1
+    )
+      return;
+    const ready = await inspectUpdate(true);
+    if (!ready || ready.version !== version || stopping || dirty || nextLibrary)
+      throw Error("Update changed");
+    installer = ready.path;
+    app.quit();
+  });
+  ipcMain.handle("storage:settings", async (e) => {
     if (e.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");
     return {
       widths,
       packaged: app.isPackaged,
+      mcpConfig: mcpConfig(script),
+      libraryPath: home,
+      workspace: await savedWorkspace(),
+      canSelectLibrary: !process.env.STORAGE_HOME,
       login:
         app.isPackaged && app.getLoginItemSettings(loginOptions).openAtLogin,
     };
+  });
+  ipcMain.handle("storage:workspace", async (e, reset) => {
+    if (e.senderFrame !== window.webContents.mainFrame || stopping)
+      throw Error("Unavailable / Недоступно");
+    if (reset === true) await saveWorkspace(null);
+    else {
+      const result = await dialog.showOpenDialog(window, {
+        title: ru ? "Папка выгрузки MCP" : "MCP export folder",
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (!result.canceled) await saveWorkspace(result.filePaths[0]);
+    }
+    return savedWorkspace();
+  });
+  ipcMain.handle("storage:choose-library", async (e, transfer = false) => {
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      process.env.STORAGE_HOME ||
+      stopping
+    )
+      throw Error("Unavailable / Недоступно");
+    const result = await dialog.showOpenDialog(window, {
+      title: transfer
+        ? ru
+          ? "Куда перенести библиотеку?"
+          : "Choose a destination folder"
+        : ru
+          ? "Выберите библиотеку Storage"
+          : "Choose a Storage library",
+      properties: ["openDirectory"],
+    });
+    if (result.canceled || stopping) return;
+    const path = transfer
+      ? join(result.filePaths[0], "Storage Library")
+      : existingLibrary(result.filePaths[0]);
+    if (path.toLowerCase() === home.toLowerCase()) return;
+    if (
+      dialog.showMessageBoxSync(window, {
+        message: transfer
+          ? ru
+            ? "Скопировать библиотеку и перезапустить Storage?"
+            : "Copy the library and restart Storage?"
+          : ru
+            ? "Перезапустить Storage с другой библиотекой?"
+            : "Restart Storage with another library?",
+        detail:
+          path +
+          "\n" +
+          (transfer
+            ? ru
+              ? "Исходная библиотека и необработанные файлы Inbox останутся на месте. Обновите настройки MCP после переноса."
+              : "The original library and unprocessed Inbox files stay here. Refresh MCP settings after moving."
+            : ru
+              ? "Файлы останутся на месте. Обновите настройки MCP после переключения."
+              : "Files stay in place. Refresh your MCP configuration after switching."),
+        buttons: ru ? ["Отмена", "Перезапустить"] : ["Cancel", "Restart"],
+        defaultId: 0,
+        cancelId: 0,
+      }) !== 1
+    )
+      return;
+    nextLibrary = { path, transfer };
+    app.quit();
   });
   ipcMain.handle("storage:login", (e, enabled) => {
     if (
@@ -228,6 +343,25 @@ async function start() {
   await window.loadURL(origin + "/");
   if (!process.argv.includes("--hidden")) show();
 }
+function finishQuit() {
+  if (installer) app.relaunch({ execPath: installer, args: [] });
+  if (nextLibrary) {
+    try {
+      selectLibrary(nextLibrary.path);
+      app.relaunch();
+    } catch (error) {
+      dialog.showErrorBox(
+        "Storage",
+        (ru
+          ? "Не удалось переключить библиотеку. "
+          : "Could not switch libraries. ") + String(error),
+      );
+    }
+  }
+  quitting = true;
+  tray?.destroy();
+  app.quit();
+}
 app.on("before-quit", (e) => {
   if (quitting) return;
   if (stopping) {
@@ -248,6 +382,8 @@ app.on("before-quit", (e) => {
     }) !== 1
   ) {
     e.preventDefault();
+    nextLibrary = undefined;
+    installer = undefined;
     show();
     return;
   }
@@ -257,34 +393,45 @@ app.on("before-quit", (e) => {
     stopping = true;
     win?.setEnabled(false);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
+    const transfer = nextLibrary?.transfer;
+    if (transfer) win?.setProgressBar(2);
+    const timeout = transfer
+      ? undefined
+      : setTimeout(() => controller.abort(), 60000);
     fetch(backend.origin + "/api", {
       method: "POST",
       headers: { Authorization: "Bearer " + backend.key },
-      body: JSON.stringify({ op: "stop" }),
+      body: JSON.stringify(
+        transfer
+          ? { op: "transferLibrary", arg: { dest: nextLibrary!.path } }
+          : { op: "stop" },
+      ),
       signal: controller.signal,
     })
       .then(async (r) => {
         if (!r.ok) throw Error(await r.text());
-        quitting = true;
-        tray?.destroy();
-        app.quit();
+        finishQuit();
       })
       .catch((e) => {
-        if (e.cause?.code === "ECONNREFUSED") {
-          quitting = true;
-          tray?.destroy();
-          app.quit();
+        if (!transfer && e.cause?.code === "ECONNREFUSED") {
+          finishQuit();
           return;
         }
         stopping = false;
+        win?.setProgressBar(-1);
+        nextLibrary = undefined;
+        installer = undefined;
         win?.setEnabled(true);
         show();
         dialog.showErrorBox(
           "Storage",
-          (ru
-            ? "Не удалось завершить работу. Сохраните изменения и повторите попытку."
-            : "Could not quit. Save your work and retry.") +
+          (transfer
+            ? ru
+              ? "Перенос не завершён. Проверьте свободное место и выберите папку вне библиотеки без подпапки Storage Library."
+              : "Transfer failed. Check free space and choose a folder outside the library without a Storage Library subfolder."
+            : ru
+              ? "Не удалось завершить работу. Сохраните изменения и повторите попытку."
+              : "Could not quit. Save your work and retry.") +
             "\n" +
             String(e),
         );

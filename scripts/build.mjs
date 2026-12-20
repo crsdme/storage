@@ -1,9 +1,10 @@
 import pkg from "../package.json" with { type: "json" };
 import { build } from "esbuild";
 import { build as viteBuild } from "vite";
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readFile } from "node:fs/promises";
 import sharp from "sharp";
 await mkdir("dist", { recursive: true });
+const updateKey = await readFile("scripts/update-public.pem", "utf8");
 await viteBuild();
 await copyFile("dist/web/index.html", "Storage.html");
 const png = await sharp(
@@ -27,6 +28,7 @@ for (const [source, name, format] of [
     bundle: true,
     define: {
       "process.env.STORAGE_BUILD_VERSION": JSON.stringify(pkg.version),
+      "process.env.STORAGE_UPDATE_KEY": JSON.stringify(updateKey),
     },
     packages: "external",
     platform: "node",

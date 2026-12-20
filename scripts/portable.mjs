@@ -1,4 +1,12 @@
-import { cp, mkdir, writeFile, readFile, access } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  writeFile,
+  readFile,
+  access,
+  rm,
+} from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -9,10 +17,16 @@ if (process.platform !== "win32" || process.arch !== "x64")
   throw Error("Build on Windows x64");
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
-const release = resolve("release", "Storage-" + pkg.version + "-win-x64");
+const installer = process.argv.includes("--installer");
+const name = "Storage-" + pkg.version + "-win-x64";
+const setup = resolve("release", name + "-Setup.exe");
+await mkdir("release", { recursive: true });
+const release = installer
+  ? await mkdtemp(resolve("release", ".setup-"))
+  : resolve("release", name);
 const root = join(release, "Storage");
 const app = join(root, "resources", "app");
-if (existsSync(release))
+if (!installer && existsSync(release))
   throw Error(
     "Destination exists. Move the previous build before packaging again.",
   );
@@ -77,12 +91,40 @@ await writeFile(
   join(root, "README.txt"),
   "Extract the entire folder and run Storage.exe. CLI: bin\\storage.cmd status. Quit from the system tray before updating. Your existing library stays in %LOCALAPPDATA%\\Storage\\Library.",
 );
-execFileSync("tar.exe", [
-  "-a",
-  "-cf",
-  release + ".zip",
-  "-C",
-  release,
-  "Storage",
-]);
-console.log(release + ".zip");
+const zip = installer ? join(release, "app.zip") : release + ".zip";
+execFileSync("tar.exe", ["-a", "-cf", zip, "-C", release, "Storage"]);
+if (installer) {
+  const icon = new Data.IconFile();
+  icon.icons = icons.map((data) => ({ data }));
+  const ico = join(release, "setup.ico");
+  await writeFile(ico, Buffer.from(icon.generate()));
+  const compiler = join(
+    process.env.SystemRoot,
+    "Microsoft.NET",
+    "Framework64",
+    "v4.0.30319",
+    "csc.exe",
+  );
+  execFileSync(
+    compiler,
+    [
+      "/nologo",
+      "/target:winexe",
+      "/platform:x64",
+      "/codepage:65001",
+      "/reference:System.IO.Compression.dll",
+      "/reference:System.IO.Compression.FileSystem.dll",
+      "/resource:" + zip + ",app.zip",
+      "/win32icon:" + ico,
+      "/out:" + setup,
+      resolve("scripts", "Setup.cs"),
+    ],
+    { stdio: "inherit" },
+  );
+  await rm(release, { recursive: true });
+  if (process.argv.includes("--sign-update")) {
+    const { signUpdate } = await import("./sign-update.mjs");
+    await signUpdate(setup, pkg.version);
+  }
+}
+console.log(installer ? setup : zip);
