@@ -1,4 +1,37 @@
 /* Workspace chrome */
+@media (min-width: 961px) {
+  main {
+    --menu-space: min(26vw, var(--menu-width, 256px));
+    --details-space: min(33vw, var(--details-width, clamp(280px, 22vw, 350px)));
+  }
+  main > aside:first-child {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--menu-space);
+  }
+  main > aside:not([hidden]) + .workspace {
+    margin-left: var(--menu-space);
+  }
+  .workspace > .body { position: relative; }
+  .workspace .body > .detail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--details-space);
+  }
+  .body:has(> .detail) > article {
+    margin-right: calc(var(--details-space) + 12px);
+  }
+}
+@media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+  main:not(.motionless):not(:has(.grip:active)) > .workspace {
+    transition: margin-left 160ms ease-out;
+  }
+  main:not(.motionless):not(:has(.grip:active)) .body > article {
+    transition: margin-right 160ms ease-out;
+  }
+}
+main > aside[hidden],
 .workspace[hidden] {
   display: none;
 }
@@ -371,6 +404,12 @@ main {
   font-weight: 450;
   font-size: 14px;
 }
+.sidebarOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  margin-top: 12px;
+}
 .settings .form small {
   line-height: 1.65;
   margin-top: 10px;
@@ -646,6 +685,49 @@ nav [data-drop] {
   z-index: 50;
 }
 
+.operationReview {
+  width: min(560px, 94vw);
+  max-height: 85vh;
+  padding: 16px;
+}
+.operationReview[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.operationReview header,
+.operationReview footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.operationReview button {
+  padding: 7px 10px;
+  border: 1px solid var(--edge);
+  flex-shrink: 0;
+}
+.operationReview select {
+  width: 100%;
+  color-scheme: dark;
+  padding: 6px;
+}
+.reviewBody {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.reviewBody p {
+  white-space: pre-wrap;
+  margin: 4px 0 10px;
+}
+.reviewBody b {
+  font-size: 12px;
+  color: #93c5fd;
+}
+.reviewBody .oldValue b,
+.operationReview footer button {
+  color: #ffadad;
+}
 .folderDelete {
   padding: 20px;
 }
@@ -666,6 +748,11 @@ nav [data-drop] {
   color: #ff9b9b;
 }
 .selectionBar {
+  position: sticky;
+  top: 6px;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 0 3px 14px #0006;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -685,6 +772,21 @@ nav [data-drop] {
 .selectionBar button:last-child {
   margin-left: auto;
 }
+.selectionBar .removeSelected, .confirmDialog [role="alert"] { color: #ff9999; }
+.selectionBar .removeSelected:hover { background: #ef44441a; }
+.scroll { scrollbar-gutter: stable both-edges; scroll-padding-top: 64px; }
+.confirmDialog {
+  width: min(390px,94vw);
+  padding: 20px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.confirmDialog h2 { font-size: 16px; max-height: 30vh; overflow: auto; }
+.confirmDialog p { color: #b0b0b9; line-height: 1.5; margin: 10px 0; font-size: 13px; }
+.confirmDialog footer { padding: 0; height: auto; justify-content: flex-end; margin-top: 18px; border: none; }
+.confirmDialog button { padding: 8px 12px; gap: 6px; background: #ffffff0d; border: 1px solid var(--edge); }
+.confirmDialog .confirmAction { background: #b52c3c; color: white; }
+.confirmDialog .confirmAction:hover { background: #cb3545; }
 .searchFilterPanel {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
@@ -911,6 +1013,256 @@ nav [data-drop] {
   color: var(--blue);
 }
 .threadLink small {
+  display: block;
+  margin-top: 4px;
+}
+
+.folderNotes {
+  margin: 8px 0;
+}
+.folderNotes p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  max-height: 30vh;
+  overflow: auto;
+}
+.cardLinks summary,
+.folderNotes summary,
+.similarCards summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.similarCards summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 8px;
+  margin-inline: -8px;
+  border-radius: var(--radius);
+}
+.similarCards summary:hover {
+  background: #ffffff0b;
+}
+.similarCards summary svg:last-child {
+  margin-left: auto;
+}
+.similarCards[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.similarCards button {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  text-align: left;
+  gap: 3px;
+}
+.similarCards button > * {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cardLinks input {
+  width: 100%;
+  padding: 8px;
+}
+.cardLinks button {
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  justify-content: space-between;
+  text-align: left;
+}
+.cardLinks button span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.linkResults {
+  max-height: 180px;
+  overflow-y: auto;
+}
+.boardSettings {
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.columnRow {
+  display: flex;
+  gap: 5px;
+  margin-block: 5px;
+}
+.columnRow input {
+  min-width: 0;
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #ffffff08;
+  color: inherit;
+}
+.columnEditor footer button { color: inherit; gap: 6px; }
+.columnEditor footer button:last-child { background: var(--blue); color: white; }
+.taskBoard section > strong span[title], .boardCard .choice span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskBoard {
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+  padding-block: 10px;
+}
+.taskBoard section {
+  display: flex;
+  flex-direction: column;
+  min-height: 188px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff08;
+  border: 1px solid #ffffff0f;
+  font-size: 13px;
+}
+.taskBoard section > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+}
+.stageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9899a2;
+}
+.stageDot.doing { background: #79aaff; }
+.stageDot.done { background: #64cc9c; }
+.taskBoard .boardTarget {
+  background: #578fff14;
+  border-color: var(--blue);
+}
+.boardPreview {
+  border: 1px dashed var(--blue);
+  background: #578fff1c;
+  color: #b6d2ff;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  padding: 12px;
+  pointer-events: none;
+}
+.boardCard {
+  background: #18181b;
+  margin-top: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 6px;
+}
+.boardCard.isDragging {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.boardCard[draggable="true"] > button:first-child {
+  cursor: grab;
+  align-items: flex-start;
+  padding: 6px 3px;
+  gap: 5px;
+  line-height: 1.45;
+}
+.boardGrip { color: #91919c; flex: none; }
+.boardCard:has([aria-pressed="true"]) {
+  border-color: var(--blue);
+}
+.boardCard button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+.boardCard .choice {
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 5px 0 2px 20px;
+  justify-content: space-between;
+  color: #c7c7d1;
+  font-size: 12px;
+  min-height: 26px;
+  padding: 3px 7px;
+}
+.cardTemplates summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.cardTemplates button {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.cardTags input {
+  flex: 1;
+  min-width: 0;
+}
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tagList button {
+  color: var(--blue);
+  font-size: 12px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.colorDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  vertical-align: 0.08em;
+}
+.colorPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.colorPicker button {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: #38383c;
+}
+.colorPicker button[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px #101011, 0 0 0 2px #ddd;
+}
+.colorPicker button:not(:first-child) svg {
+  color: #141419;
+  stroke-width: 3;
+}
+.trashRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.trashRow strong {
+  white-space: normal;
+}
+.trashRow small {
   display: block;
   margin-top: 4px;
 }

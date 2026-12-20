@@ -6,6 +6,11 @@ import {
   type SearchFilters,
 } from "../../packages/contracts/search";
 import { SearchFilterPanel, searchFilterMatch } from "./search-filters";
+import {
+  normalizeTags,
+  tagError,
+  validTags,
+} from "../../packages/contracts/tags";
 import { defaults as defaultShortcuts } from "../../packages/contracts/shortcuts";
 import { useLibraryDrag } from "./library-drag";
 import { EditorForm, types } from "./editor-form";
@@ -34,7 +39,9 @@ import "./style.css";
 import "./workspace.css";
 import type {
   Snapshot,
+  TrashEntry,
   Preferences,
+  TaskField,
   Language,
   Card,
   Attachment,
@@ -44,6 +51,7 @@ import type {
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Copy,
   Layers,
   ArrowLeft,
   ArrowRight,
@@ -68,6 +76,8 @@ import {
   Pin,
   Paperclip,
   CalendarDays,
+  Columns3,
+  FileDown,
   Trash2,
   Undo2,
   ArrowUp,
@@ -76,12 +86,32 @@ import {
   List,
   Pencil,
 } from "lucide-react";
+import { duplicateAttachments } from "./duplicates";
+import { exportMarkdown } from "./markdown-export";
+import { SimilarCards } from "./similar-cards";
+import { CardLinks, LinkEditor } from "./card-links";
+import { activityRows, OperationDialog } from "./operation-dialog";
 import { seed, words, day } from "./data";
 import { Bell } from "lucide-react";
 import { Calendar, localTime, onDate } from "./calendar";
-const icons = [Inbox, Sun, Star, SquareCheckBig, CalendarDays, Images, History],
-  views = ["inbox", "today", "stars", "tasks", "calendar", "files", "activity"],
-  labels = [0, 1, 2, 3, 82, 4, 5];
+import { TaskBoard } from "./task-board";
+import { TrashDialog } from "./trash-dialog";
+import { ConfirmDialog, type Confirmation } from "./confirm-dialog";
+import { scheduleTask } from "../../packages/contracts/repeat";
+import { ColorDot, colorName } from "./color-label";
+import { sidebarViews } from "../../packages/contracts";
+const icons = [
+    Inbox,
+    Sun,
+    Star,
+    SquareCheckBig,
+    Columns3,
+    CalendarDays,
+    Images,
+    Copy,
+    History,
+  ],
+  views = sidebarViews;
 const emptyDraft = () => ({
   id: crypto.randomUUID(),
   name: "",
@@ -98,7 +128,6 @@ const uid = () => crypto.randomUUID();
 if (window.storageDesktop) document.documentElement.classList.add("desktop");
 const root = createRoot(document.getElementById("root")!);
 const live = location.protocol === "http:";
-const start = live ? "inbox" : "studio";
 let request: IDBOpenDBRequest;
 const token = window.storageDesktop
   ? "desktop"
@@ -145,6 +174,9 @@ function App({ initial }: { initial: Snapshot }) {
       ? initial.preferences
       : JSON.parse(localStorage.storagePrefs || "{}")),
   }));
+  const start = live
+    ? (views.find((key) => !prefs[`hide:${key}`]) ?? "inbox")
+    : "studio";
   const [deliveryError, deliveryStatus] = use(initial.notificationError);
   const [popup, pop] = use<
     | { kind: "commands" }
@@ -154,8 +186,12 @@ function App({ initial }: { initial: Snapshot }) {
     | null
   >(null);
   const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
+  const [reviewSeq, reviewEvent] = use<number | null>(null);
+  const [trashOpen, showTrash] = use(false);
+  const [confirmation, ask] = use<Confirmation | null>(null);
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
+  const [originalNotes, setOriginalNotes] = use("");
   const [settingsPage, choosePage] = use<SettingsPage>("general");
   const [shortcuts, setShortcuts] = use(() =>
     live ? (initial.shortcuts ?? defaultShortcuts) : loadShortcuts(),
@@ -205,12 +241,24 @@ function App({ initial }: { initial: Snapshot }) {
     [folders],
   );
   const previousFolders = useRef(folderIndex);
+  const favorites = db.favoriteFolders ?? [];
   const validView = (key: string) =>
-    views.includes(key) || folderIndex.has(key);
+    views.some((view) => view === key) || folderIndex.has(key);
   const validDestination = (key: string) =>
     key === "inbox" || folderIndex.has(key);
+  const labels = [
+    t[0],
+    t[1],
+    t[2],
+    t[3],
+    lang === "ru" ? "Доска" : "Board",
+    t[82],
+    t[4],
+    lang === "ru" ? "Дубликаты" : "Duplicates",
+    t[5],
+  ];
   const name = (k = "") =>
-    folderIndex.get(k)?.[1] || t[labels[views.indexOf(k)]];
+    folderIndex.get(k)?.[1] || labels[views.findIndex((view) => view === k)];
   const date = (d: string | number) =>
     new Date(d).toLocaleDateString(lang, { day: "numeric", month: "short" });
   const when = (x = 0) =>
@@ -234,6 +282,7 @@ function App({ initial }: { initial: Snapshot }) {
     title = searching ? t[63] : name(view);
   const folder = current ? view : "inbox";
   const calendar = !searching && view === "calendar";
+  const board = !searching && view === "board";
   const reminderTime = (value: string | number) =>
     new Date(value).toLocaleString(lang, {
       year:
@@ -246,6 +295,8 @@ function App({ initial }: { initial: Snapshot }) {
       minute: "2-digit",
       hour12: false,
     });
+  const duplicates = React.useMemo(() => duplicateAttachments(items), [items]);
+  const showingDuplicates = !searching && view === "duplicates";
   const matches = (x: Card, v: string) =>
     ({
       today:
@@ -253,8 +304,10 @@ function App({ initial }: { initial: Snapshot }) {
         ((x.due && x.due <= today) ||
           localTime(x.remind).slice(0, 10) === today),
       calendar: onDate(x, selectedDay),
+      duplicates: duplicates.has(x.id),
       stars: x.star,
       tasks: x.type === 31,
+      board: x.type === 31,
       files: x.files.length > 0,
     })[v] ?? x.folder === v;
   const [suggestions, setSuggestions] = use<{
@@ -312,6 +365,7 @@ function App({ initial }: { initial: Snapshot }) {
         x.name,
         x.body,
         name(x.folder),
+        ...(x.tags ?? []),
         ...(x.steps || []).map((step) => step.name),
         ...x.files.map((file) => file.name),
       ]
@@ -329,6 +383,7 @@ function App({ initial }: { initial: Snapshot }) {
     .sort(
       (a, b) =>
         (ranks?.get(a.id) ?? 999) - (ranks?.get(b.id) ?? 999) ||
+        Number(!!b.pin) - Number(!!a.pin) ||
         Number(!!a.done) - Number(!!b.done) ||
         (b.time ?? 0) - (a.time ?? 0),
     );
@@ -422,7 +477,11 @@ function App({ initial }: { initial: Snapshot }) {
     if ("notificationError" in data) deliveryStatus(data.notificationError);
     if (data.inbox) setInboxInfo(data.inbox);
     set((prev) => {
+      if ((data.boardLayout?.version ?? 0) > (prev.boardLayout?.version ?? 0))
+        prev = { ...prev, boardLayout: data.boardLayout };
       if (!data.items || (data.rev ?? 0) <= (prev.rev ?? 0)) return prev;
+      if ((data.boardLayout?.version ?? 0) < (prev.boardLayout?.version ?? 0))
+        data = { ...data, boardLayout: prev.boardLayout };
       if (!data.changedIds) return data;
       if (data.base === undefined || data.base > (prev.rev ?? 0)) return prev;
       const replaced = new Set<Card["id"]>(data.changedIds);
@@ -442,7 +501,13 @@ function App({ initial }: { initial: Snapshot }) {
       if (pending) return;
       pending = true;
       try {
-        applyRemote(await api("sync", { rev: db.rev, delta: true }));
+        applyRemote(
+          await api("sync", {
+            rev: db.rev,
+            boardVersion: db.boardLayout?.version,
+            delta: true,
+          }),
+        );
       } catch {
         E(
           lang === "en"
@@ -459,7 +524,7 @@ function App({ initial }: { initial: Snapshot }) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [db.rev, lang]);
+  }, [db.rev, db.boardLayout?.version, lang]);
   async function change(op: string, arg: object = {}) {
     try {
       const next = await api(op, { ...arg, rev: db.rev, delta: true });
@@ -478,7 +543,15 @@ function App({ initial }: { initial: Snapshot }) {
 
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || popup || folderDeletion)
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        popup ||
+        folderDeletion ||
+        reviewSeq !== null ||
+        trashOpen ||
+        confirmation
+      )
         return;
       if (modal) {
         if (
@@ -596,29 +669,74 @@ function App({ initial }: { initial: Snapshot }) {
     }
     if (popup?.kind === "folder" && !folderIndex.has(popup.row[0])) pop(null);
   });
-  async function commit(x: Card, remove = false) {
-    if (live) {
-      const ok = await change(remove ? "remove" : "put", { item: x });
-      if (ok && remove) I(null);
-      return ok;
-    }
+  async function commit(x: Card) {
+    if (live) return change("put", { item: x });
     const old = items.find((y) => y.id === x.id),
       stamp = Date.now(),
       next = { ...x, time: stamp };
+    try {
+      scheduleTask(next, old, new Date(stamp));
+    } catch (error) {
+      E(error.message);
+      return false;
+    }
+    if (next.done || next.type !== 31) delete next.inProgress;
+    if (!next.inProgress) delete next.boardColumn;
     const event = {
       ...next,
       author: "You",
       files: undefined,
-      action: remove ? 51 : old ? 49 : 50,
+      action: old ? 49 : 50,
     };
     save({
       ...db,
-      items: [...(remove ? [] : [next]), ...items.filter((y) => y.id !== x.id)],
+      items: [next, ...items.filter((y) => y.id !== x.id)],
       events: [event, ...events],
       undo: { id: x.id, old },
     });
-    if (remove) I(null);
     return true;
+  }
+  async function restoreCard(entry: TrashEntry) {
+    const folder = validDestination(entry.folder) ? entry.folder : "inbox";
+    if (live) {
+      applyRemote(
+        await api("restoreCard", { seq: entry.seq, rev: db.rev, delta: true }),
+      );
+    } else {
+      const old = db.trash?.find((row) => row.card.id === entry.id)?.card;
+      if (!old || items.some((item) => item.id === entry.id))
+        throw Error(
+          ru ? "Карточки больше нет в корзине" : "Card no longer in trash",
+        );
+      if (
+        !(await save(
+          {
+            ...db,
+            items: [{ ...old, folder }, ...items],
+            trash: db.trash?.filter((row) => row.card.id !== entry.id),
+            events: [
+              {
+                id: old.id,
+                name: old.name,
+                folder,
+                time: Date.now(),
+                author: "You",
+                action: 50,
+                restored: true,
+              },
+              ...events,
+            ],
+            undo: { id: entry.id, restored: true },
+          },
+          true,
+        ))
+      )
+        throw Error(t[57]);
+    }
+    showTrash(false);
+    reveal(folder);
+    go(folder);
+    I(entry.id);
   }
   function undo() {
     if (live) {
@@ -627,9 +745,14 @@ function App({ initial }: { initial: Snapshot }) {
       });
       return;
     }
-    const { old, id } = db.undo!;
+    const { old, id, restored } = db.undo!;
+    const card = items.find((item) => item.id === id);
     save({
       ...db,
+      trash:
+        restored && card
+          ? [{ card, time: Date.now() }, ...(db.trash ?? [])]
+          : db.trash?.filter((row) => row.card.id !== id),
       items: [...(old ? [old] : []), ...items.filter((x) => x.id !== id)],
       events: [{ ...events[0], action: 28, time: Date.now() }, ...events],
       undo: null,
@@ -637,7 +760,7 @@ function App({ initial }: { initial: Snapshot }) {
     I(null);
   }
   const defaultKind =
-    view === "tasks" || view === "today" || calendar
+    view === "tasks" || view === "today" || calendar || board
       ? 31
       : view === "files"
         ? 33
@@ -707,7 +830,7 @@ function App({ initial }: { initial: Snapshot }) {
       }));
       return;
     }
-    if (files.some((f) => (f.size ?? 0) > 5242880)) return alert(t[66]);
+    if (files.some((f) => (f.size ?? 0) > 5242880)) return E(t[66]);
     B(true);
     try {
       const added = await Promise.all(
@@ -732,10 +855,33 @@ function App({ initial }: { initial: Snapshot }) {
       B(false);
     }
   }
+  function toggleFavorite(key: string) {
+    const row = folderIndex.get(key);
+    if (!row || writing || busy) return;
+    const favorite = !favorites.includes(key);
+    if (live) {
+      void change("updateFolder", {
+        row: [key, row[1], row[2] ?? null],
+        before: row.slice(1),
+        favorite,
+      });
+    } else {
+      void save(
+        {
+          ...db,
+          favoriteFolders: favorite
+            ? [...favorites, key]
+            : favorites.filter((id) => id !== key),
+        },
+        true,
+      );
+    }
+  }
   async function saveFolder(
     previous: Snapshot["folders"][number] | null,
     title: string,
     parent?: string,
+    notes?: string,
   ) {
     if (previous && pathTo(parent).includes(previous[0])) return false;
     if (
@@ -752,6 +898,8 @@ function App({ initial }: { initial: Snapshot }) {
       if (
         !(await change(previous ? "updateFolder" : "folder", {
           before: previous?.slice(1),
+          beforeNotes: notes === undefined ? undefined : originalNotes,
+          notes,
           row: [k, title, parent || null],
         }))
       )
@@ -759,6 +907,10 @@ function App({ initial }: { initial: Snapshot }) {
     } else
       save({
         ...db,
+        folderNotes:
+          notes === undefined
+            ? db.folderNotes
+            : { ...db.folderNotes, [k]: notes },
         folders: [
           ...folders.filter((f) => f[0] !== k),
           [k, title, parent || undefined],
@@ -781,7 +933,11 @@ function App({ initial }: { initial: Snapshot }) {
         ? ru
           ? "Сначала переместите карточки и подпапки."
           : "Move cards and subfolders first."
-        : "";
+        : db.folderNotes?.[folderDeletion.row[0]]
+          ? ru
+            ? "Сначала очистите заметки папки."
+            : "Clear folder notes first."
+          : "";
   async function deleteFolder() {
     if (!folderDeletion || folderDeletionIssue || busy) return;
     const [key, name, parent] = folderDeletion.row;
@@ -801,6 +957,7 @@ function App({ initial }: { initial: Snapshot }) {
         save({
           ...db,
           folders: folders.filter((f) => f[0] !== key),
+          favoriteFolders: favorites.filter((id) => id !== key),
           events: [
             {
               id: key,
@@ -824,18 +981,27 @@ function App({ initial }: { initial: Snapshot }) {
     e.preventDefault();
     if (!draft.name.trim() || busy) return;
     if (modal === "folder") {
-      if (!(await saveFolder(original, draft.name.trim(), draft.parent)))
+      if (
+        !(await saveFolder(
+          original,
+          draft.name.trim(),
+          draft.parent,
+          draft.body.trim(),
+        ))
+      )
         return;
     } else {
       const x = {
         ...draft,
+        tags: normalizeTags(draft.tags ?? []),
         name: draft.name.trim(),
         steps: (draft.steps || [])
           .filter((s) => s.name.trim())
           .map((s) => ({ ...s, name: s.name.trim() })),
       };
+      if (!validTags(x.tags)) return E(tagError[lang]);
       if (live && items.find((y) => y.id === x.id)?.time !== x.time) {
-        alert(
+        E(
           lang === "en"
             ? "Card changed. Copy your draft and reopen it."
             : "Карточка изменилась. Скопируйте черновик и откройте её заново.",
@@ -887,6 +1053,80 @@ function App({ initial }: { initial: Snapshot }) {
       go(key);
       I(card.id);
     }
+  }
+  function askRemove(single?: Card) {
+    const picked = single
+      ? [{ card: single, rev: db.rev ?? 0 }]
+      : [...selection.picked.values()];
+    if (!picked.length || busy) return;
+    const count = picked.length;
+    const title =
+      count === 1
+        ? ru
+          ? `Удалить «${picked[0].card.name}»?`
+          : `Delete “${picked[0].card.name}”?`
+        : ru
+          ? `Удалить выбранные карточки (${count})?`
+          : `Delete selected cards (${count})?`;
+    ask({
+      title,
+      trash: true,
+      message: ru
+        ? "Карточки и вложения можно восстановить из корзины."
+        : "You can restore cards and attachments from Trash.",
+      action: ru ? "В корзину" : "Move to Trash",
+      accept: async () => {
+        if (live) {
+          const cards = picked.map(({ card, rev }) => ({ id: card.id, rev }));
+          applyRemote(
+            await api(
+              count === 1 ? "remove" : "removeCards",
+              count === 1
+                ? { item: { id: cards[0].id }, rev: cards[0].rev, delta: true }
+                : { cards, rev: db.rev, delta: true },
+            ),
+          );
+        } else {
+          if (picked.some(({ card }) => !items.includes(card)))
+            throw Error(
+              ru
+                ? "Карточки изменились. Выделите их заново."
+                : "Cards changed. Select them again.",
+            );
+          const ids = new Set(picked.map(({ card }) => card.id));
+          const time = Date.now();
+          const ok = await save(
+            {
+              ...db,
+              items: items.filter((card) => !ids.has(card.id)),
+              trash: [
+                ...picked.map(({ card }) => ({ card, time })),
+                ...(db.trash ?? []),
+              ],
+              events: [
+                ...picked.map(({ card }) => ({
+                  id: card.id,
+                  name: card.name,
+                  folder: card.folder,
+                  author: "You",
+                  time,
+                  action: 51,
+                })),
+                ...events,
+              ],
+              undo:
+                count === 1
+                  ? { id: picked[0].card.id, old: picked[0].card }
+                  : null,
+            },
+            true,
+          );
+          if (!ok) throw Error(t[57]);
+        }
+        selection.clear();
+        I(null);
+      },
+    });
   }
   async function moveSelected(key: string) {
     if (busy || !selection.picked.size) return;
@@ -1052,6 +1292,59 @@ function App({ initial }: { initial: Snapshot }) {
       </div>
     );
   }
+  function visibleField(card: Card, field: TaskField) {
+    return card.type !== 31 || showGrid || !prefs[`hideTask:${field}`];
+  }
+  function rowInfo(x: Card) {
+    const fields: React.ReactNode[] = [];
+    if (visibleField(x, "folder"))
+      fields.push(searching || !current ? name(x.folder) : t[x.type]);
+    if (visibleField(x, "author") && x.author !== "You")
+      fields.push(
+        <>
+          <Bot />
+          {x.model || x.author}
+        </>,
+      );
+    if (visibleField(x, "progress") && x.steps?.length)
+      fields.push(
+        <>
+          <SquareCheckBig />
+          {x.steps.filter((s) => s.done).length}/{x.steps.length}
+        </>,
+      );
+    if (visibleField(x, "attachments") && x.files.length)
+      fields.push(
+        <>
+          <Paperclip />
+          {x.files.length}
+        </>,
+      );
+    if (visibleField(x, "due") && x.due)
+      fields.push(
+        <>
+          <CalendarDays />
+          {x.due === day() ? t[1] : date(x.due + "T12:00")}
+        </>,
+      );
+    if (visibleField(x, "reminder") && x.remind && !x.done)
+      fields.push(
+        <>
+          <Bell className="alarm" />
+          {reminderTime(x.remind)}
+        </>,
+      );
+    return fields.length ? (
+      <small>
+        {fields.map((field, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && " · "}
+            {field}
+          </React.Fragment>
+        ))}
+      </small>
+    ) : null;
+  }
   function group(label: number, arr: Card[]) {
     return (
       arr.length > 0 && (
@@ -1103,54 +1396,28 @@ function App({ initial }: { initial: Snapshot }) {
                     else I(x.id);
                   }}
                 >
-                  {thumb(x.files[0])}
+                  {visibleField(x, "thumbnail") && thumb(x.files[0])}
                   <div>
-                    <strong>{x.name}</strong>
-                    {x.body && !showGrid && !prefs.compact && (
-                      <span className="blurb">{x.body.slice(0, 150)}</span>
+                    <strong>
+                      <ColorDot color={x.color} ru={ru} />
+                      {x.name}
+                    </strong>
+                    {showingDuplicates ? (
+                      <span className="blurb" title={duplicates.get(x.id)}>
+                        {duplicates.get(x.id)}
+                      </span>
+                    ) : (
+                      x.body &&
+                      visibleField(x, "description") &&
+                      !showGrid &&
+                      !prefs.compact && (
+                        <span className="blurb">{x.body.slice(0, 150)}</span>
+                      )
                     )}
-                    <small>
-                      {searching || !current ? name(x.folder) : t[x.type]}
-                      {x.author !== "You" && (
-                        <>
-                          {" "}
-                          · <Bot />
-                          {x.model || x.author}
-                        </>
-                      )}
-                      {!!x.steps?.length && (
-                        <>
-                          {" "}
-                          · <SquareCheckBig />
-                          {x.steps.filter((s) => s.done).length}/
-                          {x.steps.length}
-                        </>
-                      )}
-                      {x.files.length > 0 && (
-                        <>
-                          {" "}
-                          · <Paperclip />
-                          {x.files.length}
-                        </>
-                      )}
-                      {x.due && (
-                        <>
-                          {" "}
-                          · <CalendarDays />
-                          {x.due === day() ? t[1] : date(x.due + "T12:00")}
-                        </>
-                      )}
-                      {x.remind && !x.done && (
-                        <>
-                          {" "}
-                          · <Bell className="alarm" />
-                          {reminderTime(x.remind)}
-                        </>
-                      )}
-                    </small>
+                    {rowInfo(x)}
                   </div>
                 </button>
-                <small>{when(x.time)}</small>
+                {visibleField(x, "modified") && <small>{when(x.time)}</small>}
                 {star(x)}
               </div>
             ))}
@@ -1192,8 +1459,11 @@ function App({ initial }: { initial: Snapshot }) {
     if (writing) return;
     const row = folders.find((f) => f[0] === key);
     setOriginal(row ?? null);
+    const notes = row ? (db.folderNotes?.[row[0]] ?? "") : "";
+    setOriginalNotes(notes);
     D({
       ...emptyDraft(),
+      body: notes,
       name: row?.[1] ?? "",
       parent: row?.[2] ?? parent ?? "",
     });
@@ -1216,6 +1486,7 @@ function App({ initial }: { initial: Snapshot }) {
     });
   }
   const folderLabel = ru ? "Изменить папку" : "Edit folder";
+  const removeFavorite = ru ? "Убрать из избранного" : "Remove from favorites";
   const paletteLabel = ru ? "Команды и переходы" : "Commands and navigation";
   const moveLabel = ru ? "Переместить в папку" : "Move to folder";
   const filterLabel = ru ? "Фильтры поиска" : "Search filters";
@@ -1239,6 +1510,8 @@ function App({ initial }: { initial: Snapshot }) {
       (from || to) && [from || "…", to || "…"].join(" – "),
       fileType && "." + fileType,
       creator && author(creator),
+      search.filters?.tag && "#" + search.filters.tag,
+      search.filters?.color && colorName(search.filters.color, ru),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -1319,10 +1592,15 @@ function App({ initial }: { initial: Snapshot }) {
         })),
         ...views.map((key, i) => ({
           icon: icons[i],
-          label: t[labels[i]],
+          label: labels[i],
           run: () => open(key),
           group: ru ? "Разделы" : "Views",
         })),
+        {
+          icon: Trash2,
+          label: ru ? "Корзина" : "Trash",
+          run: () => showTrash(true),
+        },
         ...folders.map(([key]) => ({
           icon: Folder,
           label: pathLabel(key),
@@ -1353,6 +1631,13 @@ function App({ initial }: { initial: Snapshot }) {
           label: pathLabel(key),
           run: () => void moveSelected(key),
         }));
+      if (point)
+        actions.push({
+          icon: Trash2,
+          danger: true,
+          label: ru ? "Удалить выбранное" : "Delete selected",
+          run: () => askRemove(),
+        });
     } else if (popup.kind === "folder") {
       const [key] = popup.row;
       if (!folderIndex.has(key)) return null;
@@ -1362,6 +1647,15 @@ function App({ initial }: { initial: Snapshot }) {
           icon: FolderOpen,
           label: ru ? "Открыть" : "Open folder",
           run: () => open(key),
+        },
+        {
+          icon: Star,
+          label: favorites.includes(key)
+            ? removeFavorite
+            : ru
+              ? "Добавить в избранное"
+              : "Add to favorites",
+          run: () => toggleFavorite(key),
         },
         {
           icon: FolderPlus,
@@ -1413,13 +1707,25 @@ function App({ initial }: { initial: Snapshot }) {
             run: () => pop({ kind: "move", key: card.id }),
           },
           {
+            icon: FileDown,
+            label: ru ? "Экспорт в Markdown" : "Export to Markdown",
+            run: () => {
+              try {
+                exportMarkdown(card, pathLabel(card.folder), items, ru);
+              } catch {
+                E(
+                  ru
+                    ? "Не удалось подготовить файл Markdown."
+                    : "Could not prepare the Markdown file.",
+                );
+              }
+            },
+          },
+          {
             icon: Trash2,
             label: t[27],
             danger: true,
-            run: () => {
-              if (confirm(t[27] + " “" + card.name + "”?"))
-                void commit(card, true);
-            },
+            run: () => askRemove(card),
           },
         ];
         if (!folders.length)
@@ -1462,10 +1768,25 @@ function App({ initial }: { initial: Snapshot }) {
       </button>
     );
   });
+  function openRelated(match: Card) {
+    reveal(match.folder);
+    go(match.folder);
+    I(match.id);
+  }
   const x = selected;
   const writing = modal === "edit" || modal === "folder";
   return (
     <main
+      style={
+        {
+          "--menu-width": desktop.widths.left
+            ? desktop.widths.left + "px"
+            : undefined,
+          "--details-width": desktop.widths.right
+            ? desktop.widths.right + "px"
+            : undefined,
+        } as React.CSSProperties
+      }
       className={[
         prefs.compact ? "compact" : "",
         prefs.wide ? "wide" : "",
@@ -1473,133 +1794,169 @@ function App({ initial }: { initial: Snapshot }) {
         prefs.motionless ? "motionless" : "",
       ].join(" ")}
     >
-      {side && modal !== "settings" && (
-        <aside style={{ width: desktop.widths.left }}>
-          {window.storageDesktop && (
-            <Grip
-              side="left"
-              resize={desktop.resize}
-              label={ru ? "Ширина меню" : "Sidebar width"}
-            />
-          )}
-          <header className="brandBar">
-            <span className="brandMark">
-              <Layers />
-            </span>
-            <b>Storage</b>
-            <button title={t[61]} onClick={() => S(false)}>
-              <PanelLeft />
-            </button>
-          </header>
-          <div className="searchLine">
-            <label className="search">
-              <Search />
-              <input
-                ref={input}
-                maxLength={250}
-                value={q}
-                onChange={(e) => {
-                  Q(e.target.value);
-                  I(null);
-                  F(9);
-                }}
-                placeholder={t[8]}
-              />
-              {q ? (
-                <button onClick={() => Q("")}>
-                  <X />
-                </button>
-              ) : (
-                <kbd>{shortcutLabel(shortcuts.search)}</kbd>
-              )}
-            </label>
-            <button disabled={writing} title={t[35]} onClick={() => edit()}>
-              <SquarePen />
-            </button>
-          </div>
-          <nav>
-            {views.map((k, i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={k}
-                  {...(k === "inbox" ? drag.target(k) : {})}
-                  className={view === k && !searching ? "active" : ""}
-                  onClick={() => go(k)}
-                >
-                  <Icon />
-                  {t[labels[i]]}
-                  <small>
-                    {(prefs.counts &&
-                      !["activity", "calendar"].includes(k) &&
-                      items.filter((y) => matches(y, k)).length) ||
-                      ""}
-                  </small>
-                </button>
-              );
-            })}
-            {searches.length > 0 && (
-              <>
-                <h4>{savedLabel}</h4>
-                {searches.map((s, i) => (
-                  <div
-                    className={"folder " + (savedIndex === i ? "active" : "")}
-                    key={i}
-                  >
-                    <button
-                      title={searchLabel(s)}
-                      onClick={() => openSavedSearch(s)}
-                    >
-                      <Search />
-                      <span>{searchLabel(s)}</span>
-                      {s.filter !== 9 && <small>{t[s.filter]}</small>}
-                    </button>
-                    <button title={unpinLabel} onClick={() => saveQuery(i)}>
-                      <X />
-                    </button>
-                  </div>
-                ))}
-              </>
-            )}
-            <FolderTree
-              folders={folders}
-              collapsed={collapsed}
-              view={view}
-              searching={searching}
-              writing={writing}
-              lang={lang}
-              moreLabel={moreLabel}
-              drag={drag}
-              open={go}
-              menu={openFolderMenu}
-              create={() => folderEditor()}
-              toggle={(key) =>
-                C((old) =>
-                  old.includes(key)
-                    ? old.filter((item) => item !== key)
-                    : [...old, key],
-                )
-              }
-            />
-          </nav>
-          <footer>
-            <button
-              disabled={writing}
-              onClick={() => {
-                choosePage("general");
-                M("settings");
+      <aside hidden={!side || modal === "settings"}>
+        {window.storageDesktop && (
+          <Grip
+            side="left"
+            resize={desktop.resize}
+            label={ru ? "Ширина меню" : "Sidebar width"}
+          />
+        )}
+        <header className="brandBar">
+          <span className="brandMark">
+            <Layers />
+          </span>
+          <b>Storage</b>
+          <button title={t[61]} onClick={() => S(false)}>
+            <PanelLeft />
+          </button>
+        </header>
+        <div className="searchLine">
+          <label className="search">
+            <Search />
+            <input
+              ref={input}
+              maxLength={250}
+              value={q}
+              onChange={(e) => {
+                Q(e.target.value);
+                I(null);
+                F(9);
               }}
-            >
-              <Settings />
-              {t[7]}
+              placeholder={t[8]}
+            />
+            {q ? (
+              <button onClick={() => Q("")}>
+                <X />
+              </button>
+            ) : (
+              <kbd>{shortcutLabel(shortcuts.search)}</kbd>
+            )}
+          </label>
+          <button disabled={writing} title={t[35]} onClick={() => edit()}>
+            <SquarePen />
+          </button>
+        </div>
+        <nav>
+          {views.map((k, i) => {
+            if (prefs[`hide:${k}`]) return null;
+            const Icon = icons[i];
+            return (
+              <button
+                key={k}
+                {...(k === "inbox" ? drag.target(k) : {})}
+                className={view === k && !searching ? "active" : ""}
+                onClick={() => go(k)}
+              >
+                <Icon />
+                {labels[i]}
+                <small>
+                  {(prefs.counts &&
+                    !["activity", "calendar"].includes(k) &&
+                    items.filter((y) => matches(y, k)).length) ||
+                    ""}
+                </small>
+              </button>
+            );
+          })}
+          {!prefs["hide:trash"] && (
+            <button disabled={writing || busy} onClick={() => showTrash(true)}>
+              <Trash2 />
+              {ru ? "Корзина" : "Trash"}
             </button>
-            <small>
-              <i />
-              {t[64]}
-            </small>
-          </footer>
-        </aside>
-      )}
+          )}
+          {searches.length > 0 && (
+            <>
+              <h4>{savedLabel}</h4>
+              {searches.map((s, i) => (
+                <div
+                  className={"folder " + (savedIndex === i ? "active" : "")}
+                  key={i}
+                >
+                  <button
+                    title={searchLabel(s)}
+                    onClick={() => openSavedSearch(s)}
+                  >
+                    <Search />
+                    <span>{searchLabel(s)}</span>
+                    {s.filter !== 9 && <small>{t[s.filter]}</small>}
+                  </button>
+                  <button title={unpinLabel} onClick={() => saveQuery(i)}>
+                    <X />
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+          {!!favorites.length && (
+            <>
+              <h4>{ru ? "Избранные папки" : "Favorite folders"}</h4>
+              {favorites.map((key) => (
+                <button
+                  key={key}
+                  className={
+                    "favoriteFolder" +
+                    (!searching && view === key ? " active" : "")
+                  }
+                  title={pathLabel(key)}
+                  onClick={() => {
+                    reveal(key);
+                    go(key);
+                  }}
+                  onContextMenu={(event) =>
+                    !writing && !busy && openFolderMenu(key, event)
+                  }
+                  {...drag.target(key)}
+                >
+                  <Star />
+                  <span>{pathLabel(key)}</span>
+                </button>
+              ))}
+            </>
+          )}
+          <FolderTree
+            folders={folders}
+            collapsed={collapsed}
+            view={view}
+            searching={searching}
+            writing={writing}
+            lang={lang}
+            moreLabel={moreLabel}
+            drag={drag}
+            open={go}
+            menu={openFolderMenu}
+            create={() => folderEditor()}
+            toggle={(key) =>
+              C((old) =>
+                old.includes(key)
+                  ? old.filter((item) => item !== key)
+                  : [...old, key],
+              )
+            }
+          />
+        </nav>
+        <footer>
+          <button
+            disabled={writing}
+            onClick={() => {
+              choosePage("general");
+              M("settings");
+            }}
+          >
+            <Settings />
+            {t[7]}
+            {desktop.release?.available && (
+              <span className="blue" title={desktop.release.available}>
+                ↑ {ru ? "Обновить" : "Update"}
+              </span>
+            )}
+          </button>
+          <small>
+            <i />
+            {t[64]}
+          </small>
+        </footer>
+      </aside>
       <div className="workspace" hidden={modal === "settings"}>
         <header>
           {!side && (
@@ -1697,6 +2054,9 @@ function App({ initial }: { initial: Snapshot }) {
                 </div>
                 {filtersOpen && !writing && (
                   <SearchFilterPanel
+                    tags={[
+                      ...new Set(items.flatMap((card) => card.tags ?? [])),
+                    ].sort((a, b) => a.localeCompare(b, lang))}
                     lang={lang}
                     filters={searchFilters}
                     invalidRange={invalidRange}
@@ -1730,7 +2090,34 @@ function App({ initial }: { initial: Snapshot }) {
                 )}
                 {!activity ? (
                   <>
-                    {calendar ? (
+                    {board ? (
+                      <TaskBoard
+                        layout={db.boardLayout ?? { version: 0, columns: [] }}
+                        configure={async (layout) => {
+                          if (live)
+                            applyRemote(await api("boardLayout", layout));
+                          else if (
+                            !(await save(
+                              {
+                                ...db,
+                                boardLayout: {
+                                  ...layout,
+                                  version: layout.version + 1,
+                                },
+                              },
+                              true,
+                            ))
+                          )
+                            throw Error(t[57]);
+                        }}
+                        cards={rows}
+                        ru={ru}
+                        selected={id}
+                        open={I}
+                        disabled={writing || busy}
+                        save={commit}
+                      />
+                    ) : calendar ? (
                       <Calendar
                         lang={lang}
                         items={items}
@@ -1802,15 +2189,33 @@ function App({ initial }: { initial: Snapshot }) {
                         count={selection.picked.size}
                         busy={busy}
                         move={() => pop({ kind: "bulkMove" })}
+                        remove={() => askRemove()}
                         clear={selection.clear}
                       />
                     )}
-                    {groups.map(([label, cards]) => (
-                      <React.Fragment key={label}>
-                        {group(label, cards)}
-                      </React.Fragment>
-                    ))}
-                    {!rows.length &&
+                    {!searching && current && db.folderNotes?.[view] && (
+                      <details className="folderNotes" key={view}>
+                        <summary>
+                          {ru ? "Заметки папки" : "Folder notes"}
+                        </summary>
+                        <p>{db.folderNotes[view]}</p>
+                        <button
+                          disabled={writing || busy}
+                          onClick={() => folderEditor(view)}
+                        >
+                          <Pencil />
+                          {folderLabel}
+                        </button>
+                      </details>
+                    )}
+                    {!board &&
+                      groups.map(([label, cards]) => (
+                        <React.Fragment key={label}>
+                          {group(label, cards)}
+                        </React.Fragment>
+                      ))}
+                    {!board &&
+                      !rows.length &&
                       (inboxInfo &&
                       !searching &&
                       filter === 9 &&
@@ -1847,11 +2252,17 @@ function App({ initial }: { initial: Snapshot }) {
                           />
                         </div>
                       ) : (
-                        <p>{t[29]}</p>
+                        <p>
+                          {showingDuplicates && filter === 9
+                            ? ru
+                              ? "Точных дубликатов вложений нет"
+                              : "No exact duplicate attachments"
+                            : t[29]}
+                        </p>
                       ))}
                   </>
                 ) : (
-                  events.map((y, i) => {
+                  activityRows(events).map((y, i) => {
                     const card = y.folderEvent
                       ? undefined
                       : items.find((z) => z.id === y.id);
@@ -1859,7 +2270,7 @@ function App({ initial }: { initial: Snapshot }) {
                       ? String(y.id)
                       : card?.folder;
                     return (
-                      <div className="event" key={i}>
+                      <div className="event" key={y.seq ?? i}>
                         <History />
                         <button
                           disabled={
@@ -1877,15 +2288,30 @@ function App({ initial }: { initial: Snapshot }) {
                           <small>
                             {author(y.author)}
                             {y.model ? " · " + y.model : ""} ·{" "}
-                            {y.batchMove
+                            {y.restored && y.action === 50
                               ? ru
-                                ? "Перемещено"
-                                : "Moved"
-                              : t[y.action]}{" "}
+                                ? "Восстановлено"
+                                : "Restored"
+                              : y.batchMove
+                                ? ru
+                                  ? "Перемещено"
+                                  : "Moved"
+                                : t[y.action]}{" "}
                             · {when(y.time)}
                           </small>
                         </button>
-                        {!y.folderEvent && y.recoverable && (
+                        {live && !y.folderEvent && y.seq && (
+                          <button onClick={() => reviewEvent(y.seq!)}>
+                            {y.operationId
+                              ? ru
+                                ? "Операция"
+                                : "Operation"
+                              : ru
+                                ? "Версии"
+                                : "Versions"}
+                          </button>
+                        )}
+                        {!y.folderEvent && y.recoverable && !y.operationId && (
                           <button
                             title={
                               lang === "en"
@@ -1983,7 +2409,10 @@ function App({ initial }: { initial: Snapshot }) {
                     <Folder />
                     {name(folder)}
                   </span>
-                  {view === "today" || view === "tasks" || quickKind === 33 ? (
+                  {view === "today" ||
+                  view === "tasks" ||
+                  board ||
+                  quickKind === 33 ? (
                     <span className="kind">{t[quickKind]}</span>
                   ) : (
                     <button
@@ -2011,6 +2440,14 @@ function App({ initial }: { initial: Snapshot }) {
           </article>
           {x && !activity && !modal && (
             <CardDetails
+              onTag={(tag) =>
+                openSavedSearch({
+                  query: "",
+                  filter: 9,
+                  grid: false,
+                  filters: { tag },
+                })
+              }
               card={x}
               desktop={desktop}
               lang={lang}
@@ -2020,9 +2457,26 @@ function App({ initial }: { initial: Snapshot }) {
               mark={mark(x)}
               star={star(x)}
               steps={steps(x, false)}
+              links={
+                <CardLinks
+                  card={x}
+                  cards={items}
+                  ru={ru}
+                  pathLabel={pathLabel}
+                  open={openRelated}
+                />
+              }
+              similar={
+                <SimilarCards
+                  card={x}
+                  cards={items}
+                  lang={lang}
+                  pathLabel={pathLabel}
+                  open={openRelated}
+                />
+              }
               attachments={
                 <CardAttachments
-                  key={x.id}
                   files={x.files}
                   lang={lang}
                   token={previewToken}
@@ -2039,6 +2493,50 @@ function App({ initial }: { initial: Snapshot }) {
         </div>
       </div>
       {popup && !writing && renderPopup()}
+      {confirmation && (
+        <ConfirmDialog request={confirmation} ru={ru} close={() => ask(null)} />
+      )}
+      {trashOpen && (
+        <TrashDialog
+          key={db.rev}
+          db={db}
+          ru={ru}
+          load={live ? api : undefined}
+          path={(key) =>
+            validDestination(key)
+              ? pathLabel(key)
+              : ru
+                ? "Папка удалена → Входящие"
+                : "Folder deleted → Inbox"
+          }
+          restore={restoreCard}
+          close={() => showTrash(false)}
+        />
+      )}
+      {reviewSeq !== null && (
+        <OperationDialog
+          seq={reviewSeq}
+          lang={lang}
+          api={api}
+          path={pathLabel}
+          close={() => reviewEvent(null)}
+          recover={(old) => {
+            reviewEvent(null);
+            edit({ ...old, id: uid(), time: undefined, author: "You" });
+          }}
+          undo={async (seq, count) => {
+            applyRemote(
+              await api("undoOperation", {
+                seq,
+                count,
+                rev: db.rev,
+                delta: true,
+              }),
+            );
+            I(null);
+          }}
+        />
+      )}
       {folderDeletion && (
         <FolderDelete
           lang={lang}
@@ -2051,6 +2549,7 @@ function App({ initial }: { initial: Snapshot }) {
       )}
       {modal === "settings" && (
         <SettingsPanel
+          sidebarLabels={[...labels, ru ? "Корзина" : "Trash"]}
           lang={lang}
           prefs={prefs}
           toggle={toggle}
@@ -2074,16 +2573,20 @@ function App({ initial }: { initial: Snapshot }) {
             if (!live || (await change("language", { language: code })))
               language(code);
           }}
-          openInbox={() => api("openInbox").catch((e) => alert(e.message))}
-          resetDemo={() => {
-            if (confirm(t[40])) {
-              save(seed());
-              N({ stack: ["studio"], pos: 0 });
-              go("studio", 0);
-              I(1);
-              M("");
-            }
-          }}
+          openInbox={() => api("openInbox").catch((e) => E(e.message))}
+          resetDemo={() =>
+            ask({
+              title: t[40],
+              action: t[39],
+              accept: () => {
+                save(seed());
+                N({ stack: ["studio"], pos: 0 });
+                go("studio", 0);
+                I(1);
+                M("");
+              },
+            })
+          }
         />
       )}
       {modal && modal !== "settings" && (
@@ -2183,6 +2686,15 @@ function App({ initial }: { initial: Snapshot }) {
             </div>
           ) : (
             <EditorForm
+              links={
+                <LinkEditor
+                  card={draft}
+                  cards={items}
+                  ru={ru}
+                  pathLabel={pathLabel}
+                  change={(linkedIds) => D({ ...draft, linkedIds })}
+                />
+              }
               draft={draft}
               update={(next) => {
                 if (next.folder !== draft.folder) setMissingDestination(false);
@@ -2191,6 +2703,7 @@ function App({ initial }: { initial: Snapshot }) {
               missingDestination={missingDestination}
               lang={lang}
               editingCard={modal === "edit"}
+              newCard={!items.some((item) => item.id === draft.id)}
               original={original}
               folders={folders}
               pathTo={pathTo}

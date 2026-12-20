@@ -1,4 +1,6 @@
 import { _electron } from "playwright-core";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import electron from "electron";
 import { request } from "node:http";
 import {
@@ -147,11 +149,16 @@ for (const first of [true, false]) {
         .locator("nav .folder")
         .getByText("Ideas", { exact: true });
       await ideas.click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Add to favorites" }).click();
+      const favorite = p.locator("nav .favoriteFolder");
+      await favorite.getByText("Ideas").waitFor();
+      await ideas.click({ button: "right" });
       await p.getByRole("menuitem", { name: "Edit folder" }).click();
       await p.getByPlaceholder("Title").fill("Sketches");
       await p.getByText("Save", { exact: true }).click();
       const sketches = p.locator("nav .folder").filter({ hasText: "Sketches" });
       await sketches.waitFor();
+      await favorite.getByText("Sketches").waitFor();
       await p.getByTitle("New folder", { exact: true }).click();
       await p.getByPlaceholder("Title").fill("Archive");
       await p.getByText("Save", { exact: true }).click();
@@ -167,10 +174,12 @@ for (const first of [true, false]) {
         .last();
       await archiveToggle.click();
       await sketches.waitFor({ state: "detached" });
-      await archiveToggle.click();
+      await favorite.getByText("Archive / Sketches").click();
       await sketches.waitFor();
       await archive.dragTo(sketches);
-      await sketches.dragTo(p.locator("nav h4").filter({ hasText: "Folders" }));
+      await sketches.dragTo(
+        p.locator("nav h4").filter({ hasText: /^Folders/ }),
+      );
       await p
         .locator('nav .folder[style*="0px"]')
         .filter({ hasText: "Sketches" })
@@ -294,11 +303,90 @@ for (const first of [true, false]) {
       await p.keyboard.press("Escape");
       await p.keyboard.press("Control+,");
       await p.getByRole("heading", { name: "General settings" }).waitFor();
+      await p
+        .locator(".settingTabs")
+        .getByText("Sidebar", { exact: true })
+        .click();
+      const todaySwitch = p.getByRole("switch", { name: "Today", exact: true });
+      await todaySwitch.click();
+      await p.locator(".sidebarOptions input:not(:checked)").first().waitFor();
+      await p.keyboard.press("Escape");
+      assert.equal(
+        await p.locator("nav").getByText("Today", { exact: true }).count(),
+        0,
+      );
+      await p.keyboard.press("Control+,");
+      await p
+        .locator(".settingTabs")
+        .getByText("Storage", { exact: true })
+        .click();
+      const copy = p.getByRole("button", { name: "Copy MCP configuration" });
+      await p.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async () => {
+              throw Error("Unavailable");
+            },
+          },
+        });
+      });
+      await copy.click();
+      await p.getByText("Copy failed.", { exact: false }).waitFor();
+      await p.evaluate(() => {
+        navigator.clipboard.writeText = async (value) => {
+          window.copiedConfig = value;
+        };
+      });
+      await copy.click();
+      await p.getByText("JSON copied", { exact: true }).waitFor();
+      const config = await p.evaluate(() => {
+        delete navigator.clipboard;
+        return JSON.parse(window.copiedConfig).mcpServers.storage;
+      });
+      assert.deepEqual(config.env, {
+        STORAGE_HOME: env.STORAGE_HOME,
+        ELECTRON_RUN_AS_NODE: "1",
+      });
+      assert.equal(config.command, packaged || electron);
+      assert.deepEqual(
+        JSON.parse(
+          execFileSync(config.command, [config.args[0], "mcp-config"], {
+            env: { ...env, ...config.env },
+            encoding: "utf8",
+          }),
+        ).mcpServers.storage,
+        config,
+      );
+      const agent = new Client({ name: "Storage-desktop", version: "1.0.0" });
+      try {
+        await agent.connect(
+          new StdioClientTransport({ ...config, cwd: sandbox }),
+        );
+        assert.equal((await agent.listTools()).tools.length, 7);
+        const folders = await agent.callTool({
+          name: "storage_folders",
+          arguments: {},
+        });
+        assert.ok(!folders.isError);
+        assert.ok(
+          JSON.parse(folders.content[0].text).some(
+            (folder) => folder.name === "Sketches",
+          ),
+        );
+      } finally {
+        await agent.close();
+      }
       await p.getByText("Appearance", { exact: true }).click();
       await p.getByRole("button", { name: "Graphite" }).click();
       await p.locator("main.graphite").waitFor();
       await p.getByRole("switch", { name: "Compact rows" }).click();
       await p.locator("main.compact").waitFor();
+      const progressToggle = p.getByRole("switch", { name: "Step progress" });
+      await progressToggle.click();
+      await p
+        .getByRole("switch", { name: "Step progress", checked: false })
+        .waitFor();
       await p.getByText("Shortcuts", { exact: true }).click();
       const shortcuts = p.locator(".shortcuts");
       const searchBinding = shortcuts.getByRole("button", {
@@ -321,9 +409,39 @@ for (const first of [true, false]) {
         .getByRole("button", { name: /Ctrl\+Shift\+Enter/ })
         .waitFor();
       await p.keyboard.press("Escape");
-      cli("add", "Integration test", "--task", "--model", "Example");
+      const taskBody = "Choose the main photo and two alternatives.";
+      const task = cli(
+        "add",
+        "Integration test",
+        "--task",
+        "--model",
+        "Example",
+        "--body",
+        taskBody,
+        "--step",
+        "Choose photos",
+      );
       await p.locator(".entry").getByText("Integration test").click();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
+      const step = p.getByRole("checkbox", { name: "Choose photos" });
+      for (let i = 0; i < 4; i++) {
+        await step.click();
+        await p.waitForFunction(
+          (done) =>
+            document.querySelector('.detail input[aria-label="Choose photos"]')
+              ?.checked === done,
+          i % 2 === 0,
+        );
+      }
+      await sleep(3200);
+      assert.equal(cli("read", task.id).body, taskBody);
+      assert.equal(
+        await p
+          .locator(".detailBody")
+          .getByText(taskBody, { exact: true })
+          .count(),
+        1,
+      );
       await p.getByText("Edit", { exact: true }).click();
       const linkedDraft =
         "**Draft**\n\n[Sample thread](t3-thread://v2/sample/project)";
@@ -354,6 +472,17 @@ for (const first of [true, false]) {
         .waitFor();
       await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
+      const markdownPath = join(sandbox, "export.md");
+      await app.evaluate(({ session }, path) => {
+        session.defaultSession.once("will-download", (_event, item) =>
+          item.setSavePath(path),
+        );
+      }, markdownPath);
+      await p.locator(".detail footer").getByTitle("More actions").click();
+      await p.getByRole("menuitem", { name: "Export to Markdown" }).click();
+      for (let n = 0; n < 80 && !existsSync(markdownPath); n++)
+        await sleep(100);
+      assert.ok(readFileSync(markdownPath, "utf8").includes(linkedDraft));
       await p.waitForTimeout(150);
       assert.equal(
         cli("read", cli("search", "Integration test")[0].id).body,
@@ -387,10 +516,64 @@ for (const first of [true, false]) {
       await p.getByRole("heading", { name: "Archive", exact: true }).waitFor();
       assert.equal(await batchEntries.count(), 3);
       await selection.waitFor({ state: "detached" });
+      await batchEntries.first().click();
+      await batchEntries.last().click({ modifiers: ["Shift"] });
+      await selection.getByText("Delete selected").click();
+      const confirm = p.locator(".confirmDialog");
+      await confirm.getByText("Delete selected cards (3)?").waitFor();
+      await p.keyboard.press("Escape");
+      await selection.getByText("Selected: 3").waitFor();
+      await selection.getByText("Delete selected").click();
+      await confirm.getByText("Move to Trash").click();
+      await batchEntries.first().waitFor({ state: "detached" });
+      await selection.waitFor({ state: "detached" });
+      assert.equal(cli("search", "Batch desktop").length, 0);
+      await p.locator("nav button").filter({ hasText: "Activity" }).click();
+      await p
+        .locator(".event")
+        .first()
+        .getByText("Operation", { exact: true })
+        .click();
+      const batchReview = p.locator(".operationReview");
+      await batchReview.getByText("Restore cards from Trash (3)").waitFor();
+      await batchReview.getByText("Undo operation", { exact: true }).click();
+      await confirm.getByText("Undo operation", { exact: true }).click();
+      await batchReview.waitFor({ state: "detached" });
+      assert.equal(cli("search", "Batch desktop").length, 3);
+      const source = join(sandbox, "trash.txt");
+      writeFileSync(source, "Keep this attachment");
+      cli("import", source, "--group", "Trash fixture");
+      await p.getByPlaceholder("Search", { exact: true }).fill("Trash fixture");
+      const fixture = p.locator(".entry").filter({ hasText: "Trash fixture" });
+      await fixture.click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Delete", exact: true }).click();
+      await confirm.getByText("Move to Trash").click();
+      await fixture.waitFor({ state: "detached" });
     } else {
       await p.locator("main.graphite").waitFor();
       await p.locator("main.compact").waitFor();
+      await p.getByRole("button", { name: "Trash", exact: true }).click();
+      await p
+        .locator(".trashRow")
+        .filter({ hasText: "Trash fixture" })
+        .getByRole("button", { name: "Restore" })
+        .click();
+      await p.locator(".detail").getByText("trash.txt").waitFor();
+      const restoredFile = join(sandbox, "restored.txt");
+      await app.evaluate(({ session }, path) => {
+        session.defaultSession.once("will-download", (_event, item) =>
+          item.setSavePath(path),
+        );
+      }, restoredFile);
+      await p.getByTitle("Download").click();
+      for (let n = 0; n < 80 && !existsSync(restoredFile); n++)
+        await sleep(100);
+      assert.equal(readFileSync(restoredFile, "utf8"), "Keep this attachment");
       assert.ok(cli("folders").some((f) => f.name === "Archive"));
+      const favorite = p.locator("nav .favoriteFolder");
+      await favorite.getByText("Sketches").click({ button: "right" });
+      await p.getByRole("menuitem", { name: "Remove from favorites" }).click();
+      await favorite.waitFor({ state: "detached" });
       assert.ok(!cli("folders").some((f) => f.name === "Empty child"));
       const archive = cli("folders").find((f) => f.name === "Archive");
       const moved = cli("search", "Batch desktop");
@@ -412,6 +595,23 @@ for (const first of [true, false]) {
         ),
       );
       await p.getByRole("heading", { name: "General settings" }).waitFor();
+      await p
+        .locator(".settingTabs")
+        .getByText("Sidebar", { exact: true })
+        .click();
+      const restoredSwitch = p.getByRole("switch", {
+        name: "Today",
+        exact: true,
+      });
+      assert.equal(await restoredSwitch.isChecked(), false);
+      await restoredSwitch.click();
+      await p
+        .locator(".sidebarOptions input:not(:checked)")
+        .waitFor({ state: "detached" });
+      await p.getByText("Appearance", { exact: true }).click();
+      await p
+        .getByRole("switch", { name: "Step progress", checked: false })
+        .waitFor();
       await p.getByText("Shortcuts", { exact: true }).click();
       await p
         .getByRole("button", { name: "Restore default shortcuts" })

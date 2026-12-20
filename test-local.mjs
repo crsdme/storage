@@ -89,7 +89,7 @@ try {
     new StdioClientTransport({
       command: process.execPath,
       args: ["core/storage.mjs", "mcp"],
-      env,
+      env: { ...env, STORAGE_WORKSPACE: sandbox },
     }),
   );
   const invoke = async (name, args) => {
@@ -98,9 +98,10 @@ try {
       arguments: args,
     });
     assert.ok(!result.isError, result.content[0].text);
+    assert.ok(Buffer.byteLength(result.content[0].text) <= 4096);
     return JSON.parse(result.content[0].text);
   };
-  assert.equal((await agent.listTools()).tools.length, 4);
+  assert.equal((await agent.listTools()).tools.length, 7);
   const m = await invoke("add", {
     name: "Another card",
     model: "Sample model",
@@ -116,8 +117,13 @@ try {
   assert.equal(cli("read", a.id).body, "");
   await p.getByTitle("New folder").click();
   await p.getByPlaceholder("Title").fill("Проект");
+  const projectNotes = "План проекта\nРешение — хранить исходники локально.";
+  await p.getByLabel("Folder notes").fill(projectNotes);
   await p.getByText("Save", { exact: true }).click();
   await p.getByRole("heading", { name: "Проект" }).waitFor();
+  await p.locator(".folderNotes summary").click();
+  assert.equal(await p.locator(".folderNotes p").textContent(), projectNotes);
+  assert.equal("notes" in cli("folders")[0], false);
   const folder = cli("folders")[0].id;
   cli("add", "Запись", "--folder", folder);
   await p.locator(".entry").getByText("Запись").waitFor();
@@ -176,6 +182,43 @@ try {
   await ui("shortcuts", { shortcuts });
   assert.deepEqual((await ui("sync")).shortcuts, shortcuts);
   await rejectDeletion([folder, "Проект", null], /Move cards and subfolders/);
+  const noted = await createFolder("Notes fixture");
+  const updateNotes = async (beforeNotes, notes) => ({
+    row: noted,
+    before: noted.slice(1),
+    beforeNotes,
+    notes,
+    rev: (await ui("sync")).rev,
+  });
+  await ui("updateFolder", {
+    ...(await updateNotes("", "First")),
+    favorite: true,
+  });
+  await rejectDeletion(noted, /Clear folder notes/);
+  assert.equal(
+    (await requestOp("updateFolder", await updateNotes("", "Stale"))).status,
+    400,
+  );
+  const movedNotes = await ui("updateFolder", {
+    row: [noted[0], noted[1], folder],
+    before: noted.slice(1),
+    rev: (await ui("sync")).rev,
+  });
+  assert.equal(movedNotes.folderNotes[noted[0]], "First");
+  assert.ok(movedNotes.favoriteFolders.includes(noted[0]));
+  assert.equal(
+    "favorite" in cli("folders").find((f) => f.id === noted[0]),
+    false,
+  );
+  await ui("updateFolder", {
+    ...(await updateNotes("First", "")),
+    before: [noted[1], folder],
+  });
+  const removedFavorite = await ui("deleteFolder", {
+    row: noted,
+    rev: (await ui("sync")).rev,
+  });
+  assert.ok(!removedFavorite.favoriteFolders.includes(noted[0]));
   const parent = await createFolder("Deletion parent");
   const child = await createFolder("Deletion child", parent[0]);
   await rejectDeletion(parent, /Move cards and subfolders/);
@@ -229,6 +272,44 @@ try {
     .getByText(/original folder was deleted/)
     .waitFor();
   await p.getByText("Cancel", { exact: true }).click();
+  const trashEntry = (await ui("trash")).find((row) => row.id === captured.id);
+  assert.equal((await requestOp("trash", {}, session.agentKey)).status, 400);
+  assert.equal(
+    (
+      await requestOp(
+        "transferLibrary",
+        { dest: join(sandbox, "denied") },
+        session.agentKey,
+      )
+    ).status,
+    400,
+  );
+  const restoreRequest = { seq: trashEntry.seq, rev: deleted.rev };
+  assert.equal(
+    (await requestOp("restoreCard", restoreRequest, session.agentKey)).status,
+    400,
+  );
+  const restoredCard = await ui("restoreCard", restoreRequest);
+  assert.equal(
+    restoredCard.items.find((row) => row.id === captured.id).folder,
+    "inbox",
+  );
+  assert.equal(
+    (
+      await requestOp("restoreCard", {
+        ...restoreRequest,
+        rev: restoredCard.rev,
+      })
+    ).status,
+    400,
+  );
+  const reversed = await ui("undo", { rev: restoredCard.rev });
+  assert.ok((await ui("trash")).some((row) => row.id === captured.id));
+  assert.equal(
+    (await requestOp("restoreCard", { ...restoreRequest, rev: reversed.rev }))
+      .status,
+    400,
+  );
   await p.locator("nav .folder").getByText("Проект").click();
   const batchFolder = await createFolder("Batch destination");
   const batchA = cli("add", "Batch note");
@@ -265,6 +346,16 @@ try {
     rev: batchBefore.rev,
   });
   await rejectMove(batch, /Selection changed/);
+  assert.equal(
+    (await requestOp("removeCards", { cards: batchCards })).status,
+    400,
+  );
+  assert.equal(
+    (await requestOp("removeCards", { cards: batchCards }, session.agentKey))
+      .status,
+    400,
+  );
+  assert.ok((await ui("sync")).items.some((card) => card.id === batchA.id));
   const afterEdit = await ui("sync");
   cli("add", "Unrelated to the batch");
   const beforeMove = await ui("sync");
@@ -289,7 +380,155 @@ try {
   );
   assert.equal(moved.undo, null);
   assert.equal((await requestOp("undo", { rev: moved.rev })).status, 400);
+  const source = moved.items.find((card) => card.id === batchA.id);
+  const target = moved.items.find((card) => card.id === batchB.id);
+  assert.equal(
+    (
+      await requestOp("put", {
+        rev: moved.rev,
+        item: { ...source, color: "invalid" },
+      })
+    ).status,
+    400,
+  );
+  for (const tags of [["x".repeat(65)], ["a,b"], [null]]) {
+    assert.equal(
+      (await requestOp("put", { rev: moved.rev, item: { ...source, tags } }))
+        .status,
+      400,
+    );
+  }
+  for (const linkedIds of [
+    [source.id],
+    [target.id, target.id],
+    [randomUUID()],
+  ]) {
+    assert.equal(
+      (
+        await requestOp("put", {
+          rev: moved.rev,
+          item: { ...source, linkedIds },
+        })
+      ).status,
+      400,
+    );
+  }
+  const linked = await ui("put", {
+    rev: moved.rev,
+    item: { ...source, linkedIds: [target.id] },
+  });
+  assert.deepEqual(
+    linked.items.find((card) => card.id === source.id).linkedIds,
+    [target.id],
+  );
+  assert.equal("linkedIds" in cli("read", source.id), false);
+  const removedTarget = await ui("remove", { rev: linked.rev, item: target });
+  const restoredTarget = await ui("undo", { rev: removedTarget.rev });
+  assert.deepEqual(
+    restoredTarget.items.find((card) => card.id === source.id).linkedIds,
+    [target.id],
+  );
   assert.equal((await invoke("search", { query: "Another" }))[0].id, m.id);
+  const operationId = randomUUID();
+  const createEntry = {
+    name: "Review first",
+    operationId,
+    requestId: randomUUID(),
+    body: "Original version",
+  };
+  const firstEntry = await invoke("add", createEntry);
+  assert.equal((await invoke("add", createEntry)).id, firstEntry.id);
+  const secondEntry = await invoke("add", {
+    name: "Review second",
+    operationId,
+    model: "Test model",
+    body: "[Source](t3-thread://v2/local/demo)",
+  });
+  const grouped = await ui("sync");
+  const seq = grouped.rev;
+  assert.equal(grouped.undo, null);
+  for (const op of ["operation", "versions", "undoOperation"])
+    assert.equal(
+      (await requestOp(op, { seq, count: 2 }, session.agentKey)).status,
+      400,
+    );
+  await p.locator("nav button").filter({ hasText: "Activity" }).click();
+  const reviewRow = p.locator(".event").filter({ hasText: "Review second" });
+  await reviewRow.getByText("Operation", { exact: true }).click();
+  const review = p.getByRole("dialog", { name: "Review operation" });
+  await review.getByText("Copy T3 thread link").waitFor();
+  assert.equal(await review.locator("option").count(), 2);
+  await review.locator("select").selectOption({ index: 1 });
+  await review.getByText("Original version").waitFor();
+  await p.keyboard.press("Escape");
+  await p.locator("nav .folder").getByText("Проект").click();
+  const firstVersion = grouped.items.find((item) => item.id === firstEntry.id);
+  const revised = await ui("put", {
+    item: { ...firstVersion, body: "Newer version" },
+    rev: seq,
+  });
+  const history = await ui("versions", { seq: seq - 1 });
+  assert.equal(history.after.body, "Original version");
+  const editVersions = await ui("versions", { seq: revised.rev });
+  assert.equal(editVersions.before.body, "Original version");
+  assert.equal(editVersions.after.body, "Newer version");
+  assert.equal(
+    (await requestOp("undoOperation", { seq, count: 2 })).status,
+    400,
+  );
+  assert.equal((await ui("sync")).rev, revised.rev);
+  assert.equal(cli("read", secondEntry.id).name, "Review second");
+  const cliGroup = randomUUID();
+  const groupIds = ["One", "Two"].map(
+    (name) => cli("add", name, "--operation-id", cliGroup).id,
+  );
+  const latest = (await ui("sync")).rev;
+  assert.equal(
+    (await requestOp("undoOperation", { seq: latest, count: 1 })).status,
+    400,
+  );
+  const reverted = await ui("undoOperation", {
+    seq: latest,
+    count: 2,
+    rev: latest,
+    delta: true,
+  });
+  assert.deepEqual(new Set(reverted.changedIds), new Set(groupIds));
+  assert.equal(reverted.items.length, 0);
+  assert.equal(
+    (await requestOp("undoOperation", { seq: latest, count: 2 })).status,
+    400,
+  );
+  const moveAgain = await ui("moveCards", {
+    folder: "inbox",
+    cards: [source, target].map(({ id }) => ({ id, rev: reverted.rev })),
+  });
+  const returned = await ui("undoOperation", {
+    seq: moveAgain.rev,
+    count: 2,
+    rev: moveAgain.rev,
+    delta: true,
+  });
+  assert.equal(returned.items.length, 2);
+  assert.ok(returned.items.every((card) => card.folder === batchFolder[0]));
+  const deletedBatch = await ui("removeCards", {
+    cards: returned.items.map(({ id }) => ({ id, rev: returned.rev })),
+    rev: returned.rev,
+    delta: true,
+  });
+  assert.equal(deletedBatch.items.length, 0);
+  assert.equal(deletedBatch.changedIds.length, 2);
+  assert.ok((await ui("operation", { seq: deletedBatch.rev })).canUndo);
+  const restoredBatch = await ui("undoOperation", {
+    seq: deletedBatch.rev,
+    count: 2,
+    rev: deletedBatch.rev,
+    delta: true,
+  });
+  assert.deepEqual(
+    restoredBatch.items.sort((a, b) => a.id.localeCompare(b.id)),
+    returned.items.sort((a, b) => a.id.localeCompare(b.id)),
+  );
   const bytes = await sharp({
     create: { width: 800, height: 600, channels: 3, background: "red" },
   })
@@ -313,6 +552,37 @@ try {
     );
   const imported = upload();
   assert.equal(upload().id, imported.id);
+  const [hit] = await invoke("find_files", {
+    query: "образ",
+    extension: ".PNG",
+    folder,
+  });
+  assert.equal(hit.id, imported.id);
+  assert.equal(hit.name, "образец.png");
+  assert.deepEqual(
+    await invoke("find_files", { query: "Import test", extension: "pdf" }),
+    [],
+  );
+  const selection = { id: hit.id, name: hit.name, hash: hit.hash };
+  const exportedFile = await invoke("export", selection);
+  assert.ok(exportedFile.path.startsWith(join(sandbox, "Storage-")));
+  assert.deepEqual(readFileSync(exportedFile.path), bytes);
+  const other = await invoke("export", selection);
+  assert.notEqual(other.path, exportedFile.path);
+  for (const invalid of [
+    { name: "../outside.png" },
+    { hash: "0".repeat(64) },
+    { id: a.id },
+  ]) {
+    assert.ok(
+      (
+        await agent.callTool({
+          name: "storage_export",
+          arguments: { ...selection, ...invalid },
+        })
+      ).isError,
+    );
+  }
   await p.locator(".entry").filter({ hasText: "Import test" }).click();
   await p.locator(".detail img").waitFor();
   const gallery = p.getByRole("dialog", { name: "Attachment gallery" });
@@ -333,12 +603,41 @@ try {
   const download = p.waitForEvent("download");
   await p.getByTitle("Download").click();
   assert.deepEqual(readFileSync(await (await download).path()), bytes);
+  await ui("remove", {
+    item: { id: imported.id },
+    rev: (await ui("sync")).rev,
+  });
+  assert.ok(
+    (await agent.callTool({ name: "storage_export", arguments: selection }))
+      .isError,
+  );
+  await p.reload();
+  await p.getByRole("button", { name: "Trash", exact: true }).click();
+  const trash = p.getByRole("dialog", { name: "Trash" });
+  await trash
+    .locator(".trashRow")
+    .filter({ hasText: "Import test" })
+    .getByRole("button", { name: "Restore" })
+    .click();
+  await p.locator(".detail h2").getByText("Import test").waitFor();
+  assert.equal(cli("read", imported.id).folder, folder);
+  const recoveredFile = p.waitForEvent("download");
+  await p.getByTitle("Download").click();
+  assert.deepEqual(readFileSync(await (await recoveredFile).path()), bytes);
   await p.getByText("New", { exact: true }).click();
   await p
     .locator("input[type=file]")
     .setInputFiles({ name: "copy.png", mimeType: "image/png", buffer: bytes });
   await p.getByText("Save", { exact: true }).click();
   await p.locator(".detail h2").getByText("copy.png").waitFor();
+  await p.locator("nav button").filter({ hasText: "Duplicates" }).click();
+  const duplicates = p.locator(".entry .blurb");
+  assert.equal(await duplicates.count(), 2);
+  const labels = await duplicates.allTextContents();
+  assert.ok(labels.some((label) => label.endsWith("образец.png")));
+  assert.ok(labels.some((label) => label.endsWith("copy.png")));
+  assert.match(labels[0], /^×2 · [0-9a-f]{8} · /);
+  assert.equal(labels[0].slice(0, 14), labels[1].slice(0, 14));
   assert.equal(
     readdirSync(join(home, "objects"), {
       recursive: true,
@@ -510,6 +809,59 @@ try {
   assert.ok(cli("read", dates.id).steps[0].done);
   assert.equal(new Date(dates.remind).getHours(), 16);
   await p.screenshot({ path: join(tmpdir(), "storage-calendar.png") });
+  await p.locator("nav button").filter({ hasText: "Доска" }).click();
+  const boardTask = p
+    .locator(".boardCard")
+    .filter({ hasText: "Проверить даты" });
+  await boardTask.dragTo(
+    p.getByRole("region", { name: "В работе", exact: true }),
+  );
+  await boardTask.getByText("В работе", { exact: true }).waitFor();
+  const manageColumns = p.getByRole("button", { name: "Колонки доски" });
+  await manageColumns.click();
+  const editor = p.locator(".columnEditor");
+  await editor.getByText("Добавить колонку").click();
+  await editor.locator("input").fill("Проверка");
+  await editor.getByText("Добавить колонку").click();
+  await editor.locator("input").last().fill("Ожидание");
+  await editor.getByTitle("Выше").last().click();
+  await editor.getByText("Сохранить").click();
+  await boardTask.dragTo(
+    p.getByRole("region", { name: "Проверка", exact: true }),
+  );
+  await boardTask.getByText("Проверка", { exact: true }).waitFor();
+  assert.equal(
+    (await requestOp("boardLayout", { version: 0, columns: [] })).ok,
+    false,
+  );
+  assert.equal(
+    (
+      await requestOp(
+        "boardLayout",
+        { version: 1, columns: [] },
+        session.agentKey,
+      )
+    ).ok,
+    false,
+  );
+  await p.reload();
+  await p.locator("nav button").filter({ hasText: "Доска" }).click();
+  await boardTask.getByText("Проверка", { exact: true }).waitFor();
+  await manageColumns.click();
+  assert.equal(await editor.locator("input").first().inputValue(), "Ожидание");
+  await editor.locator("input").last().fill("Согласование");
+  await editor.getByText("Сохранить").click();
+  await boardTask.getByText("Согласование", { exact: true }).waitFor();
+  await manageColumns.click();
+  await editor.getByTitle("Удалить колонку").last().click();
+  await editor.getByText("Сохранить").click();
+  await boardTask.getByText("В работе", { exact: true }).waitFor();
+  const sameTask = cli("read", dates.id);
+  assert.equal(sameTask.folder, dates.folder);
+  assert.equal(sameTask.due, chosen);
+  assert.equal(sameTask.steps[0].done, true);
+  assert.equal(cli("search", "Проверить даты").length, 1);
+  await p.locator("nav button").filter({ hasText: "Календарь" }).click();
   await p.getByTitle("Напоминания", { exact: true }).click();
   await p.locator(".agenda strong").getByText("Проверить даты").click();
   assert.equal(
@@ -539,6 +891,49 @@ try {
     remind: "2099-03-10T18:30:00+02:00",
   });
   assert.equal(cli("read", planned.id).remind, "2099-03-10T16:30:00.000Z");
+  const bodyText = "я".repeat(999) + "🌍" + "Проект\n".repeat(700);
+  const stepNames = Array.from(
+    { length: 7 },
+    (_, i) => String(i) + "Ж".repeat(500),
+  );
+  const long = await invoke("add", {
+    name: "Paging fixture",
+    kind: "task",
+    body: bodyText,
+    steps: stepNames,
+  });
+  const first = await invoke("read", { id: long.id });
+  assert.equal(first.stepCount, 7);
+  assert.equal(first.nextOffset, 999);
+  const bytesOf = (value) => Buffer.byteLength(JSON.stringify(value));
+  console.log(
+    "MCP read bytes (full / first page)",
+    bytesOf(cli("read", long.id)),
+    bytesOf(first),
+  );
+  let full = first.body;
+  for (let offset = first.nextOffset; offset !== undefined;) {
+    const part = await invoke("read", { id: long.id, offset });
+    assert.ok(part.body.length);
+    full += part.body;
+    offset = part.nextOffset;
+  }
+  assert.equal(full, bodyText);
+  const collected = [];
+  for (let offset = 0; offset !== undefined;) {
+    const part = await invoke("read", { id: long.id, field: "steps", offset });
+    collected.push(...part.steps.map((step) => step.name));
+    assert.ok(part.nextOffset === undefined || part.nextOffset > offset);
+    offset = part.nextOffset;
+  }
+  assert.deepEqual(collected, stepNames);
+  for (const tool of ["folders", "search"]) {
+    const args = tool === "folders" ? {} : { query: "" };
+    const page = await invoke(tool, { ...args, limit: 1 });
+    assert.equal(page[0].nextOffset, 1);
+    const more = await invoke(tool, { ...args, limit: 1, offset: 1 });
+    assert.notEqual(page[0].id, more[0].id);
+  }
   const cliTask = cli(
     "add",
     "CLI reminder",
@@ -591,6 +986,10 @@ try {
     ]);
     const { rev, shortcuts: restoredShortcuts } = await restored.run("sync");
     assert.deepEqual(restoredShortcuts, shortcuts);
+    assert.equal(
+      (await restored.run("sync")).folderNotes[folder],
+      projectNotes,
+    );
     await restored.run("add", { name: "New after restore" });
     assert.equal((await restored.run("sync")).rev, rev + 1);
   } finally {
@@ -810,6 +1209,109 @@ try {
     .locator(".entry")
     .getByText("Reused attachment", { exact: true })
     .waitFor();
+  await p.locator("nav button").filter({ hasText: "Календарь" }).click();
+  const templateDay = await p
+    .locator(".monthDays [aria-pressed=true]")
+    .getAttribute("data-day");
+  await p.getByText("Создать", { exact: true }).click();
+  await p.getByText("Шаблоны задач", { exact: true }).click();
+  await p.getByRole("button", { name: "Исправление ошибки" }).click();
+  await p.getByLabel("Теги", { exact: true }).fill("Срочно, #срочно, Релиз");
+  await p.getByRole("button", { name: "Синий", exact: true }).click();
+  await p.getByRole("combobox", { name: "Повтор", exact: true }).click();
+  await p.getByRole("option", { name: "Ежедневно" }).click();
+  await p.getByText("Сохранить", { exact: true }).click();
+  await p.locator(".detail h2").getByText("Исправление ошибки").waitFor();
+  await p.locator(".detail footer").getByTitle("Другие действия").click();
+  const exporting = p.waitForEvent("download");
+  await p.getByRole("menuitem", { name: "Экспорт в Markdown" }).click();
+  const exported = await exporting;
+  assert.equal(exported.suggestedFilename(), "Исправление ошибки.md");
+  const text = readFileSync(await exported.path(), "utf8");
+  assert.ok(text.includes(templateDay));
+  assert.ok(text.includes("срочно, релиз"));
+  assert.ok(text.includes("Ежедневно"));
+  assert.ok(text.includes("- [ ] Проверить исправление"));
+  const bug = cli("read", cli("search", "Исправление ошибки")[0].id);
+  assert.equal(bug.due, templateDay);
+  assert.equal(bug.steps.length, 3);
+  assert.ok(bug.steps.every((step) => !step.done));
+  assert.equal("tags" in bug, false);
+  assert.equal("color" in bug, false);
+  assert.equal("repeat" in bug, false);
+  assert.deepEqual(
+    await ui("searchCards", { filters: { tag: "срочно", color: "red" } }),
+    [],
+  );
+  assert.deepEqual(
+    (await ui("searchCards", { filters: { tag: "срочно" } })).map(
+      ({ id }) => id,
+    ),
+    [bug.id],
+  );
+  await p.getByRole("button", { name: "#срочно", exact: true }).click();
+  await p.getByRole("combobox", { name: "Цвет метки" }).click();
+  await p.getByRole("option", { name: "Синий" }).click();
+  await p.getByTitle("Сохранить поиск").click();
+  await p.reload();
+  await p.locator("nav").getByText("#срочно · Синий", { exact: true }).click();
+  await p.locator(".entry").getByTitle("Синий").waitFor();
+  await p.locator(".entry").getByText("Исправление ошибки").waitFor();
+  assert.equal(await p.locator(".entry").count(), 1);
+  await p.locator("nav button").filter({ hasText: "Доска" }).click();
+  await p
+    .locator(".boardCard")
+    .filter({ hasText: "Исправление ошибки" })
+    .getByTitle("Синий")
+    .waitFor();
+  const snapshot = await ui("sync");
+  const task = snapshot.items.find((item) => item.id === bug.id);
+  assert.equal(task.repeat, "daily");
+  const putTask = (rev, item) => ui("put", { rev, item });
+  assert.equal(
+    (await requestOp("put", { rev: snapshot.rev, item: { ...task, due: "" } }))
+      .status,
+    400,
+  );
+  const scheduled = await putTask(snapshot.rev, {
+    ...task,
+    repeat: "monthly",
+    due: "2099-01-31",
+    remind: "2099-01-30T10:00:00Z",
+    steps: [{ name: "Test", done: true }],
+  });
+  const finish = (state) =>
+    putTask(state.rev, {
+      ...state.items.find((item) => item.id === bug.id),
+      done: true,
+    });
+  const feb = await finish(scheduled);
+  const rolled = feb.items.find((item) => item.id === bug.id);
+  assert.equal(rolled.due, "2099-02-28");
+  assert.equal(rolled.remind, "2099-02-27T10:00:00.000Z");
+  assert.equal(rolled.done, false);
+  assert.equal(rolled.steps[0].done, false);
+  assert.equal(rolled.color, "blue");
+  assert.equal(feb.items.length, scheduled.items.length);
+  assert.equal(
+    (
+      await requestOp("put", {
+        rev: scheduled.rev,
+        item: { ...task, done: true },
+      })
+    ).status,
+    400,
+  );
+  const march = await finish(feb);
+  assert.equal(
+    march.items.find((item) => item.id === bug.id).due,
+    "2099-03-31",
+  );
+  const undone = await ui("undo", { rev: march.rev });
+  assert.deepEqual(
+    undone.items.find((item) => item.id === bug.id),
+    rolled,
+  );
   assert.deepEqual(dialogs, []);
   console.log(
     "Local CLI, PostgreSQL, MCP, UI sync, undo, language and folders passed",

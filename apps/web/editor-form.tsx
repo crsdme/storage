@@ -4,6 +4,9 @@ import { Choice, DateField } from "./inputs";
 import { localTime } from "./calendar";
 import { words } from "./data";
 import { DescriptionField } from "./description-field";
+import { CardTemplates } from "./card-templates";
+import { RepeatField } from "./repeat-field";
+import { ColorPicker } from "./color-label";
 import type {
   Card,
   Folder as FolderRow,
@@ -21,6 +24,7 @@ type Props = {
   update: (next: Draft) => void;
   lang: Language;
   editingCard: boolean;
+  newCard: boolean;
   missingDestination: boolean;
   original: FolderRow | null;
   folders: FolderRow[];
@@ -34,12 +38,14 @@ type Props = {
   cancel: () => void;
   steps: React.ReactNode;
   attachments: React.ReactNode;
+  links: React.ReactNode;
 };
 export function EditorForm({
   draft,
   update,
   lang,
   editingCard,
+  newCard,
   missingDestination,
   original,
   folders,
@@ -53,6 +59,7 @@ export function EditorForm({
   cancel,
   steps,
   attachments,
+  links,
 }: Props) {
   const ru = lang === "ru",
     t = words[lang];
@@ -87,7 +94,13 @@ export function EditorForm({
                   aria-pressed={draft.type === n}
                   onClick={() => {
                     if (n !== draft.type)
-                      update({ ...draft, type: n, due: "", done: false });
+                      update({
+                        ...draft,
+                        type: n,
+                        due: "",
+                        done: false,
+                        repeat: null,
+                      });
                   }}
                 >
                   <Icon />
@@ -96,6 +109,9 @@ export function EditorForm({
               );
             })}
           </div>
+          {newCard && !busy && (
+            <CardTemplates draft={draft} update={update} ru={ru} />
+          )}
           <DescriptionField
             key={draft.id}
             body={draft.body}
@@ -122,6 +138,21 @@ export function EditorForm({
               change={(folder) => update({ ...draft, folder })}
             />
           </div>
+          <label className="prop cardTags">
+            <span>{ru ? "Теги" : "Tags"}</span>
+            <input
+              placeholder={ru ? "Через запятую" : "Separate with commas"}
+              value={draft.tags?.join(",") ?? ""}
+              onChange={(event) =>
+                update({ ...draft, tags: event.target.value.split(",") })
+              }
+            />
+          </label>
+          <ColorPicker
+            color={draft.color}
+            ru={ru}
+            change={(color) => update({ ...draft, color })}
+          />
           {missingDestination && (
             <small role="status">
               {ru
@@ -134,8 +165,13 @@ export function EditorForm({
               label={t[21]}
               russian={ru}
               value={draft.due}
-              change={(due) => update({ ...draft, due })}
+              change={(due) =>
+                update({ ...draft, due, repeat: due ? draft.repeat : null })
+              }
             />
+          )}
+          {draft.type === 31 && (
+            <RepeatField draft={draft} update={update} ru={ru} />
           )}
           <DateField
             alarm
@@ -190,6 +226,20 @@ export function EditorForm({
             change={(parent) => update({ ...draft, parent })}
           />
         </div>
+      )}
+      {editingCard && links}
+      {!editingCard && (
+        <textarea
+          aria-label={ru ? "Заметки папки" : "Folder notes"}
+          placeholder={
+            ru
+              ? "Описание, решения и договорённости"
+              : "Description, decisions and agreements"
+          }
+          maxLength={8000}
+          value={draft.body}
+          onChange={(event) => update({ ...draft, body: event.target.value })}
+        />
       )}
       <div className="actions">
         <button disabled={busy} type="button" onClick={cancel}>

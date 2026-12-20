@@ -21,17 +21,19 @@ export function Choice({
   options,
   change,
   folder = false,
+  align = "center",
 }: {
   label: string;
   value: string;
   options: [string, string][];
   change: (key: string) => void;
   folder?: boolean;
+  align?: "start" | "center" | "end";
 }) {
   return (
     <Select.Root
-      value={value || "__root"}
-      onValueChange={(key) => change(key === "__root" ? "" : key)}
+      value={"v:" + value}
+      onValueChange={(key) => change(key.slice(2))}
     >
       <Select.Trigger type="button" aria-label={label} className="choice">
         {folder && <Folder />}
@@ -42,6 +44,7 @@ export function Choice({
         <Select.Content
           className="choiceMenu"
           position="popper"
+          align={align}
           sideOffset={5}
           collisionPadding={12}
         >
@@ -49,7 +52,7 @@ export function Choice({
             {options.map(([key, text]) => (
               <Select.Item
                 key={key}
-                value={key || "__root"}
+                value={"v:" + key}
                 className="choiceItem"
               >
                 <Select.ItemText>{text}</Select.ItemText>

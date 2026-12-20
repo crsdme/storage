@@ -1,7 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
-import type { PanelWidths } from "../../packages/contracts";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import type { PanelWidths, UpdateStatus } from "../../packages/contracts";
 
 export function useDesktop() {
+  const [release, setRelease] = useState<UpdateStatus>();
+  const [checking, setChecking] = useState(false);
+  const checkUpdate = useCallback(async () => {
+    setChecking(true);
+    try {
+      setRelease(await window.storageDesktop!.checkUpdate());
+    } catch {
+      setRelease((old) => ({ current: old?.current || "", failed: true }));
+    } finally {
+      setChecking(false);
+    }
+  }, []);
   const [settings, update] =
     useState<
       Awaited<ReturnType<NonNullable<Window["storageDesktop"]>["readSettings"]>>
@@ -11,13 +23,32 @@ export function useDesktop() {
   }, []);
   const [widths, resize] = useState<PanelWidths>({});
   useEffect(() => {
+    if (!settings?.packaged) return;
+    void checkUpdate();
+    const timer = setInterval(checkUpdate, 30 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [settings?.packaged, checkUpdate]);
+  useEffect(() => {
     if (settings) resize(settings.widths);
   }, [settings?.widths]);
   const setLogin = async (enabled: boolean) => {
     const login = await window.storageDesktop?.setLogin(enabled);
     if (settings && typeof login === "boolean") update({ ...settings, login });
   };
-  return { settings, widths, resize, setLogin };
+  const chooseWorkspace = async (reset: boolean) => {
+    const workspace = await window.storageDesktop!.chooseWorkspace(reset);
+    update((current) => current && { ...current, workspace });
+  };
+  return {
+    settings,
+    widths,
+    resize,
+    setLogin,
+    chooseWorkspace,
+    release,
+    checking,
+    checkUpdate,
+  };
 }
 
 type Side = keyof PanelWidths;

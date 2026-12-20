@@ -246,6 +246,7 @@ nav h4 {
   flex: none;
 }
 .folder span,
+.favoriteFolder span,
 strong,
 .attachment span,
 .workspace header b,
@@ -634,13 +635,35 @@ article {
   align-items: center;
 }
 .steps input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #777780;
+  border-radius: 5px;
+  background: transparent;
   padding: 0;
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   margin: 0;
   flex: none;
-  accent-color: var(--blue);
   cursor: pointer;
+}
+.steps input[type="checkbox"]:hover,
+.steps input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.steps input[type="checkbox"]:checked {
+  background: #396bea;
+  border-color: #5986f6;
+}
+.steps input[type="checkbox"]:checked::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
 }
 .steps span {
   overflow-wrap: anywhere;

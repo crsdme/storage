@@ -5,6 +5,8 @@ import {
   type SearchFilters,
 } from "../../packages/contracts/search";
 import { Choice } from "./inputs";
+import { labelColors } from "../../packages/contracts";
+import { colorName } from "./color-label";
 
 export function searchFilterMatch(
   card: Card,
@@ -15,6 +17,8 @@ export function searchFilterMatch(
   return (
     (!filters.folder || withinFolder(card.folder)) &&
     (!filters.author || card.author === filters.author) &&
+    (!filters.tag || card.tags?.includes(filters.tag)) &&
+    (!filters.color || card.color === filters.color) &&
     (!filters.fileType ||
       card.files.some(
         (file) => fileExtension(file.name) === filters.fileType,
@@ -31,6 +35,7 @@ export function SearchFilterPanel({
   filters,
   folders,
   authors,
+  tags,
   fileTypes,
   invalidRange,
   change,
@@ -39,6 +44,7 @@ export function SearchFilterPanel({
   filters: SearchFilters;
   folders: [string, string][];
   authors: [string, string][];
+  tags: string[];
   fileTypes: [string, string][];
   invalidRange: boolean;
   change: (filters: SearchFilters) => void;
@@ -47,6 +53,8 @@ export function SearchFilterPanel({
   const labels = {
     folder: ru ? "Папка и подпапки" : "Folder and subfolders",
     author: ru ? "Кто создал" : "Created by",
+    tag: ru ? "Тег" : "Tag",
+    color: ru ? "Цвет метки" : "Label color",
     fileType: ru ? "Тип вложения" : "Attachment type",
     from: ru ? "Изменено с" : "Modified from",
     to: ru ? "Изменено по" : "Modified through",
@@ -73,6 +81,21 @@ export function SearchFilterPanel({
             authors,
             ru ? "Все авторы" : "All creators",
             filters.author || "",
+          ],
+          [
+            "tag",
+            tags.map((tag): [string, string] => [tag, "#" + tag]),
+            ru ? "Все теги" : "All tags",
+            "#" + filters.tag,
+          ],
+          [
+            "color",
+            labelColors.map((key): [string, string] => [
+              key,
+              colorName(key, ru),
+            ]),
+            ru ? "Все цвета" : "All colors",
+            "",
           ],
           [
             "fileType",

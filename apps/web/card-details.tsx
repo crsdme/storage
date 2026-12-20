@@ -1,5 +1,7 @@
 import type React from "react";
 import { Description } from "./description";
+import { ColorDot } from "./color-label";
+import { repeatName } from "./repeat-field";
 import {
   Pin,
   X,
@@ -25,7 +27,10 @@ type Props = {
   star: React.ReactNode;
   steps: React.ReactNode;
   attachments: React.ReactNode;
+  similar: React.ReactNode;
+  links: React.ReactNode;
   onPin: () => void;
+  onTag: (tag: string) => void;
   onClose: () => void;
   onEdit: () => void;
   moreLabel: string;
@@ -42,7 +47,10 @@ export function CardDetails({
   star,
   steps,
   attachments,
+  similar,
+  links,
   onPin,
+  onTag,
   onClose,
   onEdit,
   moreLabel,
@@ -51,7 +59,7 @@ export function CardDetails({
   const ru = lang === "ru",
     t = words[lang];
   return (
-    <aside className="detail" style={{ width: desktop.widths.right }}>
+    <aside className="detail">
       {window.storageDesktop && (
         <Grip
           side="right"
@@ -76,16 +84,28 @@ export function CardDetails({
           </button>
         </div>
       </header>
-      <div className="detailBody">
-        <h2>{x.name}</h2>
+      <div className="detailBody" key={x.id}>
+        <h2>
+          <ColorDot color={x.color} ru={ru} />
+          {x.name}
+        </h2>
+        {!!x.tags?.length && (
+          <div className="tagList">
+            {x.tags.map((tag) => (
+              <button key={tag} onClick={() => onTag(tag)}>
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
         <Description
-          key={x.id}
           body={x.body}
           markdown={x.bodyFormat === "markdown"}
           placeholder={t[24]}
           ru={ru}
         />
         {steps}
+        {x.repeat && <small>{repeatName(x.repeat, ru)}</small>}
         {x.done && x.doneAt && (
           <small>
             {ru ? "Выполнено" : "Completed"} · {reminderTime(x.doneAt)}
@@ -134,6 +154,8 @@ export function CardDetails({
             </div>
           ))}
         </dl>
+        {links}
+        {similar}
       </div>
 
       <footer>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { FolderInput, ListChecks, X } from "lucide-react";
+import { FolderInput, ListChecks, Trash2, X } from "lucide-react";
 import type { Card, Language } from "../../packages/contracts";
 
 export function useCardSelection(ordered: Card[], rev: number, scope: string) {
@@ -82,24 +82,38 @@ export function SelectionBar({
   count,
   busy,
   move,
+  remove,
   clear,
 }: {
   lang: Language;
   count: number;
   busy: boolean;
   move: () => void;
+  remove: () => void;
   clear: () => void;
 }) {
   const ru = lang === "ru";
   const clearLabel = ru ? "Снять выделение" : "Clear selection";
   return (
-    <div className="selectionBar">
+    <div
+      className="selectionBar"
+      role="group"
+      aria-label={ru ? "Выбранные карточки" : "Selected cards"}
+    >
       <span role="status">
         {ru ? `Выбрано: ${count}` : `Selected: ${count}`}
       </span>
       <button disabled={!count || busy} onClick={move}>
         <FolderInput />
         {ru ? "Переместить выбранное" : "Move selected"}
+      </button>
+      <button
+        className="removeSelected"
+        disabled={!count || busy}
+        onClick={remove}
+      >
+        <Trash2 />
+        {ru ? "Удалить выбранное" : "Delete selected"}
       </button>
       <button title={clearLabel} disabled={busy} onClick={clear}>
         <X />
