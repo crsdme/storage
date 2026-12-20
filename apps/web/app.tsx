@@ -1,11 +1,12 @@
 import { useLibraryDrag } from "./library-drag";
 import { EditorForm, types } from "./editor-form";
 import { FolderDelete } from "./folder-delete";
+import { FolderTree } from "./folder-tree";
 import { CardDetails } from "./card-details";
 import { Choice } from "./inputs";
 import { Keyboard, Palette, SlidersHorizontal, Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
-import { Ellipsis, FolderInput, FolderPlus, Command } from "lucide-react";
+import { FolderInput, FolderPlus, Command } from "lucide-react";
 import { Grip, useDesktop } from "./desktop";
 import "./style.css";
 import "./workspace.css";
@@ -29,7 +30,6 @@ import {
   Expand,
   PanelLeft,
   PanelRight,
-  ChevronRight,
   Search,
   Inbox,
   Sun,
@@ -820,52 +820,6 @@ function App({ initial }: { initial: Snapshot }) {
     moveFolder: (row, parent) => saveFolder(row, row[1], parent),
     importFiles: inboxInfo ? importFiles : undefined,
   });
-  function tree(parent?: string, depth = 0): React.ReactNode {
-    return folders
-      .filter((f) => f[2] === parent)
-      .map(([k, label]) => {
-        const children = folders.some((f) => f[2] === k),
-          open = !collapsed.includes(k);
-        return (
-          <React.Fragment key={k}>
-            <div
-              {...drag.source({ kind: "folder", row: folderIndex.get(k)! })}
-              {...drag.target(k)}
-              className={"folder " + (!q && view === k ? "active" : "")}
-              onContextMenu={(e) => !writing && openFolderMenu(k, e)}
-              style={{ paddingLeft: Math.min(depth, 5) * 12 }}
-            >
-              <button onClick={() => go(k)}>
-                {view === k ? <FolderOpen /> : <Folder />}
-                <span>{label}</span>
-              </button>
-              <button
-                className="more"
-                aria-label={moreLabel + " · " + label}
-                onClick={(e) => !writing && openFolderMenu(k, e)}
-              >
-                <Ellipsis />
-              </button>
-              {children && (
-                <button
-                  aria-label={label}
-                  onClick={() =>
-                    C(
-                      open
-                        ? [...collapsed, k]
-                        : collapsed.filter((x) => x !== k),
-                    )
-                  }
-                >
-                  <ChevronRight className={open ? "down" : ""} />
-                </button>
-              )}
-            </div>
-            {open && tree(k, depth + 1)}
-          </React.Fragment>
-        );
-      });
-  }
   function thumb(f: Attachment) {
     if (live)
       return f && /\.(png|jpe?g|gif|webp|avif|heic)$/i.test(f.name) ? (
@@ -1417,19 +1371,26 @@ function App({ initial }: { initial: Snapshot }) {
                 ))}
               </>
             )}
-            <h4 {...drag.target(null)}>
-              {t[6]}
-              <button
-                disabled={writing}
-                title={t[14]}
-                onClick={() => {
-                  folderEditor();
-                }}
-              >
-                <Plus />
-              </button>
-            </h4>
-            {tree()}
+            <FolderTree
+              folders={folders}
+              collapsed={collapsed}
+              view={view}
+              searching={!!q}
+              writing={writing}
+              lang={lang}
+              moreLabel={moreLabel}
+              drag={drag}
+              open={go}
+              menu={openFolderMenu}
+              create={() => folderEditor()}
+              toggle={(key) =>
+                C((old) =>
+                  old.includes(key)
+                    ? old.filter((item) => item !== key)
+                    : [...old, key],
+                )
+              }
+            />
           </nav>
           <footer>
             <button

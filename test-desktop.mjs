@@ -161,6 +161,13 @@ for (const first of [true, false]) {
         .locator('nav .folder[style*="12px"]')
         .filter({ hasText: "Sketches" })
         .waitFor();
+      const archiveToggle = archive
+        .getByRole("button", { name: "Archive", exact: true })
+        .last();
+      await archiveToggle.click();
+      await sketches.waitFor({ state: "detached" });
+      await archiveToggle.click();
+      await sketches.waitFor();
       await archive.dragTo(sketches);
       await sketches.dragTo(p.locator("nav h4").filter({ hasText: "Folders" }));
       await p
