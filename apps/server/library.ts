@@ -1,5 +1,7 @@
 import type { Transaction } from "@electric-sql/pglite";
 import { parseShortcuts } from "../../packages/contracts/shortcuts";
+import { hasSearchFilters } from "../../packages/contracts/search";
+import { findCards, searchFilters, searchKind } from "./search-cards";
 export type Library = Awaited<ReturnType<typeof library>>;
 import type {
   Session,
@@ -181,11 +183,20 @@ export async function library(home: string) {
       if (op === "searches") {
         const searches = z
           .array(
-            z.object({
-              query: z.string().trim().min(1).max(250),
-              filter: z.literal([9, 31, 32, 33]),
-              grid: z.boolean(),
-            }),
+            z
+              .object({
+                query: z.string().trim().max(250),
+                filter: searchKind,
+                grid: z.boolean(),
+                filters: searchFilters.optional(),
+              })
+              .refine(
+                (search) => !!search.query || hasSearchFilters(search.filters),
+                {
+                  message:
+                    "Enter a query or choose filters. / Введите запрос или выберите фильтры.",
+                },
+              ),
           )
           .max(50)
           .parse(arg.searches);
@@ -244,52 +255,8 @@ export async function library(home: string) {
       }
       if (op === "folders")
         return all(tx, "select id,name,parent from folders order by name");
-      if (op === "search") {
-        const term = z
-          .string()
-          .max(250)
-          .parse(arg.query ?? "")
-          .trim()
-          .normalize("NFC")
-          .toLowerCase();
-        const limit = z
-          .number()
-          .int()
-          .min(1)
-          .max(50)
-          .parse(arg.limit ?? 5);
-        const projection = `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'due' as due from cards`;
-        if (!term)
-          return all(
-            tx,
-            projection + " order by (data->>'time')::bigint desc,id limit $1",
-            [limit],
-          );
-        const match = `txt like $3 escape '!'
-          or to_tsvector('russian',txt) @@ plainto_tsquery('russian',$1)
-          or to_tsvector('english',txt) @@ plainto_tsquery('english',$1)`;
-        const hits = await all(
-          tx,
-          projection +
-            `
- where (${match}) or id in (
-   select r.card_id from attachment_text t
-   join card_attachment_refs r using(hash,format)
-   where ${match}
- )
- order by (lower(data->>'name')=$1) desc,(strpos(txt,$1)>0) desc,(${match}) desc,
-          (data->>'time')::bigint desc,id limit $2`,
-          [term, limit, "%" + term.replace(/[!%_]/g, "!$&") + "%"],
-        );
-        // Fuzzy matching over long texts is expensive and may bury exact results.
-        if (hits.length) return hits;
-        return all(
-          tx,
-          projection +
-            ` where $1 <% txt order by word_similarity($1,txt) desc,(data->>'time')::bigint desc,id limit $2`,
-          [term, limit],
-        );
-      }
+      if (op === "search" || op === "searchCards")
+        return findCards(tx, arg, op === "searchCards");
       if (op === "read") {
         const x = (
           await all(tx, "select data from cards where id=$1", [

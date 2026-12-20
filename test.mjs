@@ -32,6 +32,14 @@ try {
   await btn("Save");
   await p.locator(".detail").getByText("sample.txt").waitFor();
   await p.reload();
+  await p.getByTitle("Search filters", { exact: true }).click();
+  const filters = p.getByRole("region", { name: "Search filters" });
+  await filters.getByRole("combobox", { name: "Attachment type" }).click();
+  await p.getByRole("option", { name: ".txt", exact: true }).click();
+  await p.locator(".entry").getByText("Test card", { exact: true }).waitFor();
+  assert.equal(await p.locator(".entry").count(), 1);
+  await filters.getByRole("button", { name: "Clear filters" }).click();
+  await p.getByTitle("Search filters", { exact: true }).click();
   await p.getByPlaceholder("Search").fill("sample.txt");
   await p.locator(".entry").click();
   await btn("Edit");

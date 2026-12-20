@@ -685,6 +685,38 @@ nav [data-drop] {
 .selectionBar button:last-child {
   margin-left: auto;
 }
+.searchFilterPanel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.searchFilterField {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
+}
+.searchFilterField input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  color-scheme: dark;
+}
+.searchFilterField .choice {
+  min-width: 0;
+}
+.searchFilterPanel > button {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.searchFilterPanel [role="alert"] {
+  grid-column: 1 / -1;
+}
 .attachment button.attachmentPreview {
   width: 100%;
   min-height: 42px;

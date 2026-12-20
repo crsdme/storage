@@ -174,6 +174,7 @@ export async function serve() {
                   "searches",
                   "shortcuts",
                   "search",
+                  "searchCards",
                 ]
           ).includes(op)
         )

@@ -696,6 +696,120 @@ try {
   const copied = cli("import", docxFile, "--group", "Reused attachment");
   assert.equal((await ui("search", { query: "квантовый" }))[0].id, copied.id);
   assert.equal((await ui("sync")).indexRev, indexedSnapshot.indexRev);
+  const filterParent = await createFolder("Filter parent");
+  const filterChild = await createFolder("Filter child", filterParent[0]);
+  const scoped = cli(
+    "import",
+    docxFile,
+    "--group",
+    "Scoped document",
+    "--folder",
+    filterChild[0],
+    "--context",
+    "Search filter fixture",
+  );
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10);
+  const filters = {
+    folder: filterParent[0],
+    from: today,
+    to: today,
+    fileType: "docx",
+    author: "CLI",
+  };
+  const request = { query: "квантовый", limit: 1, kind: 33, filters };
+  assert.deepEqual(
+    (await ui("searchCards", request)).map(({ id }) => id),
+    [scoped.id],
+  );
+  assert.deepEqual(
+    (await ui("searchCards", { ...request, query: "" })).map(({ id }) => id),
+    [scoped.id],
+  );
+  for (const exclusion of [
+    { folder: "inbox", author: "MCP" },
+    { folder: filterChild[0], fileType: "pdf" },
+    { author: "You" },
+    { from: undefined, to: "2000-01-01" },
+  ]) {
+    assert.deepEqual(
+      await ui("searchCards", {
+        ...request,
+        filters: { ...filters, ...exclusion },
+      }),
+      [],
+    );
+  }
+  assert.deepEqual(await ui("searchCards", { ...request, kind: 31 }), []);
+  assert.equal(
+    (await requestOp("searchCards", request, session.agentKey)).status,
+    400,
+  );
+  assert.equal(
+    (
+      await requestOp("searchCards", {
+        ...request,
+        filters: { from: "2030-01-01", to: "2020-01-01" },
+      })
+    ).status,
+    400,
+  );
+
+  await searchBox.fill("");
+  await p.getByTitle("Фильтры поиска", { exact: true }).click();
+  const filterPanel = p.getByRole("region", {
+    name: "Фильтры поиска",
+    exact: true,
+  });
+  await filterPanel.getByRole("combobox", { name: "Папка и подпапки" }).click();
+  await p.getByRole("option", { name: "Filter parent", exact: true }).click();
+  await filterPanel.getByRole("combobox", { name: "Тип вложения" }).click();
+  await p.getByRole("option", { name: ".docx", exact: true }).click();
+  await filterPanel.getByRole("combobox", { name: "Кто создал" }).click();
+  await p.getByRole("option", { name: "CLI", exact: true }).click();
+  await filterPanel.getByLabel("Изменено с", { exact: true }).fill(today);
+  await filterPanel.getByLabel("Изменено по", { exact: true }).fill(today);
+  const scopedEntry = p
+    .locator(".entry")
+    .getByText("Scoped document", { exact: true });
+  await scopedEntry.waitFor();
+  assert.equal(await p.locator(".entry").count(), 1);
+  await p.getByTitle("Сохранить поиск", { exact: true }).click();
+  await p
+    .locator("nav .folder")
+    .getByText(/Filter parent.*[.]docx/)
+    .waitFor();
+  await p.reload();
+  await searchBox.waitFor();
+  await p.keyboard.press("Control+k");
+  await p
+    .getByRole("combobox", { name: "Команды и переходы" })
+    .fill("Filter parent .docx");
+  await p.getByRole("option", { name: /^Filter parent ·.*[.]docx/ }).click();
+  await scopedEntry.waitFor();
+  assert.equal(await p.locator(".entry").count(), 1);
+  assert.equal(
+    await filterPanel.getByLabel("Изменено по", { exact: true }).inputValue(),
+    today,
+  );
+  await p.keyboard.press("Control+k");
+  await p
+    .getByRole("combobox", { name: "Команды и переходы" })
+    .fill("квантовый");
+  await p
+    .getByRole("option", { name: "Искать в библиотеке «квантовый»" })
+    .click();
+  await scopedEntry.waitFor();
+  assert.equal(await searchBox.inputValue(), "квантовый");
+  await filterPanel
+    .getByRole("button", { name: "Сбросить фильтры", exact: true })
+    .click();
+  await p
+    .locator(".entry")
+    .getByText("Reused attachment", { exact: true })
+    .waitFor();
   assert.deepEqual(dialogs, []);
   console.log(
     "Local CLI, PostgreSQL, MCP, UI sync, undo, language and folders passed",

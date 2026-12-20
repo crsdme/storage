@@ -1,3 +1,11 @@
+import {
+  fileExtension,
+  hasSearchFilters,
+  modifiedRange,
+  sameSearchFilters,
+  type SearchFilters,
+} from "../../packages/contracts/search";
+import { SearchFilterPanel, searchFilterMatch } from "./search-filters";
 import { defaults as defaultShortcuts } from "../../packages/contracts/shortcuts";
 import { useLibraryDrag } from "./library-drag";
 import { EditorForm, types } from "./editor-form";
@@ -45,6 +53,7 @@ import {
   PanelLeft,
   PanelRight,
   Search,
+  SlidersHorizontal,
   Inbox,
   Sun,
   Star,
@@ -168,6 +177,8 @@ function App({ initial }: { initial: Snapshot }) {
     [view, V] = use<string>(start),
     [id, I] = use<Card["id"] | null>(live ? null : 1),
     [q, Q] = use(""),
+    [searchFilters, setSearchFilters] = use<SearchFilters>({}),
+    [filtersOpen, setFiltersOpen] = use(false),
     [filter, F] = use(9),
     [modal, M] = use(""),
     [draft, D] = use<Card & { parent?: string }>(emptyDraft()),
@@ -210,11 +221,19 @@ function App({ initial }: { initial: Snapshot }) {
           hour12: false,
         })
       : date(x);
+  const query = q.trim();
+  const filtersActive = hasSearchFilters(searchFilters);
+  const searching = !!query || filtersActive;
+  const invalidRange =
+    !!searchFilters.from &&
+    !!searchFilters.to &&
+    searchFilters.from > searchFilters.to;
+  const searchKey = JSON.stringify([query, filter, searchFilters]);
   const selected = items.find((x) => x.id === id),
     current = folders.find((f) => f[0] === view),
-    title = q ? t[63] : name(view);
+    title = searching ? t[63] : name(view);
   const folder = current ? view : "inbox";
-  const calendar = !q && view === "calendar";
+  const calendar = !searching && view === "calendar";
   const reminderTime = (value: string | number) =>
     new Date(value).toLocaleString(lang, {
       year:
@@ -239,20 +258,25 @@ function App({ initial }: { initial: Snapshot }) {
       files: x.files.length > 0,
     })[v] ?? x.folder === v;
   const [suggestions, setSuggestions] = use<{
-    q: string;
+    key: string;
     rev?: number;
     ranks: Map<Card["id"], number>;
   } | null>(null);
   const [indexRev, setIndexRev] = use(initial.indexRev ?? 0);
   useEffect(() => {
-    if (!live || !q.trim()) return;
+    if (!live || !query || invalidRange) return;
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const found = await api("search", { query: q.trim(), limit: 50 });
+        const found = await api("searchCards", {
+          query,
+          filters: searchFilters,
+          kind: filter,
+          limit: 50,
+        });
         if (active)
           setSuggestions({
-            q,
+            key: searchKey,
             rev: db.rev,
             ranks: new Map(
               found.map((x: Pick<Card, "id">, i: number) => [x.id, i]),
@@ -266,26 +290,37 @@ function App({ initial }: { initial: Snapshot }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [q, db.rev, indexRev]);
+  }, [searchKey, db.rev, indexRev]);
   const ranks =
-    suggestions?.q === q && suggestions.rev === db.rev
+    suggestions?.key === searchKey && suggestions.rev === db.rev
       ? suggestions.ranks
       : null;
-  const results = items.filter((x) =>
-    q
-      ? ranks?.has(x.id) ||
-        [
-          x.name,
-          x.body,
-          name(x.folder),
-          ...(x.steps || []).map((s) => s.name),
-          ...x.files.map((f) => f.name),
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(q.trim().toLowerCase())
-      : matches(x, view),
-  );
+  const range = modifiedRange(searchFilters);
+  const withinFolder = (key: string) =>
+    pathTo(key).includes(searchFilters.folder ?? "");
+  const results = items.filter((x) => {
+    if (!searching) return matches(x, view);
+    if (
+      invalidRange ||
+      !searchFilterMatch(x, searchFilters, range, withinFolder)
+    )
+      return false;
+    return (
+      !query ||
+      ranks?.has(x.id) ||
+      [
+        x.name,
+        x.body,
+        name(x.folder),
+        ...(x.steps || []).map((step) => step.name),
+        ...x.files.map((file) => file.name),
+      ]
+        .join(" ")
+        .normalize("NFC")
+        .toLowerCase()
+        .includes(query.normalize("NFC").toLowerCase())
+    );
+  });
   const rows = results
     .filter(
       (x) =>
@@ -297,7 +332,7 @@ function App({ initial }: { initial: Snapshot }) {
         Number(!!a.done) - Number(!!b.done) ||
         (b.time ?? 0) - (a.time ?? 0),
     );
-  const isToday = view === "today" && !q;
+  const isToday = view === "today" && !searching;
   const overdue = (x: Card) => x.due && x.due < today;
   const groups = isToday
     ? ([
@@ -311,9 +346,9 @@ function App({ initial }: { initial: Snapshot }) {
   const selection = useCardSelection(
     groups.flatMap(([, cards]) => cards),
     db.rev ?? 0,
-    JSON.stringify([view, q, filter, calendar ? selectedDay : null]),
+    JSON.stringify([view, searchKey, calendar ? selectedDay : null]),
   );
-  const activity = !q && view === "activity";
+  const activity = !searching && view === "activity";
   const alarms = items
     .filter((x): x is Card & { remind: string } => !!x.remind && !x.done)
     .sort((a, b) => Date.parse(a.remind) - Date.parse(b.remind));
@@ -321,13 +356,25 @@ function App({ initial }: { initial: Snapshot }) {
   const upcoming = alarms.slice(past.length);
   const ru = lang === "ru";
   const savedIndex = searches.findIndex(
-    (s) => s.query === q.trim() && s.filter === filter && s.grid === grid,
+    (s) =>
+      s.query === query &&
+      s.filter === filter &&
+      s.grid === grid &&
+      sameSearchFilters(s.filters, searchFilters),
   );
   const unpinLabel = ru ? "Убрать поиск" : "Remove saved search";
   async function saveQuery(index: number) {
     const next =
       index === -1
-        ? [...searches, { query: q.trim(), filter, grid }]
+        ? [
+            ...searches,
+            {
+              query,
+              filter,
+              grid,
+              filters: filtersActive ? searchFilters : undefined,
+            },
+          ]
         : searches.filter((s, i) => i !== index);
     if (live && !(await change("searches", { searches: next }))) return;
     if (!live) localStorage.savedSearches = JSON.stringify(next);
@@ -478,8 +525,12 @@ function App({ initial }: { initial: Snapshot }) {
       if (e.key === "Escape") {
         if (selection.enabled) {
           if (!busy) selection.clear();
-        } else if (q) Q("");
-        else I(null);
+        } else if (filtersOpen && !document.querySelector(".choiceMenu")) {
+          setFiltersOpen(false);
+        } else if (searching && !document.querySelector(".choiceMenu")) {
+          Q("");
+          setSearchFilters({});
+        } else if (!filtersOpen) I(null);
       }
     };
     window.addEventListener("keydown", fn);
@@ -523,6 +574,8 @@ function App({ initial }: { initial: Snapshot }) {
     V(k);
     I(null);
     Q("");
+    setSearchFilters({});
+    setFiltersOpen(false);
     F(9);
     G(k === "files");
     if (innerWidth <= 960) S(false);
@@ -628,7 +681,7 @@ function App({ initial }: { initial: Snapshot }) {
     try {
       if (await commit(card)) {
         setQuick("");
-        if (q || !matches(card, view)) go(card.folder);
+        if (searching || !matches(card, view)) go(card.folder);
         else if (filter !== 9 && filter !== card.type) F(9);
         I(card.id);
       }
@@ -820,7 +873,7 @@ function App({ initial }: { initial: Snapshot }) {
       if (
         (!items.some((y) => y.id === x.id) && !calendar) ||
         !matches(x, view) ||
-        q
+        searching
       )
         go(x.folder);
       F(9);
@@ -1057,7 +1110,7 @@ function App({ initial }: { initial: Snapshot }) {
                       <span className="blurb">{x.body.slice(0, 150)}</span>
                     )}
                     <small>
-                      {q || !current ? name(x.folder) : t[x.type]}
+                      {searching || !current ? name(x.folder) : t[x.type]}
                       {x.author !== "You" && (
                         <>
                           {" "}
@@ -1165,6 +1218,40 @@ function App({ initial }: { initial: Snapshot }) {
   const folderLabel = ru ? "Изменить папку" : "Edit folder";
   const paletteLabel = ru ? "Команды и переходы" : "Commands and navigation";
   const moveLabel = ru ? "Переместить в папку" : "Move to folder";
+  const filterLabel = ru ? "Фильтры поиска" : "Search filters";
+  const savedLabel = ru ? "Сохранённый поиск" : "Saved searches";
+  function searchLabel(search: SavedSearch) {
+    const {
+      folder,
+      from,
+      to,
+      fileType,
+      author: creator,
+    } = search.filters ?? {};
+    return [
+      search.query,
+      folder &&
+        (validDestination(folder)
+          ? pathLabel(folder)
+          : ru
+            ? "Удалённая папка"
+            : "Deleted folder"),
+      (from || to) && [from || "…", to || "…"].join(" – "),
+      fileType && "." + fileType,
+      creator && author(creator),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  function openSavedSearch(search: SavedSearch) {
+    Q(search.query);
+    F(search.filter);
+    G(search.grid);
+    setSearchFilters(search.filters ?? {});
+    setFiltersOpen(hasSearchFilters(search.filters));
+    I(null);
+    if (innerWidth <= 960) S(false);
+  }
   function renderPopup() {
     if (!popup) return null;
     let actions: Action[] = [];
@@ -1196,6 +1283,12 @@ function App({ initial }: { initial: Snapshot }) {
           },
         },
         {
+          icon: SlidersHorizontal,
+          label: filterLabel,
+          group,
+          run: () => setFiltersOpen(true),
+        },
+        {
           icon: PanelLeft,
           label: t[61],
           hint: shortcutLabel(shortcuts.sidebar),
@@ -1218,6 +1311,12 @@ function App({ initial }: { initial: Snapshot }) {
             M("settings");
           },
         },
+        ...searches.map((search) => ({
+          icon: Search,
+          label: searchLabel(search),
+          group: savedLabel,
+          run: () => openSavedSearch(search),
+        })),
         ...views.map((key, i) => ({
           icon: icons[i],
           label: t[labels[i]],
@@ -1335,6 +1434,15 @@ function App({ initial }: { initial: Snapshot }) {
         actions={actions}
         point={point}
         close={() => pop(null)}
+        onSearch={
+          popup.kind === "commands"
+            ? (term) => {
+                Q(term);
+                F(9);
+                I(null);
+              }
+            : undefined
+        }
       />
     );
   }
@@ -1416,7 +1524,7 @@ function App({ initial }: { initial: Snapshot }) {
                 <button
                   key={k}
                   {...(k === "inbox" ? drag.target(k) : {})}
-                  className={view === k && !q ? "active" : ""}
+                  className={view === k && !searching ? "active" : ""}
                   onClick={() => go(k)}
                 >
                   <Icon />
@@ -1432,24 +1540,18 @@ function App({ initial }: { initial: Snapshot }) {
             })}
             {searches.length > 0 && (
               <>
-                <h4>{ru ? "Сохранённый поиск" : "Saved searches"}</h4>
+                <h4>{savedLabel}</h4>
                 {searches.map((s, i) => (
                   <div
                     className={"folder " + (savedIndex === i ? "active" : "")}
                     key={i}
                   >
                     <button
-                      title={s.query}
-                      onClick={() => {
-                        Q(s.query);
-                        F(s.filter);
-                        G(s.grid);
-                        I(null);
-                        if (innerWidth <= 960) S(false);
-                      }}
+                      title={searchLabel(s)}
+                      onClick={() => openSavedSearch(s)}
                     >
                       <Search />
-                      <span>{s.query}</span>
+                      <span>{searchLabel(s)}</span>
                       {s.filter !== 9 && <small>{t[s.filter]}</small>}
                     </button>
                     <button title={unpinLabel} onClick={() => saveQuery(i)}>
@@ -1463,7 +1565,7 @@ function App({ initial }: { initial: Snapshot }) {
               folders={folders}
               collapsed={collapsed}
               view={view}
-              searching={!!q}
+              searching={searching}
               writing={writing}
               lang={lang}
               moreLabel={moreLabel}
@@ -1510,6 +1612,15 @@ function App({ initial }: { initial: Snapshot }) {
           <span className="slash">/</span>
           <b>{title}</b>
           <div className="actions">
+            <button
+              disabled={writing}
+              title={filterLabel}
+              aria-expanded={filtersOpen}
+              aria-controls="search-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal className={filtersActive ? "blue" : ""} />
+            </button>
             <button
               disabled={writing}
               className="commandLink"
@@ -1584,6 +1695,39 @@ function App({ initial }: { initial: Snapshot }) {
                     </button>
                   )}
                 </div>
+                {filtersOpen && !writing && (
+                  <SearchFilterPanel
+                    lang={lang}
+                    filters={searchFilters}
+                    invalidRange={invalidRange}
+                    folders={[
+                      ["inbox", t[0]],
+                      ...folders.map(([key]): [string, string] => [
+                        key,
+                        pathLabel(key),
+                      ]),
+                    ]}
+                    authors={[...new Set(items.map((card) => card.author))]
+                      .sort((a, b) => author(a).localeCompare(author(b), lang))
+                      .map((key) => [key, author(key)])}
+                    fileTypes={[
+                      ...new Set(
+                        items.flatMap((card) =>
+                          card.files.map((file) => fileExtension(file.name)),
+                        ),
+                      ),
+                    ]
+                      .filter(
+                        (extension) => extension && extension.length <= 60,
+                      )
+                      .sort()
+                      .map((extension) => [extension, "." + extension])}
+                    change={(next) => {
+                      setSearchFilters(next);
+                      I(null);
+                    }}
+                  />
+                )}
                 {!activity ? (
                   <>
                     {calendar ? (
@@ -1611,7 +1755,7 @@ function App({ initial }: { initial: Snapshot }) {
                           </button>
                         ))}
                         <div className="actions">
-                          {q.trim() && (
+                          {searching && !invalidRange && (
                             <button
                               title={
                                 savedIndex === -1
@@ -1668,7 +1812,7 @@ function App({ initial }: { initial: Snapshot }) {
                     ))}
                     {!rows.length &&
                       (inboxInfo &&
-                      !q &&
+                      !searching &&
                       filter === 9 &&
                       (current || ["inbox", "files"].includes(view)) ? (
                         <div className="capture">

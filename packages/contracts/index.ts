@@ -1,4 +1,5 @@
 import type { Shortcuts } from "./shortcuts";
+import type { SearchFilters } from "./search";
 
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";
@@ -40,7 +41,12 @@ export type Activity = Pick<Card, "id" | "name" | "author" | "time"> & {
   batchMove?: boolean;
   recoverable?: boolean;
 };
-export type Search = { query: string; grid: boolean; filter: number };
+export type Search = {
+  query: string;
+  grid: boolean;
+  filter: number;
+  filters?: SearchFilters;
+};
 export type Preferences = Record<
   | "compact"
   | "counts"

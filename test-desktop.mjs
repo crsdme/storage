@@ -429,6 +429,24 @@ for (const first of [true, false]) {
         .locator(".entry")
         .getByText("Packaged search fixture", { exact: true })
         .waitFor();
+      await p.getByTitle("Search filters", { exact: true }).click();
+      const filters = p.getByRole("region", {
+        name: "Search filters",
+        exact: true,
+      });
+      await filters.getByRole("combobox", { name: "Attachment type" }).click();
+      await p.getByRole("option", { name: ".txt", exact: true }).click();
+      await filters.getByRole("combobox", { name: "Created by" }).click();
+      await p.getByRole("option", { name: "CLI", exact: true }).click();
+      await p
+        .locator(".entry")
+        .getByText("Packaged search fixture", { exact: true })
+        .waitFor();
+      await p.getByTitle("Save search", { exact: true }).click();
+      await p
+        .locator("nav .folder")
+        .getByText(/amphibian.*[.]txt/)
+        .waitFor();
     }
   } finally {
     await app.evaluate(({ dialog }) => {

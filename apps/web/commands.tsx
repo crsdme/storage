@@ -16,12 +16,14 @@ export function Actions({
   point,
   close,
   ru,
+  onSearch,
 }: {
   actions: Action[];
   title: string;
   point?: Point;
   close: () => void;
   ru: boolean;
+  onSearch?: (query: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -33,7 +35,17 @@ export function Actions({
       (a.label + " " + (a.group || "")).toLocaleLowerCase().includes(word),
     ),
   );
+  const term = query.trim();
   const results = matches.slice(0, limit);
+  if (onSearch && term)
+    results.push({
+      icon: Search,
+      label:
+        (ru ? "Искать в библиотеке «" : "Search library for “") +
+        term +
+        (ru ? "»" : "”"),
+      run: () => onSearch(term),
+    });
   const selected = Math.max(0, Math.min(index, results.length - 1));
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -110,6 +122,7 @@ export function Actions({
             aria-label={title}
             placeholder={title}
             value={query}
+            maxLength={onSearch ? 250 : undefined}
             onChange={(e) => {
               setLimit(80);
               setQuery(e.target.value);
@@ -153,7 +166,7 @@ export function Actions({
             </button>
           </React.Fragment>
         ))}
-        {results.length < matches.length && (
+        {limit < matches.length && (
           <button onClick={() => setLimit(limit + 80)}>
             {ru ? "Показать ещё" : "Show more"}
           </button>
