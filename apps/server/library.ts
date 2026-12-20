@@ -1,4 +1,5 @@
 import type { Transaction } from "@electric-sql/pglite";
+import { parseShortcuts } from "../../packages/contracts/shortcuts";
 export type Library = Awaited<ReturnType<typeof library>>;
 import type {
   Session,
@@ -30,6 +31,7 @@ export const fields = {
 };
 const card = z.object({
   ...fields,
+  bodyFormat: z.literal("markdown").optional(),
   id,
   type: z.literal([31, 32, 33]),
   star: z.boolean().default(false),
@@ -130,6 +132,13 @@ export async function library(home: string) {
         (await all(tx, "select value from preferences where key='searches'"))[0]
           ?.value || "[]",
       ),
+      shortcuts: parseShortcuts(
+        JSON.parse(
+          (
+            await all(tx, "select value from preferences where key='shortcuts'")
+          )[0]?.value || "null",
+        ),
+      ),
       preferences: Object.fromEntries(
         (
           await all(
@@ -155,6 +164,16 @@ export async function library(home: string) {
   async function run(op: string, arg: Record<string, any> = {}, actor = "CLI") {
     return db.transaction(async (tx) => {
       let rev = await revision(tx);
+      if (op === "shortcuts") {
+        const shortcuts = parseShortcuts(arg.shortcuts);
+        if (!shortcuts)
+          throw Error("Invalid shortcuts. / Недопустимые сочетания клавиш.");
+        await tx.query(
+          "insert into preferences values ('shortcuts',$1) on conflict(key) do update set value=excluded.value",
+          [JSON.stringify(shortcuts)],
+        );
+        return { rev };
+      }
       if (op === "searches") {
         const searches = z
           .array(

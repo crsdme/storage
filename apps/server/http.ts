@@ -172,6 +172,7 @@ export async function serve() {
                   "previous",
                   "preference",
                   "searches",
+                  "shortcuts",
                   "search",
                 ]
           ).includes(op)

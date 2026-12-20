@@ -1,6 +1,6 @@
-import React, { useState as use } from "react";
+import type React from "react";
+import { Description } from "./description";
 import {
-  Link2,
   Pin,
   X,
   Folder,
@@ -14,66 +14,6 @@ import {
 import { Grip, type useDesktop } from "./desktop";
 import { words } from "./data";
 import type { Card, Language } from "../../packages/contracts";
-function Description({
-  body,
-  placeholder,
-  ru,
-}: {
-  body: string;
-  placeholder: string;
-  ru: boolean;
-}) {
-  const [status, setStatus] = use("idle");
-  const last = body.trimEnd().split("\n").at(-1)?.trim() || "";
-  const thread =
-    /^\[([^\]\r\n]{1,240})\]\(t3-thread:\/\/v2\/[a-z0-9_-]{1,100}\/[a-z0-9_-]{1,100}\)$/i.exec(
-      last,
-    );
-  if (!thread) return <p>{body || placeholder}</p>;
-  const intro = body.trimEnd().slice(0, -last.length).trimEnd();
-  return (
-    <>
-      {intro && <p>{intro}</p>}
-      <button
-        type="button"
-        className="threadLink"
-        title={last}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(last);
-            setStatus("copied");
-          } catch {
-            setStatus("select");
-          }
-        }}
-      >
-        <Link2 />
-        <span>
-          {thread[1]}
-          <small>
-            {status === "copied"
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать ссылку T3"
-                : "Copy T3 thread link"}
-          </small>
-        </span>
-      </button>
-      {status === "select" && (
-        <input
-          aria-label="T3"
-          readOnly
-          autoFocus
-          onFocus={(e) => e.target.select()}
-          value={last}
-        />
-      )}
-    </>
-  );
-}
-
 type Props = {
   card: Card;
   desktop: ReturnType<typeof useDesktop>;
@@ -138,7 +78,13 @@ export function CardDetails({
       </header>
       <div className="detailBody">
         <h2>{x.name}</h2>
-        <Description key={x.id} body={x.body} placeholder={t[24]} ru={ru} />
+        <Description
+          key={x.id}
+          body={x.body}
+          markdown={x.bodyFormat === "markdown"}
+          placeholder={t[24]}
+          ru={ru}
+        />
         {steps}
         {x.done && x.doneAt && (
           <small>

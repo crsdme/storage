@@ -1,3 +1,4 @@
+import { defaults as defaultShortcuts } from "../../packages/contracts/shortcuts";
 import { useLibraryDrag } from "./library-drag";
 import { EditorForm, types } from "./editor-form";
 import { FolderDelete } from "./folder-delete";
@@ -11,6 +12,12 @@ import {
   useCardSelection,
 } from "./card-selection";
 import { SettingsPanel, type SettingsPage } from "./settings-panel";
+import {
+  loadShortcuts,
+  matchesShortcut,
+  saveShortcuts,
+  shortcutLabel,
+} from "./shortcuts";
 import { Bot } from "lucide-react";
 import { Actions, type Action, type Point } from "./commands";
 import { FolderInput, FolderPlus, Command } from "lucide-react";
@@ -141,6 +148,9 @@ function App({ initial }: { initial: Snapshot }) {
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
   const [settingsPage, choosePage] = use<SettingsPage>("general");
+  const [shortcuts, setShortcuts] = use(() =>
+    live ? (initial.shortcuts ?? defaultShortcuts) : loadShortcuts(),
+  );
   const [searches, saveSearches] = use<SavedSearch[]>(
     () => initial.searches || JSON.parse(localStorage.savedSearches || "[]"),
   );
@@ -418,11 +428,12 @@ function App({ initial }: { initial: Snapshot }) {
 
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || popup || folderDeletion) return;
+      if (e.defaultPrevented || e.isComposing || popup || folderDeletion)
+        return;
       if (modal) {
         if (
-          e.ctrlKey &&
-          e.key === "Enter" &&
+          (modal === "edit" || modal === "folder") &&
+          matchesShortcut(e, shortcuts.saveEditor) &&
           !busy &&
           !document.querySelector(".choiceMenu,.dateMenu")
         ) {
@@ -439,25 +450,25 @@ function App({ initial }: { initial: Snapshot }) {
           M("");
         return;
       }
-      if (e.ctrlKey && e.code === "Comma") {
+      if (matchesShortcut(e, shortcuts.settings)) {
         e.preventDefault();
         choosePage("general");
         M("settings");
       }
-      if (e.ctrlKey && e.code === "KeyK") {
+      if (matchesShortcut(e, shortcuts.commands)) {
         e.preventDefault();
         pop({ kind: "commands" });
       }
-      if (e.ctrlKey && e.code === "KeyN") {
+      if (matchesShortcut(e, shortcuts.newCard)) {
         e.preventDefault();
         edit();
       }
-      if (e.ctrlKey && e.code === "KeyF") {
+      if (matchesShortcut(e, shortcuts.search)) {
         e.preventDefault();
         S(true);
         setTimeout(() => input.current?.focus(), 30);
       }
-      if (e.ctrlKey && e.code === "KeyB") {
+      if (matchesShortcut(e, shortcuts.sidebar)) {
         e.preventDefault();
         S(!side);
       }
@@ -469,7 +480,21 @@ function App({ initial }: { initial: Snapshot }) {
       }
     };
     window.addEventListener("keydown", fn);
-    return () => window.removeEventListener("keydown", fn);
+    const unsubscribe = window.storageDesktop?.onOpenSettings?.(() => {
+      if (
+        !modal &&
+        !popup &&
+        !folderDeletion &&
+        !document.querySelector("dialog[open]")
+      ) {
+        choosePage("general");
+        M("settings");
+      }
+    });
+    return () => {
+      window.removeEventListener("keydown", fn);
+      unsubscribe?.();
+    };
   });
   function save(next: Snapshot, waitForCommit = false) {
     const tx = request.result.transaction("demo", "readwrite");
@@ -1153,7 +1178,7 @@ function App({ initial }: { initial: Snapshot }) {
         {
           icon: SquarePen,
           label: t[35],
-          hint: "Ctrl N",
+          hint: shortcutLabel(shortcuts.newCard),
           run: () => edit(),
           group,
         },
@@ -1161,17 +1186,22 @@ function App({ initial }: { initial: Snapshot }) {
         {
           icon: Search,
           label: t[30],
-          hint: "Ctrl F",
+          hint: shortcutLabel(shortcuts.search),
           run: () => {
             S(true);
             setTimeout(() => input.current?.focus(), 30);
           },
         },
-        { icon: PanelLeft, label: t[61], hint: "Ctrl B", run: () => S(!side) },
+        {
+          icon: PanelLeft,
+          label: t[61],
+          hint: shortcutLabel(shortcuts.sidebar),
+          run: () => S(!side),
+        },
         {
           icon: Settings,
           label: t[7],
-          hint: "Ctrl ,",
+          hint: shortcutLabel(shortcuts.settings),
           run: () => {
             choosePage("general");
             M("settings");
@@ -1369,7 +1399,7 @@ function App({ initial }: { initial: Snapshot }) {
                   <X />
                 </button>
               ) : (
-                <kbd>Ctrl F</kbd>
+                <kbd>{shortcutLabel(shortcuts.search)}</kbd>
               )}
             </label>
             <button disabled={writing} title={t[35]} onClick={() => edit()}>
@@ -1480,11 +1510,13 @@ function App({ initial }: { initial: Snapshot }) {
             <button
               disabled={writing}
               className="commandLink"
-              title={paletteLabel + " (Ctrl+K)"}
+              title={
+                paletteLabel + " (" + shortcutLabel(shortcuts.commands) + ")"
+              }
               onClick={() => pop({ kind: "commands" })}
             >
               <Command />
-              <kbd>Ctrl K</kbd>
+              <kbd>{shortcutLabel(shortcuts.commands)}</kbd>
             </button>
             <button
               disabled={writing}
@@ -1758,10 +1790,19 @@ function App({ initial }: { initial: Snapshot }) {
                   aria-label={t[35]}
                   onChange={(e) => setQuick(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    if (e.nativeEvent.isComposing || e.repeat || busy) return;
+                    if (matchesShortcut(e.nativeEvent, shortcuts.expandQuick)) {
                       e.preventDefault();
-                      if (e.ctrlKey) expandQuick();
-                      else void addQuick();
+                      expandQuick();
+                    } else if (
+                      e.key === "Enter" &&
+                      !e.ctrlKey &&
+                      !e.altKey &&
+                      !e.metaKey &&
+                      !e.shiftKey
+                    ) {
+                      e.preventDefault();
+                      void addQuick();
                     }
                   }}
                 />
@@ -1779,8 +1820,12 @@ function App({ initial }: { initial: Snapshot }) {
                   <button
                     title={
                       ru
-                        ? "Открыть редактор (Ctrl+Enter)"
-                        : "Expand editor (Ctrl+Enter)"
+                        ? "Открыть редактор (" +
+                          shortcutLabel(shortcuts.expandQuick) +
+                          ")"
+                        : "Expand editor (" +
+                          shortcutLabel(shortcuts.expandQuick) +
+                          ")"
                     }
                     disabled={busy}
                     onClick={expandQuick}
@@ -1869,6 +1914,13 @@ function App({ initial }: { initial: Snapshot }) {
           inboxInfo={inboxInfo}
           reminderLabel={reminderLabel}
           paletteLabel={paletteLabel}
+          shortcuts={shortcuts}
+          updateShortcuts={async (next) => {
+            if (live && !(await change("shortcuts", { shortcuts: next })))
+              return;
+            if (!live) saveShortcuts(next);
+            setShortcuts(next);
+          }}
           busy={busy}
           close={() => M("")}
           setLanguage={async (code) => {

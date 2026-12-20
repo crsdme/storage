@@ -64,6 +64,42 @@ try {
   await p.locator("nav .folder").getByText("Ideas", { exact: true }).click();
   await batch.nth(1).waitFor();
   assert.equal(await batch.count(), 2);
+  await btn("New");
+  await p.getByPlaceholder("Title").fill("Markdown draft");
+  const markdown = [
+    "## Preview heading",
+    "",
+    "- **First item**",
+    "- `code`",
+    "",
+    "[Web](https://example.invalid/path) [Blocked](javascript:void(0))",
+    "",
+    "![Image caption](https://example.invalid/image.png)",
+    "",
+    "<b>Raw HTML</b>",
+  ].join("\n");
+  await p.getByPlaceholder("Add a description…").fill(markdown);
+  await p.getByRole("checkbox", { name: "Markdown" }).check();
+  await btn("Preview");
+  const preview = p.getByRole("region", { name: "Markdown preview" });
+  await preview.getByRole("heading", { name: "Preview heading" }).waitFor();
+  assert.equal(await preview.locator("li").count(), 2);
+  assert.equal(
+    await preview.getByRole("link", { name: "Web" }).getAttribute("href"),
+    "https://example.invalid/path",
+  );
+  assert.equal(await preview.getByRole("link", { name: "Blocked" }).count(), 0);
+  assert.equal(await preview.locator("img, b").count(), 0);
+  await btn("Back to editing");
+  assert.equal(
+    await p.getByPlaceholder("Add a description…").inputValue(),
+    markdown,
+  );
+  await btn("Save");
+  await p
+    .locator(".detail .markdownBody")
+    .getByRole("heading", { name: "Preview heading" })
+    .waitFor();
   await btn("Settings");
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();

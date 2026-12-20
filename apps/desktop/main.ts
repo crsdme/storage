@@ -7,6 +7,7 @@ import {
   ipcMain,
   nativeImage,
   session,
+  shell,
 } from "electron";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -44,11 +45,7 @@ function refreshTray() {
         label: ru ? "Настройки" : "Settings",
         click: () => {
           show();
-          win?.webContents.sendInputEvent({
-            type: "keyDown",
-            keyCode: ",",
-            modifiers: ["control"],
-          });
+          win?.webContents.send("storage:open-settings");
         },
       },
       { type: "separator" },
@@ -150,6 +147,17 @@ async function start() {
     args: ["--hidden"],
     name: "Storage.Desktop",
   };
+  ipcMain.handle("storage:open-external", async (event, href: unknown) => {
+    if (
+      event.senderFrame !== window.webContents.mainFrame ||
+      typeof href !== "string"
+    )
+      throw Error("Invalid link. / Недопустимая ссылка.");
+    const url = new URL(href);
+    if (!["http:", "https:"].includes(url.protocol))
+      throw Error("Invalid link. / Недопустимая ссылка.");
+    await shell.openExternal(url.href);
+  });
   ipcMain.handle("storage:settings", (e) => {
     if (e.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");

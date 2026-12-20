@@ -1,3 +1,5 @@
+import type { Shortcuts } from "./shortcuts";
+
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";
 export type Step = { name: string; done: boolean };
@@ -14,6 +16,7 @@ export type Card = {
   type: number;
   name: string;
   body: string;
+  bodyFormat?: "markdown";
   author: string;
   model?: string;
   time?: number;
@@ -57,6 +60,7 @@ export type Snapshot = {
   language?: Language;
   preferences?: Partial<Preferences>;
   searches?: Search[];
+  shortcuts?: Shortcuts;
   inbox?: { path: string; error: string | null };
   notificationError?: string | null;
 };
@@ -84,6 +88,8 @@ export type DesktopBridge = {
   setLogin: (enabled: boolean) => Promise<boolean>;
   setDirty: (dirty: boolean) => void;
   setLocale: (lang: Language) => void;
+  onOpenSettings: (open: () => void) => () => void;
+  openExternal: (href: string) => Promise<void>;
   version: string;
 };
 declare global {

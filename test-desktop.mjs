@@ -298,14 +298,43 @@ for (const first of [true, false]) {
       await p.locator("main.graphite").waitFor();
       await p.getByRole("switch", { name: "Compact rows" }).click();
       await p.locator("main.compact").waitFor();
+      await p.getByText("Shortcuts", { exact: true }).click();
+      const shortcuts = p.locator(".shortcuts");
+      const searchBinding = shortcuts.getByRole("button", {
+        name: /^Search all folders ·/,
+      });
+      await searchBinding.click();
+      await searchBinding.press("Control+k");
+      await shortcuts
+        .getByRole("alert")
+        .getByText("This shortcut is already in use.")
+        .waitFor();
+      await searchBinding.press("Control+Shift+f");
+      await shortcuts.getByRole("button", { name: /Ctrl\+Shift\+F/ }).waitFor();
+      const saveBinding = shortcuts.getByRole("button", {
+        name: /^Save card or folder ·/,
+      });
+      await saveBinding.click();
+      await saveBinding.press("Control+Shift+Enter");
+      await shortcuts
+        .getByRole("button", { name: /Ctrl\+Shift\+Enter/ })
+        .waitFor();
       await p.keyboard.press("Escape");
       cli("add", "Integration test", "--task", "--model", "Example");
       await p.locator(".entry").getByText("Integration test").click();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
       await p.getByText("Edit", { exact: true }).click();
       const linkedDraft =
-        "Draft\n\n[Sample thread](t3-thread://v2/sample/project)";
+        "**Draft**\n\n[Sample thread](t3-thread://v2/sample/project)";
       await p.locator("textarea").fill(linkedDraft);
+      await p.getByRole("checkbox", { name: "Markdown" }).check();
+      await p.locator("textarea").press("Control+a");
+      assert.deepEqual(
+        await p
+          .locator("textarea")
+          .evaluate((field) => [field.selectionStart, field.selectionEnd]),
+        [0, linkedDraft.length],
+      );
       await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].close(),
       );
@@ -317,8 +346,11 @@ for (const first of [true, false]) {
       );
       await app.evaluate(({ app }) => app.emit("second-instance"));
       assert.equal(await p.locator("textarea").inputValue(), linkedDraft);
-      await p.getByText("Save", { exact: true }).click();
-      await p.locator(".detail p").getByText("Draft").waitFor();
+      await p.locator("textarea").press("Control+Shift+Enter");
+      await p
+        .locator(".detail .markdownBody strong")
+        .getByText("Draft")
+        .waitFor();
       await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
       await p.waitForTimeout(150);
@@ -364,8 +396,29 @@ for (const first of [true, false]) {
       assert.equal(moved.length, 3);
       assert.ok(moved.every((card) => card.folder === archive.id));
       await p.locator(".entry").getByText("Integration test").click();
-      await p.locator(".detail p").getByText("Draft").waitFor();
+      await p
+        .locator(".detail .markdownBody strong")
+        .getByText("Draft")
+        .waitFor();
       await p.locator(".threadLink").getByText("Sample thread").waitFor();
+      await p.keyboard.press("Control+Shift+f");
+      await p.waitForFunction(
+        () => document.activeElement?.getAttribute("placeholder") === "Search",
+      );
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].webContents.send(
+          "storage:open-settings",
+        ),
+      );
+      await p.getByRole("heading", { name: "General settings" }).waitFor();
+      await p.getByText("Shortcuts", { exact: true }).click();
+      await p
+        .getByRole("button", { name: "Restore default shortcuts" })
+        .click();
+      await p
+        .locator(".shortcuts")
+        .getByRole("button", { name: "Search all folders · Ctrl+F" })
+        .waitFor();
     }
   } finally {
     await app.evaluate(({ dialog }) => {

@@ -12,6 +12,8 @@ import type { Language, Preferences, Snapshot } from "../../packages/contracts";
 import { words } from "./data";
 import type { useDesktop } from "./desktop";
 import { Choice } from "./inputs";
+import { ShortcutSettings } from "./shortcuts";
+import type { Shortcuts } from "../../packages/contracts/shortcuts";
 
 export type SettingsPage = "general" | "look" | "storage" | "shortcuts";
 
@@ -26,6 +28,8 @@ export function SettingsPanel({
   inboxInfo,
   reminderLabel,
   paletteLabel,
+  shortcuts,
+  updateShortcuts,
   busy,
   close,
   setLanguage,
@@ -42,6 +46,8 @@ export function SettingsPanel({
   inboxInfo: Snapshot["inbox"];
   reminderLabel: string;
   paletteLabel: string;
+  shortcuts: Shortcuts;
+  updateShortcuts: (next: Shortcuts) => void;
   busy: boolean;
   close: () => void;
   setLanguage: (language: Language) => void;
@@ -155,23 +161,12 @@ export function SettingsPanel({
             )}
           </>
         ) : settingsPage === "shortcuts" ? (
-          <div className="shortcuts">
-            {[
-              [paletteLabel, "Ctrl K"],
-              [t[30], "Ctrl F"],
-              [t[35], "Ctrl N"],
-              [t[61], "Ctrl B"],
-              [t[7], "Ctrl ,"],
-              [ru ? "Сохранить быстрый ввод" : "Save quick entry", "Enter"],
-              [ru ? "Открыть в редакторе" : "Expand quick entry", "Ctrl Enter"],
-              [t[44], "Esc"],
-            ].map(([label, keys]) => (
-              <div key={keys}>
-                <span>{label}</span>
-                <kbd>{keys}</kbd>
-              </div>
-            ))}
-          </div>
+          <ShortcutSettings
+            lang={lang}
+            paletteLabel={paletteLabel}
+            shortcuts={shortcuts}
+            update={updateShortcuts}
+          />
         ) : settingsPage === "look" ? (
           <>
             <div className="lookPreview">

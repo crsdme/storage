@@ -131,6 +131,29 @@ try {
     assert.match(await response.text(), reason);
     assert.deepEqual(await ui("sync"), before);
   };
+  const shortcuts = {
+    commands: "KeyK",
+    search: "Shift+KeyF",
+    newCard: "KeyN",
+    sidebar: "KeyB",
+    settings: "Comma",
+    expandQuick: "Enter",
+    saveEditor: "Enter",
+  };
+  assert.equal(
+    (await requestOp("shortcuts", { shortcuts }, session.agentKey)).status,
+    400,
+  );
+  assert.equal(
+    (
+      await requestOp("shortcuts", {
+        shortcuts: { ...shortcuts, search: "KeyK" },
+      })
+    ).status,
+    400,
+  );
+  await ui("shortcuts", { shortcuts });
+  assert.deepEqual((await ui("sync")).shortcuts, shortcuts);
   await rejectDeletion([folder, "Проект", null], /Move cards and subfolders/);
   const parent = await createFolder("Deletion parent");
   const child = await createFolder("Deletion child", parent[0]);
@@ -545,7 +568,8 @@ try {
       "gallery-notes.txt",
       "gallery-wide.png",
     ]);
-    const { rev } = await restored.run("sync");
+    const { rev, shortcuts: restoredShortcuts } = await restored.run("sync");
+    assert.deepEqual(restoredShortcuts, shortcuts);
     await restored.run("add", { name: "New after restore" });
     assert.equal((await restored.run("sync")).rev, rev + 1);
   } finally {

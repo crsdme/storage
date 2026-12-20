@@ -3,6 +3,7 @@ import { Circle, FileText, Image, Folder, Paperclip } from "lucide-react";
 import { Choice, DateField } from "./inputs";
 import { localTime } from "./calendar";
 import { words } from "./data";
+import { DescriptionField } from "./description-field";
 import type {
   Card,
   Folder as FolderRow,
@@ -95,11 +96,15 @@ export function EditorForm({
               );
             })}
           </div>
-          <textarea
-            rows={5}
-            placeholder={t[24]}
-            value={draft.body}
-            onChange={(e) => update({ ...draft, body: e.target.value })}
+          <DescriptionField
+            key={draft.id}
+            body={draft.body}
+            markdown={draft.bodyFormat === "markdown"}
+            lang={lang}
+            setBody={(body) => update({ ...draft, body })}
+            setMarkdown={(enabled) =>
+              update({ ...draft, bodyFormat: enabled ? "markdown" : undefined })
+            }
           />
           <div className="prop">
             <span>

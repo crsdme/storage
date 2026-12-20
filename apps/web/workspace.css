@@ -392,6 +392,56 @@ main {
 .settings .shortcuts > div {
   min-height: 50px;
 }
+.shortcuts button[aria-pressed="true"] {
+  outline: 1px solid #719bf4;
+}
+.descriptionTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.descriptionTools button,
+.shortcuts > button {
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.descriptionPreview {
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.markdownBody {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.markdownBody p {
+  margin: 8px 0;
+  white-space: normal;
+}
+.markdownBody :is(h1, h2, h3, h4, h5, h6) {
+  margin: 12px 0 6px;
+}
+.markdownBody :is(ul, ol) {
+  padding-inline-start: 24px;
+}
+.markdownBody pre {
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.markdownBody blockquote {
+  margin-inline: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--edge);
+}
+.markdownBody a {
+  color: #a8c1ff;
+  text-decoration: underline;
+}
 .month {
   margin-top: 18px;
 }
