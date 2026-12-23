@@ -180,7 +180,7 @@ export async function serve() {
         if (
           !(
             agent
-              ? tools.concat("ping", "import", "findFiles")
+              ? tools.concat("ping", "import", "findFiles", "fileFolders")
               : [
                   "sync",
                   "put",
@@ -215,6 +215,7 @@ export async function serve() {
                 home,
                 inbox: inbox.status(),
                 version: 7,
+                batchImport: true,
                 notificationError: reminders.status(),
               }
             : await lib.run(

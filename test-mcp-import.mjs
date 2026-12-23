@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   symlinkSync,
+  utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -99,6 +101,112 @@ try {
     assert.match(result.content[0].text, /inside/);
   }
   assert.equal((await invoke("find_files", { limit: 50 })).length, 10);
+  const photos = join(cwd, "420");
+  mkdirSync(photos);
+  for (let i = 0; i < 54; i++) {
+    const photo = join(photos, i + ".png");
+    copyFileSync(join(cwd, "фото " + (i % 10) + ".png"), photo);
+    utimesSync(photo, 1700000000 + i, 1700000000 + i);
+  }
+  mkdirSync(join(photos, "nested"));
+  copyFileSync(join(photos, "0.png"), join(photos, "nested", "nested.png"));
+  copyFileSync(join(photos, "0.png"), join(photos, "skip.txt"));
+  const batch = { directory: "420", destination: "Студия/Зима" };
+  const start = performance.now();
+  const receipt = await invoke("import_batch", batch);
+  console.log(
+    "54 PNG:",
+    Math.round(performance.now() - start),
+    "ms,",
+    JSON.stringify(batch).length,
+    "input chars,",
+    JSON.stringify(receipt).length,
+    "output chars",
+  );
+  assert.deepEqual(receipt, {
+    total: 54,
+    imported: 54,
+    skipped: 0,
+    failed: [],
+  });
+  assert.deepEqual(await invoke("import_batch", batch), {
+    total: 54,
+    imported: 0,
+    skipped: 54,
+    failed: [],
+  });
+  const folder = await invoke("file_folders", {
+    path: "студия/Зима",
+    create: true,
+  });
+  assert.equal(folder.created, 0);
+  assert.equal((await invoke("file_folders", {})).children[0].name, "Студия");
+  assert.equal(
+    (await invoke("file_folders", { path: "Студия" })).children[0].id,
+    folder.id,
+  );
+  assert.equal(
+    (await invoke("file_folders", { path: "Студия/Лето", create: true }))
+      .created,
+    1,
+  );
+  assert.equal((await invoke("folders", {})).length, 0);
+  const rows = [];
+  do {
+    rows.push(
+      ...(await invoke("find_files", {
+        container: folder.id,
+        offset: rows.length,
+        limit: 50,
+      })),
+    );
+  } while (rows.at(-1)?.nextOffset);
+  assert.equal(rows.length, 54);
+  assert.equal(new Set(rows.map((row) => row.name)).size, 54);
+  assert.equal((await invoke("read", { id: rows[0].id })).body, "");
+  await invoke("import_batch", {
+    ...batch,
+    latest: 1,
+    destination: "Студия/Лето",
+  });
+  const summer = await invoke("file_folders", { path: "Студия/Лето" });
+  assert.equal(
+    (await invoke("find_files", { container: summer.id }))[0].name,
+    "53.png",
+  );
+  const partial = await invoke("import_batch", {
+    files: [
+      "link/test.png",
+      "library/test.png",
+      { path: "420/0.png", name: "Подпись" },
+    ],
+  });
+  assert.deepEqual(partial.failed, [0, 1]);
+  assert.equal(partial.imported, 1);
+  for (const directory of ["link", "library", "../outside"]) {
+    assert.ok(
+      (
+        await client.callTool({
+          name: "storage_import_batch",
+          arguments: { directory },
+        })
+      ).isError,
+    );
+  }
+  assert.ok(
+    (
+      await client.callTool({
+        name: "storage_file_folders",
+        arguments: { path: "Bad/../name", create: true },
+      })
+    ).isError,
+  );
+  assert.equal((await invoke("file_folders", {})).children.length, 1);
+  await invoke("import", { path: "420/1.png", destination: "Студия/Лето" });
+  assert.equal(
+    (await invoke("find_files", { container: summer.id })).length,
+    2,
+  );
   console.log(
     "MCP import passed: ten PNGs, captions, retries, byte checks and path restrictions",
   );

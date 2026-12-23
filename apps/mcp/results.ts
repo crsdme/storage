@@ -11,13 +11,13 @@ type ReadCard = Omit<Card, "files"> & { files: string[] };
 const oversized = "Result too large. / Результат слишком большой.";
 type Row = Record<string, unknown>;
 
-function list(rows: Row[], offset: number, limit: number) {
+function list(rows: Row[], offset: number, limit: number, budget: number) {
   const page = rows.slice(offset, offset + limit);
   while (page.length) {
     const nextOffset = offset + page.length;
     if (nextOffset < rows.length)
       page[page.length - 1] = { ...page[page.length - 1], nextOffset };
-    if (fits(page)) break;
+    if (Buffer.byteLength(JSON.stringify(page)) <= budget) break;
     if (page.length === 1) throw Error(oversized);
     page.pop();
   }
@@ -69,10 +69,15 @@ function read(card: ReadCard, { field = "body", offset = 0 }: Page) {
   }
 }
 
-export function compactResult(op: string, value: unknown, args: Page) {
+export function compactResult(
+  op: string,
+  value: unknown,
+  args: Page,
+  budget = 4096,
+) {
   if (op === "read") return read(value as ReadCard, args);
   if (Array.isArray(value))
-    return list(value, args.offset ?? 0, args.limit ?? 5);
+    return list(value, args.offset ?? 0, args.limit ?? 5, budget);
   if (!fits(value)) throw Error(oversized);
   return value;
 }

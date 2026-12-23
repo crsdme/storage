@@ -363,7 +363,7 @@ for (const first of [true, false]) {
         await agent.connect(
           new StdioClientTransport({ ...config, cwd: sandbox }),
         );
-        assert.equal((await agent.listTools()).tools.length, 7);
+        assert.equal((await agent.listTools()).tools.length, 9);
         const folders = await agent.callTool({
           name: "storage_folders",
           arguments: {},

@@ -1,0 +1,107 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
+
+const ROOT = process.cwd();
+const MAX_LINES = 400;
+const FILE_LIMITS = {
+  "apps/web/app.tsx": 1000,
+};
+const ALLOWED_WEB_ROOT = new Set([
+  "app.tsx",
+  "index.html",
+  "package.json",
+  "style.css",
+  "workspace.css",
+]);
+
+const errors = [];
+
+function walk(dir) {
+  const result = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) result.push(...walk(full));
+    else if (/\.(ts|tsx)$/.test(entry.name)) result.push(full);
+  }
+  return result;
+}
+
+function norm(p) {
+  return relative(ROOT, p).replace(/\\/g, "/");
+}
+
+function importsOf(file, text) {
+  const list = [];
+  const re = /(?:from|import)\s+["'](\.[^"']+)["']/g;
+  for (const m of text.matchAll(re)) {
+    const target = norm(resolve(dirname(file), m[1]));
+    list.push(target);
+  }
+  return list;
+}
+
+for (const entry of readdirSync(resolve(ROOT, "apps/web"), {
+  withFileTypes: true,
+})) {
+  if (!entry.isDirectory() && !ALLOWED_WEB_ROOT.has(entry.name)) {
+    errors.push(
+      `apps/web/${entry.name}: place modules in apps/web/{lib,hooks,components,features}/ instead of the web root.`,
+    );
+  }
+}
+
+const files = [...walk(resolve(ROOT, "apps")), ...walk(resolve(ROOT, "packages"))];
+
+for (const file of files) {
+  const rel = norm(file);
+  const text = readFileSync(file, "utf8");
+  const lines = text.split(/\r?\n/).length;
+  const limit = FILE_LIMITS[rel] ?? MAX_LINES;
+  if (lines > limit) {
+    errors.push(
+      `${rel}: ${lines} lines exceeds limit of ${limit}. Split into focused modules.`,
+    );
+  }
+
+  for (const imp of importsOf(file, text)) {
+    if (rel.startsWith("packages/contracts/")) {
+      if (imp.startsWith("apps/") || imp.startsWith("packages/client/")) {
+        errors.push(`${rel}: contracts must not import ${imp}`);
+      }
+    } else if (rel.startsWith("packages/client/")) {
+      if (imp.startsWith("apps/")) {
+        errors.push(`${rel}: client must not import ${imp}`);
+      }
+    } else if (
+      rel.startsWith("apps/server/") ||
+      rel.startsWith("apps/cli/") ||
+      rel.startsWith("apps/mcp/")
+    ) {
+      if (imp.startsWith("apps/web/") || imp.startsWith("apps/desktop/")) {
+        errors.push(`${rel}: backend/cli/mcp must not import ${imp}`);
+      }
+    } else if (rel.startsWith("apps/web/lib/")) {
+      if (
+        imp.startsWith("apps/web/hooks/") ||
+        imp.startsWith("apps/web/components/") ||
+        imp.startsWith("apps/web/features/") ||
+        imp === "apps/web/app"
+      ) {
+        errors.push(`${rel}: web/lib must stay UI-free (imports ${imp})`);
+      }
+    } else if (
+      rel.startsWith("apps/web/hooks/") ||
+      rel.startsWith("apps/web/components/") ||
+      rel.startsWith("apps/web/features/")
+    ) {
+      if (imp === "apps/web/app") {
+        errors.push(`${rel}: must not import apps/web/app.tsx`);
+      }
+    }
+  }
+}
+
+if (errors.length) {
+  console.error("Architecture check failed:\n" + errors.join("\n"));
+  process.exit(1);
+}

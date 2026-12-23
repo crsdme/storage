@@ -1,0 +1,312 @@
+import type React from "react";
+import { ArrowLeft, X } from "lucide-react";
+import type {
+  Attachment,
+  Card,
+  Language,
+  Preferences,
+  Snapshot,
+  TrashEntry,
+} from "../../../packages/contracts";
+import type { Shortcuts } from "../../../packages/contracts/shortcuts";
+import type { useDesktop } from "../components/desktop";
+import { api, live, previewToken, uid } from "../lib/api";
+import { saveShortcuts } from "../components/shortcuts";
+import { seed } from "../lib/data";
+import { ConfirmDialog, type Confirmation } from "../components/confirm-dialog";
+import { TrashDialog } from "../components/trash-dialog";
+import { OperationDialog } from "../components/operation-dialog";
+import { FolderDelete } from "../components/folder-delete";
+import type { FolderTarget } from "../components/app-popup";
+import { SettingsPanel, type SettingsPage } from "./settings/settings-panel";
+import { RemindersView } from "../components/reminders-modal";
+import { EditorForm } from "./cards/editor-form";
+import { LinkEditor } from "./cards/card-links";
+import { CardSteps } from "../components/card-steps";
+import { CardAttachments } from "./cards/card-attachments";
+import type { RemoteSnapshot } from "../hooks/use-library-sync";
+
+export function AppModals(props: {
+  db: Snapshot;
+  lang: Language;
+  ru: boolean;
+  t: Record<number, string>;
+  modal: string;
+  busy: boolean;
+  confirmation: Confirmation | null;
+  trashOpen: boolean;
+  reviewSeq: number | null;
+  folderDeletion: FolderTarget | null;
+  folderDeletionIssue: string;
+  settingsPage: SettingsPage;
+  prefs: Preferences;
+  desktop: ReturnType<typeof useDesktop>;
+  inboxInfo: Snapshot["inbox"];
+  deliveryError?: string;
+  shortcuts: Shortcuts;
+  labels: string[];
+  folderLabel: string;
+  reminderLabel: string;
+  paletteLabel: string;
+  alarms: (Card & { remind: string })[];
+  past: (Card & { remind: string })[];
+  upcoming: (Card & { remind: string })[];
+  draft: Card & { parent?: string };
+  missingDestination: boolean;
+  original: Snapshot["folders"][number] | null;
+  chooser: React.RefObject<HTMLInputElement | null>;
+  validDestination: (key: string) => boolean;
+  pathTo: (key?: string) => string[];
+  pathLabel: (key: string) => string;
+  folderName: (key?: string) => string;
+  reminderTime: (v: string | number) => string;
+  ask: (req: Confirmation | null) => void;
+  showTrash: (open: boolean) => void;
+  reviewEvent: (seq: number | null) => void;
+  setFolderDeletion: (target: FolderTarget | null) => void;
+  setModal: (m: string) => void;
+  setSelectedId: (id: Card["id"] | null) => void;
+  setShortcuts: (next: Shortcuts) => void;
+  setLanguage: (lang: Language) => void;
+  setError: (msg: string) => void;
+  setDraft: React.Dispatch<React.SetStateAction<Card & { parent?: string }>>;
+  setMissingDestination: (v: boolean) => void;
+  choosePage: (page: SettingsPage) => void;
+  togglePref: (key: keyof Preferences) => void;
+  selectDay: (d: string) => void;
+  go: (key: string, pos?: number) => void;
+  resetNav: () => void;
+  edit: (card?: Card) => void;
+  applyRemote: (data: RemoteSnapshot) => void;
+  change: (op: string, arg?: object) => Promise<boolean>;
+  save: (next: Snapshot, waitForCommit?: boolean) => Promise<boolean>;
+  restoreCard: (entry: TrashEntry) => Promise<void>;
+  deleteFolder: () => Promise<void>;
+  commit: (card: Card) => Promise<boolean>;
+  attach: (list: FileList | null) => Promise<void>;
+  submit: (e: React.FormEvent) => Promise<void>;
+  downloadAttachment: (file: Attachment) => Promise<void>;
+}) {
+  const { db, lang, ru, t, modal, busy, draft } = props;
+  const { folders, items } = db;
+
+  return (
+    <>
+      {props.confirmation && (
+        <ConfirmDialog
+          request={props.confirmation}
+          ru={ru}
+          close={() => props.ask(null)}
+        />
+      )}
+      {props.trashOpen && (
+        <TrashDialog
+          key={db.rev}
+          db={db}
+          ru={ru}
+          load={live ? api : undefined}
+          path={(key) =>
+            props.validDestination(key)
+              ? props.pathLabel(key)
+              : ru
+                ? "Папка удалена → Входящие"
+                : "Folder deleted → Inbox"
+          }
+          restore={props.restoreCard}
+          close={() => props.showTrash(false)}
+        />
+      )}
+      {props.reviewSeq !== null && (
+        <OperationDialog
+          seq={props.reviewSeq}
+          lang={lang}
+          api={api}
+          path={props.pathLabel}
+          close={() => props.reviewEvent(null)}
+          recover={(old) => {
+            props.reviewEvent(null);
+            props.edit({ ...old, id: uid(), time: undefined, author: "You" });
+          }}
+          undo={async (seq, count) => {
+            props.applyRemote(
+              await api("undoOperation", {
+                seq,
+                count,
+                rev: db.rev,
+                delta: true,
+              }),
+            );
+            props.setSelectedId(null);
+          }}
+        />
+      )}
+      {props.folderDeletion && (
+        <FolderDelete
+          lang={lang}
+          path={props.folderDeletion.path}
+          issue={props.folderDeletionIssue}
+          busy={busy}
+          close={() => props.setFolderDeletion(null)}
+          remove={props.deleteFolder}
+        />
+      )}
+      {modal === "settings" && (
+        <SettingsPanel
+          sidebarLabels={[...props.labels, ru ? "Корзина" : "Trash"]}
+          lang={lang}
+          prefs={props.prefs}
+          toggle={props.togglePref}
+          settingsPage={props.settingsPage}
+          choosePage={props.choosePage}
+          live={live}
+          desktop={props.desktop}
+          inboxInfo={props.inboxInfo}
+          reminderLabel={props.reminderLabel}
+          paletteLabel={props.paletteLabel}
+          shortcuts={props.shortcuts}
+          updateShortcuts={async (next) => {
+            if (live && !(await props.change("shortcuts", { shortcuts: next })))
+              return;
+            if (!live) saveShortcuts(next);
+            props.setShortcuts(next);
+          }}
+          busy={busy}
+          close={() => props.setModal("")}
+          setLanguage={async (code) => {
+            if (!live || (await props.change("language", { language: code })))
+              props.setLanguage(code);
+          }}
+          openInbox={() => api("openInbox").catch((e) => props.setError(e.message))}
+          resetDemo={() =>
+            props.ask({
+              title: t[40],
+              action: t[39],
+              accept: () => {
+                props.save(seed());
+                props.resetNav();
+                props.go("studio", 0);
+                props.setSelectedId(1);
+                props.setModal("");
+              },
+            })
+          }
+        />
+      )}
+      {modal && modal !== "settings" && (
+        <div
+          className={"surface " + (modal === "folder" ? "folderEdit" : modal)}
+          role="region"
+          aria-label={
+            modal === "folder"
+              ? t[14]
+              : modal === "alarms"
+                ? props.reminderLabel
+                : t[35]
+          }
+        >
+          <header>
+            <b>
+              {modal === "alarms"
+                ? props.reminderLabel
+                : modal === "folder"
+                  ? props.original
+                    ? props.folderLabel
+                    : t[14]
+                  : items.some((y) => y.id === draft.id)
+                    ? t[62]
+                    : t[35]}
+            </b>
+            <button
+              title={t[44]}
+              disabled={busy}
+              onClick={() => props.setModal("")}
+            >
+              {modal === "settings" ? (
+                <>
+                  <ArrowLeft />
+                  {ru ? "К библиотеке" : "Back to library"}
+                </>
+              ) : (
+                <X />
+              )}
+            </button>
+          </header>
+          {modal === "alarms" ? (
+            <RemindersView
+              ru={ru}
+              deliveryError={props.deliveryError}
+              notificationsEnabled={props.prefs.notifications}
+              alarms={props.alarms}
+              past={props.past}
+              upcoming={props.upcoming}
+              reminderTime={props.reminderTime}
+              folderName={props.folderName}
+              onOpen={(item, dayStr) => {
+                props.setModal("");
+                props.selectDay(dayStr);
+                props.go("calendar");
+                props.setSelectedId(item.id);
+              }}
+              onClear={(item) => void props.commit({ ...item, remind: "" })}
+            />
+          ) : (
+            <EditorForm
+              links={
+                <LinkEditor
+                  card={draft}
+                  cards={items}
+                  ru={ru}
+                  pathLabel={props.pathLabel}
+                  change={(linkedIds) => props.setDraft({ ...draft, linkedIds })}
+                />
+              }
+              draft={draft}
+              update={(next) => {
+                if (next.folder !== draft.folder)
+                  props.setMissingDestination(false);
+                props.setDraft(next);
+              }}
+              missingDestination={props.missingDestination}
+              lang={lang}
+              editingCard={modal === "edit"}
+              newCard={!items.some((item) => item.id === draft.id)}
+              original={props.original}
+              folders={folders}
+              pathTo={props.pathTo}
+              pathLabel={props.pathLabel}
+              live={live}
+              busy={busy}
+              chooser={props.chooser}
+              attach={props.attach}
+              submit={props.submit}
+              cancel={() => props.setModal("")}
+              steps={
+                <CardSteps
+                  item={draft}
+                  editing={true}
+                  ru={ru}
+                  removeLabel={t[42]}
+                  onUpdate={(steps) => props.setDraft({ ...draft, steps })}
+                />
+              }
+              attachments={
+                <CardAttachments
+                  files={draft.files}
+                  lang={lang}
+                  token={previewToken}
+                  download={props.downloadAttachment}
+                  remove={(index) =>
+                    props.setDraft({
+                      ...draft,
+                      files: draft.files.filter((_, i) => i !== index),
+                    })
+                  }
+                />
+              }
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}

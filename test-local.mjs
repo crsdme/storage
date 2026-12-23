@@ -101,7 +101,7 @@ try {
     assert.ok(Buffer.byteLength(result.content[0].text) <= 4096);
     return JSON.parse(result.content[0].text);
   };
-  assert.equal((await agent.listTools()).tools.length, 7);
+  assert.equal((await agent.listTools()).tools.length, 9);
   const m = await invoke("add", {
     name: "Another card",
     model: "Sample model",

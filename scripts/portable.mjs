@@ -18,18 +18,15 @@ if (process.platform !== "win32" || process.arch !== "x64")
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
 const installer = process.argv.includes("--installer");
+const local = process.argv.includes("--local");
 const name = "Storage-" + pkg.version + "-win-x64";
 const setup = resolve("release", name + "-Setup.exe");
 await mkdir("release", { recursive: true });
 const release = installer
   ? await mkdtemp(resolve("release", ".setup-"))
-  : resolve("release", name);
+  : await mkdtemp(resolve("release", name + "-" + Date.now() + "-"));
 const root = join(release, "Storage");
 const app = join(root, "resources", "app");
-if (!installer && existsSync(release))
-  throw Error(
-    "Destination exists. Move the previous build before packaging again.",
-  );
 await mkdir(app, { recursive: true });
 await cp(dirname(electron), root, {
   recursive: true,
@@ -92,7 +89,8 @@ await writeFile(
   "Extract the entire folder and run Storage.exe. CLI: bin\\storage.cmd status. Quit from the system tray before updating. Your existing library stays in %LOCALAPPDATA%\\Storage\\Library.",
 );
 const zip = installer ? join(release, "app.zip") : release + ".zip";
-execFileSync("tar.exe", ["-a", "-cf", zip, "-C", release, "Storage"]);
+if (!local || installer)
+  execFileSync("tar.exe", ["-a", "-cf", zip, "-C", release, "Storage"]);
 if (installer) {
   const icon = new Data.IconFile();
   icon.icons = icons.map((data) => ({ data }));
@@ -126,5 +124,23 @@ if (installer) {
     const { signUpdate } = await import("./sign-update.mjs");
     await signUpdate(setup, pkg.version);
   }
+} else {
+  const exe = join(root, "Storage.exe");
+  execFileSync(process.execPath, ["test-desktop.mjs", exe], {
+    stdio: "inherit",
+  });
+  execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      resolve("scripts", "shortcut.ps1"),
+      exe,
+    ],
+    { stdio: "inherit", windowsHide: true },
+  );
 }
-console.log(installer ? setup : zip);
+console.log(installer ? setup : local ? root : zip);

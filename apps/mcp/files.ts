@@ -12,13 +12,13 @@ function inside(root: string, path: string) {
   return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + sep);
 }
 
-export async function importSource(path: string) {
+export async function importSource(path: string, directory = false) {
   const root = await workspaceRoot(
     process.env.STORAGE_WORKSPACE || process.cwd(),
   );
   const source = resolve(root, path);
   const denied = new Error(
-    `Import a regular file inside / Для импорта выберите файл внутри папки: ${root}`,
+    `Choose a valid ${directory ? "directory" : "file"} inside / Выберите ${directory ? "папку" : "файл"} внутри: ${root}`,
   );
   if (
     !inside(root, source) ||
@@ -31,7 +31,9 @@ export async function importSource(path: string) {
     !actual ||
     !inside(root, actual) ||
     inside(home, actual) ||
-    !(await stat(actual)).isFile()
+    !(directory
+      ? (await stat(actual)).isDirectory()
+      : (await stat(actual)).isFile())
   )
     throw denied;
   return actual;
