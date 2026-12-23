@@ -84,7 +84,7 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(day());
   const [time, setTime] = useState("09:00");
-  const [month, setMonth] = useState(new Date());
+  const [month, setMonth] = useState(() => new Date());
   const base = value.slice(0, 10);
   const formatted = (d: string) =>
     new Date(d + "T12:00").toLocaleDateString(russian ? "ru" : "en", {

@@ -1,9 +1,4 @@
-import type {
-  Session,
-  Archive,
-  Reminder,
-  Card,
-} from "../../packages/contracts";
+import type { Session, Archive } from "../../packages/contracts";
 import {
   copyFile,
   readdir,

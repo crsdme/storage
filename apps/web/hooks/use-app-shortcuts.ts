@@ -6,7 +6,6 @@ export function useAppShortcuts({
   blocked,
   modal,
   busy,
-  side,
   shortcuts,
   selectionEnabled,
   filtersOpen,
@@ -25,7 +24,6 @@ export function useAppShortcuts({
   blocked: boolean;
   modal: string;
   busy: boolean;
-  side: boolean;
   shortcuts: Shortcuts;
   selectionEnabled: boolean;
   filtersOpen: boolean;

@@ -1,4 +1,5 @@
 import type { Card, Snapshot } from "../../../packages/contracts";
+import type { ApiArg, ApiOp, ApiResult } from "../../../packages/contracts/rpc";
 
 export const live = location.protocol === "http:";
 export const token = window.storageDesktop
@@ -20,6 +21,11 @@ export const emptyDraft = (): Card & { parent?: string } => ({
   parent: "",
 });
 
+export async function api<K extends ApiOp>(
+  op: K,
+  arg?: ApiArg<K>,
+): Promise<ApiResult<K>>;
+export async function api(op: string, arg?: unknown): Promise<any>;
 export async function api(op: string, arg: unknown = {}) {
   const res = await fetch("/api", {
     method: "POST",

@@ -1,0 +1,338 @@
+.clockPick input {
+  width: 70px;
+  background: #080808;
+  padding: 7px;
+  border-radius: 6px;
+  margin-left: auto;
+  text-align: center;
+}
+.clockPick input[aria-invalid="true"] {
+  outline: 1px solid #ec8686;
+}
+.dateFoot {
+  justify-content: space-between;
+}
+.surface.settings {
+  width: 100%;
+  background: #080809;
+  overflow: auto;
+  border: 0;
+}
+.settings > header {
+  justify-content: flex-start;
+  gap: 20px;
+  border: 0;
+}
+.settings > header b {
+  display: none;
+}
+.settings .form:has(.settingTabs) {
+  margin: clamp(14px, 6vh, 80px) auto 50px;
+  display: flex;
+  width: min(760px, 90vw);
+  padding: 0 10px;
+  gap: 4px;
+  overflow: visible;
+  flex: none;
+  min-height: 0;
+}
+.settings .settingTabs {
+  position: static;
+  flex-direction: row;
+  width: 100%;
+  padding: 0 0 13px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.settings .settingTabs .active {
+  background: #28282b;
+}
+.settings .form h2 {
+  font-size: 24px;
+  margin: 26px 0 18px;
+}
+.settings .form h4 {
+  font-size: 15px;
+  color: #ddd;
+  margin-top: 22px;
+}
+.settings .prop,
+.settings .settingToggle {
+  min-height: 56px;
+  border-bottom: 1px solid #ffffff0e;
+  font-weight: 450;
+  font-size: 14px;
+}
+.sidebarOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  margin-top: 12px;
+}
+.settings .form small {
+  line-height: 1.65;
+  margin-top: 10px;
+}
+.settings .form p {
+  margin: 5px 0 12px;
+}
+.settings .choice {
+  min-width: 140px;
+  justify-content: space-between;
+}
+.settings .form h1 {
+  font-weight: 650;
+  font-size: 31px;
+  letter-spacing: -0.05em;
+  margin-bottom: 24px;
+}
+
+.settings .shortcuts > div {
+  min-height: 50px;
+}
+.shortcuts button[aria-pressed="true"] {
+  outline: 1px solid #719bf4;
+}
+.descriptionTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.descriptionTools button,
+.shortcuts > button {
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.descriptionPreview {
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.markdownBody {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.markdownBody p {
+  margin: 8px 0;
+  white-space: normal;
+}
+.markdownBody :is(h1, h2, h3, h4, h5, h6) {
+  margin: 12px 0 6px;
+}
+.markdownBody :is(ul, ol) {
+  padding-inline-start: 24px;
+}
+.markdownBody pre {
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+.markdownBody blockquote {
+  margin-inline: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--edge);
+}
+.markdownBody a {
+  color: #a8c1ff;
+  text-decoration: underline;
+}
+.month {
+  margin-top: 18px;
+}
+.content:has(.month) {
+  width: 94%;
+  max-width: 1180px;
+}
+.month .monthDays {
+  background: #202023;
+  gap: 1px;
+  border: 1px solid #202023;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.month .monthDays > small {
+  background: #141416;
+  padding: 10px 0;
+  color: #a4a4aa;
+}
+.month .monthDays button {
+  border-radius: 0;
+  background: #0c0c0e;
+  height: clamp(68px, 8.7vh, 102px);
+  padding: 8px;
+  gap: 4px;
+  overflow: hidden;
+  justify-content: flex-start;
+  position: relative;
+}
+.month .monthDays button.neighbor {
+  background: #09090a;
+  color: #626268;
+}
+.month .monthDays button:hover {
+  background: #161619;
+}
+.month .monthDays button[aria-pressed="true"] {
+  background: #141e35;
+  box-shadow: inset 0 0 0 1px #618cee;
+}
+.monthDays button > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.month .monthDays button[aria-current="date"] > span:first-child {
+  background: #3c6fee;
+  color: white;
+}
+.eventLine {
+  font-size: 11px;
+  font-weight: 500;
+  border-left: 2px solid #789dff;
+  border-radius: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  width: 100%;
+  padding: 4px 6px;
+  background: #202d48;
+  color: #bfd0ff;
+}
+.eventLine.ringing {
+  border-color: #edb86b;
+  color: #ffcf8e;
+  background: #37291a;
+}
+.eventLine.complete {
+  color: #aaa;
+  border-color: #777;
+  background: #222;
+  text-decoration: line-through;
+}
+.month .dayMarks {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+  gap: 3px;
+}
+.monthBar h2 {
+  font-size: 18px;
+}
+.monthCaption {
+  padding: 5px 0 16px;
+}
+@media (max-width: 1080px) {
+  main:has(.surface) > .workspace {
+    min-width: 0;
+  }
+  main:has(.surface) > aside {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .surface:not(.settings) {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100vw, 452px);
+    box-shadow: -10px 0 44px #0008;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not(.motionless) .surface:not(.settings) {
+    animation: slide-in 0.17s ease-out;
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(25px);
+      opacity: 0;
+    }
+  }
+}
+
+.entry .blurb {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: #aaa;
+  margin-top: 4px;
+  letter-spacing: -0.01em;
+}
+.row:has(.blurb) {
+  min-height: 77px;
+}
+.row .entry img {
+  width: 68px;
+  height: 48px;
+  object-fit: cover;
+}
+.grid .row .entry img {
+  width: 100%;
+  height: 155px;
+}
+.surface .form .itemTitle::placeholder {
+  color: #777;
+}
+@media (min-width: 861px) {
+  main:has(.surface:not(.settings)) .workspace > header {
+    width: calc(100% + var(--sheet-width));
+  }
+}
+.surface .form > .attachFiles {
+  width: 100%;
+  min-height: 54px;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ffffff04;
+  border: 1px dashed #ffffff32;
+  color: #ddd;
+  font-weight: 500;
+}
+.surface .form > .attachFiles svg {
+  width: 18px;
+  height: 18px;
+  color: #9db7ff;
+}
+.surface .form > .attachFiles:hover,
+nav [data-drop] {
+  background: #719dff18;
+  color: #bcd0ff;
+  border-color: #779cff;
+}
+nav [data-drop] {
+  outline: 1px solid #779cff;
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.row[draggable="true"] img {
+  -webkit-user-drag: none;
+}
+.detail footer {
+  height: 60px;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.detail footer button {
+  height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid #ffffff18;
+  background: #ffffff06;
+}
+.detail footer .editCard {
+  flex: 1;
+  background: #ffffff0f;
+  color: #eee;
+  font-weight: 500;
+}

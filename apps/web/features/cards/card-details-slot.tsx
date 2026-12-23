@@ -1,0 +1,90 @@
+import { useLibrary } from "../../contexts/library-context";
+import { previewToken } from "../../lib/api";
+import { CardSteps } from "../../components/card-steps";
+import { CardMark, CardStar } from "./card-list";
+import { CardDetails } from "./card-details";
+import { CardLinks } from "./card-links";
+import { SimilarCards } from "./similar-cards";
+import { CardAttachments } from "./card-attachments";
+
+export function CardDetailsSlot() {
+  const c = useLibrary();
+  const { selected, derived, mutations, t, m } = c;
+  if (!selected || derived.activity || c.modal) return null;
+  return (
+    <CardDetails
+      onTag={(tag) =>
+        c.openSavedSearch({
+          query: "",
+          filter: 9,
+          grid: false,
+          filters: { tag },
+        })
+      }
+      card={selected}
+      desktop={c.desktop}
+      lang={c.lang}
+      folder={derived.name(selected.folder)}
+      modified={derived.when(selected.time)}
+      reminderTime={derived.reminderTime}
+      mark={
+        <CardMark
+          card={selected}
+          doneTitle={t[55]}
+          onToggleDone={() =>
+            void mutations.commit({ ...selected, done: !selected.done })
+          }
+        />
+      }
+      star={
+        <CardStar
+          card={selected}
+          starTitle={t[2]}
+          onToggleStar={() =>
+            void mutations.commit({ ...selected, star: !selected.star })
+          }
+        />
+      }
+      steps={
+        <CardSteps
+          item={selected}
+          editing={false}
+          ru={derived.ru}
+          removeLabel={t[42]}
+          onUpdate={(steps) => void mutations.commit({ ...selected, steps })}
+        />
+      }
+      links={
+        <CardLinks
+          card={selected}
+          cards={c.db.items}
+          ru={derived.ru}
+          pathLabel={derived.pathLabel}
+          open={c.openRelated}
+        />
+      }
+      similar={
+        <SimilarCards
+          card={selected}
+          cards={c.db.items}
+          lang={c.lang}
+          pathLabel={derived.pathLabel}
+          open={c.openRelated}
+        />
+      }
+      attachments={
+        <CardAttachments
+          files={selected.files}
+          lang={c.lang}
+          token={previewToken}
+          download={mutations.downloadAttachment}
+        />
+      }
+      onPin={() => void mutations.commit({ ...selected, pin: !selected.pin })}
+      onClose={() => c.setSelectedId(null)}
+      onEdit={() => c.edit(selected)}
+      moreLabel={m.moreActions}
+      onMore={(e) => c.pop({ kind: "card", key: selected.id, point: c.at(e) })}
+    />
+  );
+}

@@ -1,0 +1,143 @@
+import type {
+  Archive,
+  Attachment,
+  BoardLayout,
+  Card,
+  FileLayout,
+  Folder,
+  Language,
+  OperationReview,
+  Preferences,
+  Search,
+  Snapshot,
+  TrashEntry,
+  Versions,
+} from "./index";
+import type { SearchFilters } from "./search";
+import type { Shortcuts } from "./shortcuts";
+
+export type RemoteSnapshot = Snapshot & {
+  changedIds?: string[];
+  base?: number;
+};
+
+export type SyncArg = {
+  rev?: number;
+  boardVersion?: number;
+  fileVersion?: number;
+  delta?: boolean;
+};
+
+export type BatchCardRef = { id: Card["id"]; rev?: number };
+
+export interface ApiOps {
+  ping: {
+    arg: Record<string, never> | undefined;
+    result: {
+      home: string;
+      inbox: Snapshot["inbox"];
+      version: number;
+      batchImport: boolean;
+      notificationError?: string | null;
+    };
+  };
+  sync: { arg: SyncArg; result: RemoteSnapshot };
+  put: { arg: { item: Card; rev?: number; delta?: boolean }; result: RemoteSnapshot };
+  remove: {
+    arg: { item: { id: Card["id"] }; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  moveCards: {
+    arg: { folder: string; cards: BatchCardRef[]; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  removeCards: {
+    arg: { cards: BatchCardRef[]; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  folder: {
+    arg: {
+      row: [string, string, string | null];
+      notes?: string;
+      before?: unknown;
+      beforeNotes?: string;
+      rev?: number;
+      delta?: boolean;
+    };
+    result: RemoteSnapshot;
+  };
+  updateFolder: {
+    arg: {
+      row: [string, string, string | null];
+      before?: unknown;
+      beforeNotes?: string;
+      notes?: string;
+      favorite?: boolean;
+      rev?: number;
+      delta?: boolean;
+    };
+    result: RemoteSnapshot;
+  };
+  deleteFolder: {
+    arg: { row: [string, string, string | null]; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  undo: { arg: { rev?: number; delta?: boolean }; result: RemoteSnapshot };
+  trash: { arg: Record<string, never> | undefined; result: TrashEntry[] };
+  restoreCard: {
+    arg: { seq: number; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  previous: { arg: { seq: number }; result: Card };
+  operation: { arg: { seq: number }; result: OperationReview };
+  versions: { arg: { seq: number }; result: Versions };
+  undoOperation: {
+    arg: { seq: number; count: number; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  language: {
+    arg: { language: Language; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  preference: {
+    arg: { key: keyof Preferences; value: boolean; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  searches: {
+    arg: { searches: Search[]; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  shortcuts: {
+    arg: { shortcuts: Shortcuts; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  boardLayout: { arg: BoardLayout; result: RemoteSnapshot };
+  fileLayout: { arg: FileLayout; result: RemoteSnapshot };
+  searchCards: {
+    arg: {
+      query: string;
+      filters?: SearchFilters;
+      kind?: number;
+      limit?: number;
+    };
+    result: Pick<Card, "id">[];
+  };
+  download: { arg: Attachment; result: { url: string } };
+  openInbox: { arg: Record<string, never> | undefined; result: Record<string, never> };
+  backup: { arg: Record<string, never> | undefined; result: Archive };
+  stop: { arg: Record<string, never> | undefined; result: Record<string, never> };
+  transferLibrary: { arg: { dest: string }; result: Record<string, never> };
+  // Agent / CLI / MCP operations
+  add: { arg: Record<string, unknown>; result: Record<string, unknown> };
+  import: { arg: Record<string, unknown>; result: Record<string, unknown> };
+  search: { arg: Record<string, unknown>; result: unknown[] };
+  folders: { arg: Record<string, never> | undefined; result: Folder[] };
+  fileFolders: { arg: Record<string, never> | undefined; result: FileLayout };
+  findFiles: { arg: Record<string, unknown>; result: unknown[] };
+  read: { arg: Record<string, unknown>; result: Record<string, unknown> };
+  exportFile: { arg: Record<string, unknown>; result: { url: string } };
+}
+
+export type ApiOp = keyof ApiOps;
+export type ApiArg<K extends ApiOp> = ApiOps[K]["arg"];
+export type ApiResult<K extends ApiOp> = ApiOps[K]["result"];

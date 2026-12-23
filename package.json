@@ -5,11 +5,12 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "arch": "node scripts/arch-check.mjs",
+    "lint": "oxlint --quiet apps packages",
     "desktop": "npm run build && node scripts/portable.mjs --local",
-    "typecheck": "tsc --noEmit && node scripts/arch-check.mjs",
+    "typecheck": "tsc --noEmit && node scripts/arch-check.mjs && oxlint --quiet apps packages",
     "build": "npm run typecheck && node scripts/build.mjs",
     "start": "node scripts/start.mjs",
-    "test": "npm run build && node test.mjs && node test-objects.mjs && node test-local.mjs && node test-mcp-import.mjs && node test-desktop.mjs && node test-location.mjs && node test-updates.mjs",
+    "test": "npm run build && node tests/test.mjs && node tests/test-objects.mjs && node tests/test-local.mjs && node tests/test-mcp-import.mjs && node tests/test-desktop.mjs && node tests/test-location.mjs && node tests/test-updates.mjs",
     "portable": "npm run build && node scripts/portable.mjs",
     "installer": "npm run build && node scripts/portable.mjs --installer",
     "release:update": "npm run build && node scripts/portable.mjs --installer --sign-update"
@@ -44,6 +45,7 @@
     "@types/yauzl": "^3.4.0",
     "electron": "^44.13.3",
     "esbuild": "^0.28.2",
+    "oxlint": "^1.99.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "react-markdown": "^10.1.0",

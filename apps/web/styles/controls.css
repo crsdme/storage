@@ -1,0 +1,357 @@
+.form input[role="switch"]:checked {
+  background: #396bea;
+}
+.form input[role="switch"]:checked::after {
+  left: 17px;
+}
+.agenda section {
+  margin: 0;
+}
+.alarmRow {
+  display: flex;
+  align-items: center;
+}
+.alarmRow button:first-child {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.alarmRow small {
+  overflow-wrap: anywhere;
+}
+.wide .content,
+.wide .quick {
+  width: 94%;
+}
+.compact nav button {
+  min-height: 28px;
+  padding-block: 3px;
+}
+.compact .row:not(.grid .row) {
+  min-height: 42px;
+  padding-block: 1px;
+}
+.compact .row:not(.grid .row) .entry small {
+  margin-top: 1px;
+  font-size: 11px;
+}
+.compact .row:not(.grid .row) .entry img {
+  width: 42px;
+  height: 30px;
+}
+@media (max-height: 800px) {
+  .content:has(.month) {
+    padding-top: 16px;
+  }
+  .month {
+    margin-top: 6px;
+  }
+  .monthDays {
+    margin: 5px 0 10px;
+  }
+  .monthDays button {
+    height: 44px;
+    padding-block: 4px;
+  }
+}
+.error {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  background: #822;
+}
+.monthBar,
+.monthCaption,
+.monthCaption small,
+.dayMarks,
+.dayMarks small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.monthBar h2 {
+  font-size: 17px;
+  margin-right: auto;
+  font-weight: 550;
+}
+.monthBar h2::first-letter,
+.monthCaption span::first-letter {
+  text-transform: uppercase;
+}
+.monthBar button {
+  font-size: 13px;
+}
+.monthDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin: 12px 0 17px;
+}
+.monthDays > small {
+  text-align: center;
+  padding: 4px 0 8px;
+}
+.monthDays button {
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  height: clamp(48px, 6.6vh, 68px);
+  padding: 6px 8px;
+  font-size: 13px;
+  background: #121214;
+  border: 1px solid transparent;
+  color: #dcdce3;
+  gap: 3px;
+}
+.monthDays .neighbor {
+  background: #0d0d0e;
+  color: #767681;
+}
+.monthDays button:hover {
+  background: #202024;
+}
+.monthDays button[aria-current="date"] > span:first-child {
+  color: #91b2ff;
+  font-weight: bold;
+}
+.monthDays button[aria-pressed="true"] {
+  background: #17243f;
+  border-color: #4775c7;
+  color: white;
+}
+.dayMarks small {
+  font-size: 11px;
+  gap: 3px;
+}
+.dayMarks svg {
+  height: 10px;
+  width: 10px;
+}
+.alarm {
+  color: #e5b878;
+}
+.monthCaption {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--edge);
+  gap: 12px;
+}
+.monthCaption span {
+  margin-right: auto;
+  font-weight: 500;
+}
+.entry small {
+  flex-wrap: wrap;
+}
+.form label {
+  flex-wrap: wrap;
+}
+.form input[type="datetime-local"] {
+  max-width: 100%;
+}
+.month ~ section {
+  margin-top: 6px;
+}
+@media (max-width: 1240px) {
+  .monthDays button {
+    padding: 5px;
+  }
+  .dayMarks {
+    gap: 3px;
+  }
+  .dayMarks small {
+    font-size: 10px;
+    gap: 1px;
+  }
+  .monthCaption {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1070px) {
+  .dayMarks small {
+    font-size: 0;
+  }
+  .dayMarks svg {
+    width: 9px;
+    height: 9px;
+  }
+}
+@media (max-width: 1120px) {
+  aside {
+    width: 206px;
+  }
+  .detail {
+    width: 290px;
+  }
+  .row {
+    padding: 4px;
+  }
+  .entry img {
+    width: 39px;
+  }
+  .content,
+  .quick {
+    width: 94%;
+  }
+}
+@media (max-width: 960px) {
+  .detail {
+    position: absolute;
+    right: 0;
+    height: calc(100dvh - 48px);
+    box-shadow: -10px 0 30px #0007;
+  }
+  main > aside {
+    position: absolute;
+    z-index: 2;
+    width: 245px;
+    height: 100dvh;
+    box-shadow: 10px 0 50px black;
+  }
+  .toolbar button {
+    padding: 4px 6px;
+  }
+}
+.desktop .workspace > header,
+.desktop main > aside > header {
+  -webkit-app-region: drag;
+}
+.desktop .workspace > header {
+  padding-right: calc(
+    100vw - env(titlebar-area-width, calc(100vw - 142px)) + 12px
+  );
+}
+.desktop header button,
+.desktop header .actions {
+  -webkit-app-region: no-drag;
+}
+.desktop header b {
+  user-select: none;
+}
+.desktop aside {
+  position: relative;
+  flex-shrink: 0;
+}
+.desktop main > aside {
+  max-width: 26vw;
+}
+.desktop .detail {
+  max-width: 33vw;
+}
+.grip {
+  position: absolute;
+  inset: 0 -4px 0 auto;
+  width: 8px;
+  z-index: 4;
+  cursor: ew-resize;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+}
+.grip.right {
+  left: -4px;
+}
+.grip:hover,
+.grip:focus-visible,
+.grip:active {
+  background: linear-gradient(
+    90deg,
+    transparent 3px,
+    var(--blue) 3px 5px,
+    transparent 5px
+  );
+}
+@media (max-width: 960px) {
+  .desktop aside {
+    position: absolute;
+    width: 300px !important;
+    max-width: 45vw !important;
+  }
+  .desktop .grip {
+    display: none;
+  }
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  src: url("@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2")
+    format("woff2");
+}
+main {
+  letter-spacing: -0.025em;
+  --surface: #0e0e0e;
+  --radius: 8px;
+}
+main.graphite {
+  background: #141414;
+  --surface: #1c1c1c;
+}
+.graphite > aside,
+.graphite .quick {
+  background: #202020;
+}
+.graphite .active {
+  background: #323232;
+}
+main > aside > header,
+.workspace > header {
+  height: 48px;
+  font-size: 14px;
+  gap: 5px;
+  border: 0;
+  user-select: none;
+}
+main > aside:first-child header {
+  padding: 0 9px;
+  font-size: 14px;
+  gap: 1px;
+}
+main > aside header b {
+  margin: 0 6px;
+  color: #ddd;
+}
+main > aside header button,
+.workspace header button {
+  color: #999;
+  padding: 6px;
+  min-height: 28px;
+}
+main > aside header button:hover,
+.workspace header button:hover {
+  color: #eee;
+}
+.workspace > header {
+  padding-left: 20px;
+  gap: 8px;
+}
+.workspace > header .libraryIcon {
+  color: #b791d4;
+  background: #221831;
+  border-radius: 4px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+}
+.crumb {
+  margin-left: 0;
+  font-weight: 550;
+  color: #999;
+}
+.slash {
+  color: #777;
+  margin: 0 3px;
+}
+.searchLine {
+  display: flex;
+  margin: 0 9px 12px;
+  align-items: center;
+  gap: 2px;
+}

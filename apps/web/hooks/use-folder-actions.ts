@@ -1,4 +1,4 @@
-import type { Language, Snapshot } from "../../../packages/contracts";
+import type { Snapshot } from "../../../packages/contracts";
 import type { FolderTarget } from "../components/app-popup";
 import { api, live, uid } from "../lib/api";
 import type { RemoteSnapshot } from "./use-library-sync";

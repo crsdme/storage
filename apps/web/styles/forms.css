@@ -1,0 +1,339 @@
+/* Workspace chrome */
+@media (min-width: 961px) {
+  main {
+    --menu-space: min(26vw, var(--menu-width, 256px));
+    --details-space: min(33vw, var(--details-width, clamp(280px, 22vw, 350px)));
+  }
+  main > aside:first-child {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--menu-space);
+  }
+  main > aside:not([hidden]) + .workspace {
+    margin-left: var(--menu-space);
+  }
+  .workspace > .body { position: relative; }
+  .workspace .body > .detail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--details-space);
+  }
+  .body:has(> .detail) > article {
+    margin-right: calc(var(--details-space) + 12px);
+  }
+}
+@media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
+  main:not(.motionless):not(:has(.grip:active)) > .workspace {
+    transition: margin-left 160ms ease-out;
+  }
+  main:not(.motionless):not(:has(.grip:active)) .body > article {
+    transition: margin-right 160ms ease-out;
+  }
+}
+main > aside[hidden],
+.workspace[hidden] {
+  display: none;
+}
+main > aside:first-child header.brandBar {
+  padding: 0 16px;
+  gap: 9px;
+  height: 54px;
+}
+.brandMark {
+  display: grid;
+  place-items: center;
+  color: #9bb4ff;
+  width: 25px;
+  height: 25px;
+  background: #18213a;
+  border: 1px solid #35456b;
+  border-radius: 8px;
+}
+.brandBar .brandMark svg {
+  width: 17px;
+  height: 17px;
+}
+main > aside header.brandBar b {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.04em;
+}
+.brandBar button {
+  margin-left: auto;
+}
+.workspace > header {
+  height: 52px;
+  padding-left: 12px;
+}
+.workspace > header .crumb {
+  margin-left: 10px;
+}
+.workspace > header .commandLink {
+  gap: 3px;
+}
+.searchLine {
+  margin: 3px 10px 13px;
+}
+.searchLine .search {
+  background: #ffffff07;
+  border-color: #ffffff10;
+  padding: 0 8px;
+}
+.searchLine .search:focus-within {
+  border-color: #6688df;
+}
+.searchLine > button {
+  margin-left: 4px;
+}
+.wide .content,
+.wide .quick {
+  max-width: 1150px;
+}
+.entry small {
+  line-height: 1.4;
+}
+.grid .entry img {
+  height: clamp(118px, 14vh, 175px);
+}
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr));
+  gap: 14px;
+}
+main {
+  --sheet-width: clamp(414px, 32vw, 536px);
+  --bar-height: 52px;
+}
+.surface:not(.settings) {
+  margin-top: var(--bar-height);
+  border-top: 1px solid #ffffff18;
+  border-top-left-radius: 14px;
+}
+.surface {
+  background: #101011;
+  color: #ededee;
+  border-left: 1px solid #ffffff15;
+  width: var(--sheet-width);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: none;
+  z-index: 6;
+}
+.surface > header {
+  height: 52px;
+  flex: none;
+  justify-content: space-between;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.desktop .surface.settings > header {
+  padding-right: 148px;
+  -webkit-app-region: drag;
+}
+.surface > header button {
+  order: -1;
+}
+.surface:not(.settings) > header {
+  justify-content: flex-start;
+}
+.surface:not(.settings) > header button {
+  order: 0;
+  margin-left: auto;
+}
+.surface .form {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 22px;
+  gap: 16px;
+}
+.surface .form .itemTitle {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  outline: none;
+}
+.surface .form textarea {
+  min-height: 132px;
+  line-height: 1.65;
+  padding: 13px;
+  background: #ffffff04;
+  border-color: #ffffff12;
+  flex-shrink: 0;
+}
+.surface textarea:focus-visible,
+.clockPick input:focus-visible {
+  outline: 1px solid #688fff;
+}
+.surface .form > .actions {
+  margin: auto -22px -22px;
+  padding: 14px 22px;
+  position: sticky;
+  bottom: -22px;
+  justify-content: flex-end;
+  background: #101011;
+  border-top: 1px solid var(--edge);
+}
+.surface .actions button {
+  min-height: 34px;
+  padding: 6px 18px;
+}
+.surface .form > * {
+  flex-shrink: 0;
+}
+.kindTabs,
+.presets,
+.dateFoot,
+.prop,
+.prop > span,
+.clockPick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kindTabs {
+  padding: 3px;
+  border-radius: 11px;
+  background: #09090a;
+  border: 1px solid #ffffff10;
+  gap: 2px;
+}
+.kindTabs button {
+  flex: 1;
+  justify-content: center;
+  font-size: 13px;
+  gap: 6px;
+}
+.kindTabs button[aria-pressed="true"] {
+  background: #29292c;
+  color: white;
+  box-shadow: 0 1px 4px #0006;
+}
+.kindTabs button[aria-pressed="true"] svg {
+  color: #95b4ff;
+}
+.prop {
+  justify-content: space-between;
+  min-height: 35px;
+  font-size: 13px;
+  gap: 12px;
+}
+.prop > span {
+  color: #bbb;
+  flex: none;
+}
+.prop > span svg {
+  color: #888;
+}
+.choice,
+.dateTrigger {
+  min-width: 0;
+  max-width: 65%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #ffffff12;
+  background: #ffffff06;
+  gap: 7px;
+}
+.choice span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choice svg:last-child,
+.dateTrigger svg {
+  width: 13px;
+  color: #999;
+}
+.choiceMenu,
+.dateMenu {
+  border-radius: 13px;
+  background: #19191b;
+  color: #eee;
+  font:
+    13px "Inter Variable",
+    "Segoe UI",
+    sans-serif;
+  box-shadow: 0 14px 40px #0008;
+  border: 1px solid #39393d;
+  z-index: 30;
+  padding: 5px;
+}
+.choiceMenu {
+  min-width: max(var(--radix-select-trigger-width), 180px);
+  max-width: min(420px, 90vw);
+  max-height: min(320px, var(--radix-select-content-available-height));
+}
+.choiceItem {
+  cursor: pointer;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  outline: 0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.choiceItem[data-highlighted] {
+  background: #ffffff10;
+}
+.choiceItem[data-state="checked"] {
+  color: #98b6ff;
+}
+.dateMenu {
+  padding: 12px;
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+}
+.dateMenu .rdp-root {
+  --rdp-accent-color: #7199ff;
+  --rdp-day-width: 38px;
+  --rdp-day-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-height: 32px;
+  --rdp-day_button-border-radius: 9px;
+  --rdp-nav-height: 38px;
+  margin: 6px auto 0;
+}
+.dateMenu .rdp-month_caption {
+  font-size: 14px;
+  padding-left: 6px;
+}
+.dateMenu .rdp-selected button {
+  color: white;
+  background: #396be1;
+  border: 0;
+  font-size: 14px;
+}
+.dateMenu .rdp-day_button {
+  padding: 0;
+  margin: auto;
+}
+.dateMenu .rdp-nav {
+  flex-direction: row;
+  gap: 3px;
+}
+.dateMenu .rdp-chevron {
+  width: 16px;
+}
+.presets button {
+  background: #ffffff08;
+  font-size: 12px;
+  flex: 1;
+  justify-content: center;
+}
+.presets button:hover {
+  background: #ffffff15;
+}
+.clockPick,
+.dateFoot {
+  border-top: 1px solid #ffffff10;
+  margin-top: 10px;
+  padding-top: 10px;
+}

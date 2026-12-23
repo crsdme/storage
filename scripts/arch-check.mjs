@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 const ROOT = process.cwd();
 const MAX_LINES = 400;
 const FILE_LIMITS = {
-  "apps/web/app.tsx": 1000,
+  "apps/web/app.tsx": 450,
 };
 const ALLOWED_WEB_ROOT = new Set([
   "app.tsx",
@@ -16,12 +16,12 @@ const ALLOWED_WEB_ROOT = new Set([
 
 const errors = [];
 
-function walk(dir) {
+function walk(dir, extRe = /\.(ts|tsx)$/) {
   const result = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = resolve(dir, entry.name);
-    if (entry.isDirectory()) result.push(...walk(full));
-    else if (/\.(ts|tsx)$/.test(entry.name)) result.push(full);
+    if (entry.isDirectory()) result.push(...walk(full, extRe));
+    else if (extRe.test(entry.name)) result.push(full);
   }
   return result;
 }
@@ -80,17 +80,22 @@ for (const file of files) {
       if (imp.startsWith("apps/web/") || imp.startsWith("apps/desktop/")) {
         errors.push(`${rel}: backend/cli/mcp must not import ${imp}`);
       }
-    } else if (rel.startsWith("apps/web/lib/")) {
+    } else if (
+      rel.startsWith("apps/web/lib/") ||
+      rel.startsWith("apps/web/locales/")
+    ) {
       if (
         imp.startsWith("apps/web/hooks/") ||
+        imp.startsWith("apps/web/contexts/") ||
         imp.startsWith("apps/web/components/") ||
         imp.startsWith("apps/web/features/") ||
         imp === "apps/web/app"
       ) {
-        errors.push(`${rel}: web/lib must stay UI-free (imports ${imp})`);
+        errors.push(`${rel}: web/lib and locales must stay UI-free (imports ${imp})`);
       }
     } else if (
       rel.startsWith("apps/web/hooks/") ||
+      rel.startsWith("apps/web/contexts/") ||
       rel.startsWith("apps/web/components/") ||
       rel.startsWith("apps/web/features/")
     ) {
@@ -98,6 +103,16 @@ for (const file of files) {
         errors.push(`${rel}: must not import apps/web/app.tsx`);
       }
     }
+  }
+}
+
+for (const css of walk(resolve(ROOT, "apps/web"), /\.css$/)) {
+  const rel = norm(css);
+  const lines = readFileSync(css, "utf8").split(/\r?\n/).length;
+  if (lines > MAX_LINES) {
+    errors.push(
+      `${rel}: ${lines} lines exceeds limit of ${MAX_LINES}. Split into apps/web/styles/ modules.`,
+    );
   }
 }
 

@@ -6,7 +6,7 @@ try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   p.setDefaultTimeout(3500);
   p.on("pageerror", (e) => console.log(e));
-  await p.goto(new URL("Storage.html", import.meta.url).href);
+  await p.goto(new URL("../Storage.html", import.meta.url).href);
   const btn = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   await p.locator(".detail img").waitFor();

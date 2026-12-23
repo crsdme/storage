@@ -1,0 +1,345 @@
+.searchLine button {
+  color: #999;
+}
+.search:focus-within,
+.search:hover {
+  background: #151515;
+}
+.search input::placeholder,
+.quick input::placeholder {
+  color: #999;
+}
+kbd {
+  font-family: inherit;
+  border: none;
+}
+nav button {
+  font-weight: 480;
+  border-radius: var(--radius);
+  letter-spacing: -0.02em;
+  color: #bebebe;
+}
+nav button.active svg,
+nav button.active {
+  color: #eee;
+}
+nav h4 {
+  border: 0;
+  margin-top: 16px;
+  color: #969696;
+}
+main > aside footer {
+  border: 0;
+  font-size: 13px;
+}
+.heading .primary {
+  background: #1b1b1b;
+  color: #ddd;
+  border: 1px solid #ffffff0d;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+}
+.heading .primary:hover {
+  background: #292929;
+}
+.toolbar {
+  margin-top: 16px;
+}
+.toolbar button:not(.active) {
+  color: #999;
+}
+.row,
+.event {
+  border-radius: var(--radius);
+}
+.entry strong {
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.entry small {
+  color: #929292;
+}
+.detail {
+  align-self: flex-start;
+  max-height: calc(100% - 24px);
+  margin: 4px 12px 0 0;
+  border: 1px solid #ffffff20;
+  border-radius: 17px;
+  background: var(--surface);
+  width: clamp(280px, 22vw, 350px);
+}
+.detail header,
+.detail footer {
+  height: 46px;
+  flex-shrink: 0;
+}
+.detailBody {
+  padding: 18px 16px;
+}
+.detail h2 {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.detail p {
+  font-size: 14px;
+  line-height: 1.58;
+}
+.detail footer {
+  font-size: 13px;
+}
+.capture {
+  background: transparent;
+  border: 0;
+  padding-top: clamp(20px, 12vh, 120px);
+}
+.capture > svg {
+  color: #888;
+}
+.capture h2 {
+  font-size: 18px;
+}
+.capture button {
+  background: #1e1e1e;
+  font-size: 13px;
+}
+dialog {
+  letter-spacing: -0.02em;
+  box-shadow: 0 20px 80px #0008;
+}
+.settingToggle {
+  padding: 5px 0;
+}
+@media (min-width: 740px) {
+  dialog:has(.settingTabs) {
+    width: min(680px, 92vw);
+  }
+  .form:has(.settingTabs) {
+    display: grid;
+    grid-auto-rows: max-content;
+    align-content: start;
+    min-height: 360px;
+    position: relative;
+    padding-left: 190px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settingTabs {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 170px;
+    flex-direction: column;
+    border: 0;
+    border-right: 1px solid var(--edge);
+    padding: 14px 10px;
+  }
+  .settingTabs button {
+    min-height: 34px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not(.motionless) :is(.detail, dialog[open]) {
+    animation: reveal 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+.motionless * {
+  transition: none;
+}
+@media (max-width: 960px) {
+  .detail {
+    z-index: 1;
+    top: 48px;
+    max-height: calc(100dvh - 66px);
+    box-shadow: 0 0 60px #000b;
+  }
+}
+@media (max-width: 1120px) {
+  .destination {
+    max-width: 27%;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+}
+
+.kind {
+  padding: 0 8px;
+}
+.heading h1 {
+  overflow-wrap: anywhere;
+}
+.heading .primary,
+.actions {
+  flex-shrink: 0;
+}
+.entry small {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.graphite .workspace > header {
+  background: black;
+}
+.quickTools button {
+  flex-shrink: 0;
+}
+.destination {
+  min-width: 0;
+}
+
+.commandsButton {
+  margin-left: auto;
+}
+.folder .more {
+  opacity: 0;
+  padding: 3px 6px;
+}
+.folder:is(:hover, :focus-within) .more {
+  opacity: 1;
+}
+.folder button:first-child {
+  overflow: hidden;
+}
+dialog:is(.actionMenu, .palette) {
+  padding: 0;
+  background: #141414;
+  border: 1px solid #303030;
+  box-shadow: 0 14px 58px #000b;
+  overflow: hidden;
+  color: #ddd;
+}
+.actionMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 220px;
+  border-radius: 12px;
+}
+.actionMenu::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.palette {
+  margin: clamp(40px, 15vh, 180px) auto auto;
+  width: min(560px, 92vw);
+  border-radius: 16px;
+}
+.commandInput {
+  padding: 0 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--edge);
+  height: 52px;
+  color: #aaa;
+}
+.commandInput input {
+  flex: 1;
+  outline: 0;
+  color: #eee;
+}
+.commandList {
+  padding: 6px;
+  overflow: auto;
+  max-height: min(50vh, 400px);
+}
+.commandList h4 {
+  min-height: 28px;
+  padding: 0 10px;
+  font-weight: 500;
+  font-size: 11px;
+}
+.commandList button {
+  width: 100%;
+  font-size: 13px;
+  letter-spacing: -0.015em;
+  padding: 7px 10px;
+  gap: 10px;
+  min-height: 34px;
+  color: #ddd;
+}
+.commandList button svg {
+  color: #999;
+  width: 15px;
+  height: 15px;
+}
+.commandList button span,
+.commandList kbd {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.commandList button.active {
+  background: #292929;
+  color: #fff;
+}
+.commandList button.active svg {
+  color: inherit;
+}
+.commandList button.danger,
+.commandList button.danger svg {
+  color: #ff9696;
+}
+.commandList button.danger {
+  margin-top: 4px;
+}
+.commandList kbd {
+  margin-left: auto;
+  max-width: 40%;
+}
+.commandList p {
+  text-align: center;
+  font-size: 13px;
+}
+.palette footer {
+  height: 38px;
+  justify-content: flex-end;
+  color: #999;
+  font-size: 11px;
+  padding: 0 15px;
+}
+.palette footer svg {
+  width: 13px;
+  margin-left: 8px;
+}
+.palette kbd {
+  border: 1px solid #ffffff12;
+  background: #1e1e1e;
+}
+.form label select {
+  max-width: 62%;
+}
+@media (max-width: 960px) {
+  .detail {
+    height: auto;
+    max-height: calc(100dvh - 166px);
+  }
+}
+
+.shortcuts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--edge);
+}
+.shortcuts kbd {
+  padding: 3px 7px;
+  color: #ccc;
+  border: 1px solid #ffffff18;
+  background: #ffffff06;
+  border-radius: 6px;
+}
+@media (max-width: 739px) {
+  .settingTabs {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not(.motionless) .actionMenu[open] {
+    animation: reveal 0.11s ease-out;
+  }
+}

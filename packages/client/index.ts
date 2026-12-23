@@ -4,11 +4,24 @@ import { join } from "node:path";
 import { libraryHome } from "./location";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Session } from "../contracts";
+import type { ApiArg, ApiOp, ApiResult } from "../contracts/rpc";
 export const home = libraryHome();
 export const endpoint = join(home, "session.json");
 
 export const tools = ["add", "search", "folders", "read"];
 
+export async function call<K extends ApiOp>(
+  session: Session,
+  op: K,
+  arg?: ApiArg<K>,
+  actor?: string,
+): Promise<ApiResult<K>>;
+export async function call(
+  session: Session,
+  op: string,
+  arg?: unknown,
+  actor?: string,
+): Promise<Record<string, unknown>>;
 export async function call(
   session: Session,
   op: string,
@@ -22,7 +35,7 @@ export async function call(
     signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) throw Error(await r.text());
-  return r.json() as Promise<Record<string, unknown>>;
+  return r.json();
 }
 export async function connect(script: string): Promise<Session> {
   for (let i = 0; i < 120; i++) {

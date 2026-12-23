@@ -1107,7 +1107,7 @@ try {
   assert.equal(cli("backup", dest).objects, 5);
   assert.equal(cli("restore", dest, recovered).objects, 5);
   const restored = await (
-    await import("./dist/library.mjs")
+    await import("../dist/library.mjs")
   ).library(recovered);
   try {
     assert.deepEqual((await restored.run("read", { id: bundle.id })).files, [
@@ -1139,7 +1139,7 @@ try {
   } finally {
     await restored.close();
   }
-  const { restore } = await import("./dist/backup.mjs");
+  const { restore } = await import("../dist/backup.mjs");
   await assert.rejects(restore(dest, recovered), /Destination exists/);
   const objectDir = join(
     dest,

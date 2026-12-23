@@ -1,0 +1,337 @@
+.detail footer button:hover {
+  background: #ffffff19;
+}
+.surface .form .prop .dateTrigger[data-value=""] {
+  color: #aaa;
+}
+.error {
+  z-index: 50;
+}
+
+.operationReview {
+  width: min(560px, 94vw);
+  max-height: 85vh;
+  padding: 16px;
+}
+.operationReview[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.operationReview header,
+.operationReview footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.operationReview button {
+  padding: 7px 10px;
+  border: 1px solid var(--edge);
+  flex-shrink: 0;
+}
+.operationReview select {
+  width: 100%;
+  color-scheme: dark;
+  padding: 6px;
+}
+.reviewBody {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.reviewBody p {
+  white-space: pre-wrap;
+  margin: 4px 0 10px;
+}
+.reviewBody b {
+  font-size: 12px;
+  color: #93c5fd;
+}
+.reviewBody .oldValue b,
+.operationReview footer button {
+  color: #ffadad;
+}
+.folderDelete {
+  padding: 20px;
+}
+.folderDelete p {
+  overflow-wrap: anywhere;
+}
+.folderDelete footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.folderDelete button {
+  padding: 8px 12px;
+  border: 1px solid #36363b;
+  border-radius: 7px;
+}
+.folderDelete button:last-child:not(:disabled) {
+  color: #ff9b9b;
+}
+.selectionBar {
+  position: sticky;
+  top: 6px;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 0 3px 14px #0006;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.selectionBar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.selectionBar button:last-child {
+  margin-left: auto;
+}
+.selectionBar .removeSelected, .confirmDialog [role="alert"] { color: #ff9999; }
+.selectionBar .removeSelected:hover { background: #ef44441a; }
+.scroll { scrollbar-gutter: stable both-edges; scroll-padding-top: 64px; }
+.confirmDialog {
+  width: min(390px,94vw);
+  padding: 20px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.confirmDialog h2 { font-size: 16px; max-height: 30vh; overflow: auto; }
+.confirmDialog p { color: #b0b0b9; line-height: 1.5; margin: 10px 0; font-size: 13px; }
+.confirmDialog footer { padding: 0; height: auto; justify-content: flex-end; margin-top: 18px; border: none; }
+.confirmDialog button { padding: 8px 12px; gap: 6px; background: #ffffff0d; border: 1px solid var(--edge); }
+.confirmDialog .confirmAction { background: #b52c3c; color: white; }
+.confirmDialog .confirmAction:hover { background: #cb3545; }
+.searchFilterPanel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.searchFilterField {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
+}
+.searchFilterField input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  color-scheme: dark;
+}
+.searchFilterField .choice {
+  min-width: 0;
+}
+.searchFilterPanel > button {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.searchFilterPanel [role="alert"] {
+  grid-column: 1 / -1;
+}
+.attachment button.attachmentPreview {
+  width: 100%;
+  min-height: 42px;
+  padding: 0;
+}
+.attachmentPreview:focus-visible {
+  outline-offset: -3px;
+}
+.attachmentPreview:has(img) .attachmentPlaceholder {
+  display: none;
+}
+.attachmentGallery[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #101012;
+}
+.attachmentGallery header {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--edge);
+  justify-content: space-between;
+}
+.galleryCaption {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+.galleryCaption strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.galleryCaption span {
+  flex: none;
+  color: #b3b3bd;
+  font-size: 13px;
+}
+.galleryStage {
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+}
+.galleryStage img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.attachmentGallery button {
+  display: grid;
+  place-items: center;
+  padding: 9px;
+}
+.galleryStage button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #101012e8;
+}
+.galleryStage button[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.galleryPrevious {
+  left: 10px;
+}
+.galleryNext {
+  right: 10px;
+}
+.toolbar button[aria-pressed="true"] {
+  color: #a8c1ff;
+}
+.row.selected,
+.row.selected:hover {
+  background: #253146;
+  border-color: #617a9f;
+}
+.month .monthDays button {
+  height: clamp(74px, 9vh, 99px);
+  gap: 3px;
+  padding: 6px;
+}
+.month .eventLine {
+  flex: none;
+  padding: 3px 5px;
+  font-size: 11px;
+  letter-spacing: -0.015em;
+}
+.month .monthDays button > span:first-child {
+  height: 19px;
+  width: 19px;
+  flex: none;
+}
+.month .dayMarks {
+  top: 9px;
+}
+.month .monthDays .dayMarks small {
+  font-size: 11px;
+}
+.lookPreview {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.lookPreview button {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid #ffffff15;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 13px;
+}
+.lookPreview button[aria-pressed="true"] {
+  border-color: #648eff;
+}
+.lookPreview button svg {
+  margin-left: auto;
+  color: #86a8ff;
+}
+.lookPreview span {
+  flex: 0 0 100%;
+  border-radius: 7px;
+  height: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  justify-content: center;
+  background: linear-gradient(
+    90deg,
+    #0a0a0a 26%,
+    #242424 26% 26.5%,
+    #000 26.5%
+  );
+  border: 1px solid #ffffff12;
+}
+.lookPreview .previewGray {
+  background: linear-gradient(
+    90deg,
+    #222 26%,
+    #393939 26% 26.5%,
+    #141414 26.5%
+  );
+}
+.lookPreview i {
+  height: 5px;
+  border-radius: 4px;
+  width: 48%;
+  margin-left: 34%;
+  background: #555;
+}
+.lookPreview i:first-child {
+  background: #bbb;
+  width: 24%;
+}
+.lookPreview i:last-child {
+  background: #456eff;
+  width: 16%;
+}
+@media (max-height: 740px) {
+  .month .monthDays button {
+    height: 67px;
+    padding: 4px;
+    gap: 1px;
+  }
+  .month .eventLine {
+    padding: 2px 4px;
+  }
+}
+
+.threadLink {
+  width: 100%;
+  background: #ffffff06;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.threadLink svg {
+  color: var(--blue);
+}

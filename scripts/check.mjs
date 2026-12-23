@@ -52,21 +52,29 @@ async function run(label, argv) {
   return true;
 }
 
+function resolveTest(target) {
+  if (/^(?:tests\/)?test(?:-[\w-]+)?\.mjs$/.test(target)) {
+    if (existsSync(target)) return target;
+    const inTests = "tests/" + target.replace(/^tests\//, "");
+    if (existsSync(inTests)) return inTests;
+  }
+  return null;
+}
+
+const resolvedTests = targets.map(resolveTest);
 const npm = (script) =>
   run(script, [process.env.npm_execpath, "--silent", "run", script]);
 if (!targets.length) await npm("test");
 else if (
   targets.length === 1 &&
-  ["arch", "typecheck", "build", "test", "desktop", "portable"].includes(
+  ["arch", "lint", "typecheck", "build", "test", "desktop", "portable"].includes(
     targets[0],
   )
 )
   await npm(targets[0]);
-else if (
-  targets.every((t) => /^test(?:-[\w-]+)?\.mjs$/.test(t) && existsSync(t))
-) {
+else if (resolvedTests.every(Boolean)) {
   if (await npm("build"))
-    for (const t of new Set(targets)) if (!(await run(t, [t]))) break;
+    for (const t of new Set(resolvedTests)) if (!(await run(t, [t]))) break;
 } else {
   console.error("Unknown check. / Неизвестная проверка.");
   process.exitCode = 2;

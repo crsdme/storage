@@ -8,7 +8,7 @@ import {
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { uploadFile } from "../../packages/client/upload";
-import { resolve, dirname, join } from "node:path";
+import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";

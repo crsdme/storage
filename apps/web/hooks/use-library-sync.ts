@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Card, Language, Snapshot } from "../../../packages/contracts";
+import type { RemoteSnapshot } from "../../../packages/contracts/rpc";
 import { api, live, writeDemoSnapshot } from "../lib/api";
 
-export type RemoteSnapshot = Snapshot & {
-  changedIds?: string[];
-  base?: number;
-};
+export type { RemoteSnapshot };
 
 export function useLibrarySync(
   initial: Snapshot,

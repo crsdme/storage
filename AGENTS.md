@@ -4,9 +4,9 @@ Windows, локально и офлайн. Electron, React, TypeScript strict, P
 
 ## Инварианты
 
-- **Где менять:** `apps/web/app.tsx` только связывает хуки и экраны — новые модули складывай строго по слоям `apps/web/{lib,hooks,components,features/<domain>}/`. Переиспользуй `components/commands.tsx`, `components/inputs.tsx`, `workspace.css`. Сохраняй компактный UI, клавиатуру, черновики и деморежим без сервера.
-- **Архитектурный контроль (`scripts/arch-check.mjs`):** запускается автоматически внутри `typecheck`, `build` и `test`. Лимит размера любого `.ts`/`.tsx` файла — **400 строк** (кроме `app.tsx`), запрет новых файлов в корне `apps/web/`, строгие границы импортов между `packages/`, `apps/server/`, `apps/web/lib/` и UI.
-- **Сервер и права:** логика данных и транзакций в `apps/server/` (выноси новые домены в отдельные модули); `apps/server/http.ts` разделяет права UI и агентов. Не расширяй права CLI/MCP вслед за UI автоматически.
+- **Где менять:** `apps/web/app.tsx` только монтирует `LibraryProvider` и экраны — новые модули складывай строго по слоям `apps/web/{lib,locales,hooks,contexts,components,features/<domain>,styles}/`. Переиспользуй `components/commands.tsx`, `components/inputs.tsx`, Tailwind v4 и `styles/`. Тексты добавляй в `apps/web/locales/{en,ru}.ts`. Сохраняй компактный UI, клавиатуру, черновики и деморежим без сервера.
+- **Автоконтроль (`scripts/arch-check.mjs` + `oxlint`):** запускается автоматически внутри `typecheck`, `build` и `test`. Лимит размера любого `.ts`/`.tsx`/`.css` файла — **400 строк** (для `app.tsx` — 450), запрет новых файлов в корне `apps/web/`, строгие границы импортов между `packages/`, `apps/server/`, `apps/web/{lib,locales}/` и UI.
+- **Сервер и права:** логика данных и транзакций в `apps/server/` (выноси новые домены в отдельные модули); RPC-типы операций в `packages/contracts/rpc.ts`; `apps/server/http.ts` разделяет права UI и агентов. Не расширяй права CLI/MCP вслед за UI автоматически.
 - **Совместимость:** общие типы в `packages/contracts/index.ts`. Сохраняй совместимость существующих библиотек и резервных копий.
 - **Безопасность данных:** тестируй только на временной библиотеке. Не трогай пользовательскую библиотеку, не выводи ключи сессии и не завершай работающий Storage принудительно.
 
@@ -14,7 +14,7 @@ Windows, локально и офлайн. Electron, React, TypeScript strict, P
 
 1. **Начинай с [карты кода](docs/MAP.md)**, `git status -sb` и нужного пункта в [плане и задачах](docs/ROADMAP.md).
 2. **Поиск только через `git grep -n`** (`rg` в этой системе не установлен). Не читай файлы больше 300 строк целиком — найди нужные строки через `git grep -n` или `docs/MAP.md` и читай только нужный диапазон (`StartLine`/`EndLine`).
-3. **Маленькие модули и отдельные тесты:** не раздувай крупные файлы. Новые сценарии выноси в отдельные модули и отдельные тесты (`test-<feature>.mjs`). Разделяй изменение поведения и рефакторинг.
-4. **Тихие проверки:** `npm.cmd --silent run check -- typecheck`, точечный тест — `npm.cmd --silent run check -- test-local.mjs`, полный набор — `npm.cmd --silent run check -- test` (сборка и проверка типов уже включены). Метрики через `--metrics` — только по задаче.
+3. **Маленькие модули и отдельные тесты:** не раздувай крупные файлы. Новые сценарии выноси в отдельные модули и отдельные тесты (`tests/test-<feature>.mjs`, используя `tests/helpers/temp-home.mjs`). Разделяй изменение поведения и рефакторинг.
+4. **Тихие проверки:** `npm.cmd --silent run check -- typecheck` (включает `tsc` + `arch-check` + `oxlint`), точечный тест — `npm.cmd --silent run check -- test-local.mjs`, полный набор — `npm.cmd --silent run check -- test` (выводит только ошибки; при успехе молчит). Метрики через `--metrics` — только по задаче.
 5. **Обновление сборки:** `npm.cmd --silent run check -- desktop` сам проверит EXE и обновит `Storage.lnk`. Не меняй ярлык вручную.
 6. **Отчёт:** кратко — результат, ошибки/ограничения, следующий шаг. При завершении задачи отметь `[x]` в [docs/ROADMAP.md](docs/ROADMAP.md).

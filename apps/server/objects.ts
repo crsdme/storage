@@ -1,10 +1,5 @@
 import type { Transaction } from "@electric-sql/pglite";
-import type {
-  Session,
-  Archive,
-  Reminder,
-  Card,
-} from "../../packages/contracts";
+import type { Card } from "../../packages/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import {

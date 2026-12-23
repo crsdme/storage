@@ -1,12 +1,12 @@
 import { PGlite } from "@electric-sql/pglite";
-import { library } from "./dist/library.mjs";
+import { library } from "../dist/library.mjs";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-import { scheduler, windowsAlert } from "./dist/reminders.mjs";
+import { scheduler, windowsAlert } from "../dist/reminders.mjs";
 import { rmSync } from "node:fs";
 if (process.platform === "win32") {
   const { stdout } = await windowsAlert("Sample <title> & text", true);

@@ -1,0 +1,333 @@
+.threadLink small {
+  display: block;
+  margin-top: 4px;
+}
+
+.folderNotes {
+  margin: 8px 0;
+}
+.folderNotes p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  max-height: 30vh;
+  overflow: auto;
+}
+.cardLinks summary,
+.folderNotes summary,
+.similarCards summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.similarCards summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 8px;
+  margin-inline: -8px;
+  border-radius: var(--radius);
+}
+.similarCards summary:hover {
+  background: #ffffff0b;
+}
+.similarCards summary svg:last-child {
+  margin-left: auto;
+}
+.similarCards[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.similarCards button {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  text-align: left;
+  gap: 3px;
+}
+.similarCards button > * {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cardLinks input {
+  width: 100%;
+  padding: 8px;
+}
+.cardLinks button {
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  justify-content: space-between;
+  text-align: left;
+}
+.cardLinks button span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.linkResults {
+  max-height: 180px;
+  overflow-y: auto;
+}
+.fileModes, .fileActions, .fileBins, .standardColumn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fileModes {
+  margin: 10px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.fileModes button, .fileFolders button, .standardColumn button {
+  gap: 6px;
+  font-size: 13px;
+}
+.fileModes [aria-pressed="true"] { color: white; background: #ffffff15; }
+.fileBins { margin: 12px 0; }
+.filePath { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; }
+.filePath button { color: var(--muted); }
+.fileBins .filePath button { background: transparent; border-color: transparent; padding: 5px; }
+.filePath button[aria-current] { color: white; font-weight: 600; }
+.filePath span { max-width: 220px; }
+.fileFolders .columnRow { flex-wrap: wrap; margin-top: 8px; }
+.fileFolders .columnRow .choice { max-width: min(300px,100%); }
+.fileBins.fileChildren {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(185px,100%),1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.fileChildren button { min-width: 0; cursor: grab; }
+.fileChildren small { margin-left: auto; }
+.fileChildren svg { color: #91aedb; flex-shrink: 0; }
+.fileBins button {
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.fileBins small { color: var(--muted); }
+.fileBins button.dropHere {
+  background: #437afa20;
+  color: #aac6ff;
+  border-color: #739eff80;
+}
+.fileBins button:hover { border-color: #ffffff50; }
+.fileTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(155px,100%),1fr));
+  gap: 10px;
+}
+.fileTiles > div {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  padding: 5px;
+}
+.fileTiles button:first-child { display: block; width: 100%; cursor: grab; }
+.fileTiles button:first-child > span {
+  display: grid;
+  place-items: center;
+  height: 100px;
+  background: #ffffff06;
+  border-radius: 7px;
+  margin-bottom: 8px;
+}
+.fileTiles img { width: 100%; height: 100px; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.fileTiles button:first-child svg { width: 28px; height: 28px; color: #8096bc; }
+.fileTiles .choice { max-width: 100%; width: fit-content; font-size: 12px; }
+.fileTiles strong, .fileTiles small, .fileTiles .choice span:first-child, .fileBins span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileTiles small { color: var(--muted); margin-top: 3px; }
+.fileFolders p { color: var(--muted); padding-block: 16px; }
+.standardColumn { padding-left: 8px; }
+.boardSettings {
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.columnRow {
+  display: flex;
+  gap: 5px;
+  margin-block: 5px;
+}
+.columnRow input {
+  min-width: 0;
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #ffffff08;
+  color: inherit;
+}
+.columnEditor footer button { color: inherit; gap: 6px; }
+.columnEditor footer button:last-child { background: var(--blue); color: white; }
+.taskBoard section > strong span[title], .boardCard .choice span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskBoard {
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+  padding-block: 10px;
+}
+.taskBoard section {
+  display: flex;
+  flex-direction: column;
+  min-height: 188px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff08;
+  border: 1px solid #ffffff0f;
+  font-size: 13px;
+}
+.taskBoard section > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+}
+.stageDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9899a2;
+}
+.stageDot.doing { background: #79aaff; }
+.stageDot.done { background: #64cc9c; }
+.taskBoard .boardTarget {
+  background: #578fff14;
+  border-color: var(--blue);
+}
+.boardPreview {
+  border: 1px dashed var(--blue);
+  background: #578fff1c;
+  color: #b6d2ff;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  padding: 12px;
+  pointer-events: none;
+}
+.boardCard {
+  background: #18181b;
+  margin-top: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 6px;
+}
+.boardCard.isDragging {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.boardCard[draggable="true"] > button:first-child {
+  cursor: grab;
+  align-items: flex-start;
+  padding: 6px 3px;
+  gap: 5px;
+  line-height: 1.45;
+}
+.boardGrip { color: #91919c; flex: none; }
+.boardCard:has([aria-pressed="true"]) {
+  border-color: var(--blue);
+}
+.boardCard button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+.boardCard .choice {
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 5px 0 2px 20px;
+  justify-content: space-between;
+  color: #c7c7d1;
+  font-size: 12px;
+  min-height: 26px;
+  padding: 3px 7px;
+}
+.cardTemplates summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.cardTemplates button {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.cardTags input {
+  flex: 1;
+  min-width: 0;
+}
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tagList button {
+  color: var(--blue);
+  font-size: 12px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.colorDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  vertical-align: 0.08em;
+}
+.colorPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.colorPicker button {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: #38383c;
+}
+.colorPicker button[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px #101011, 0 0 0 2px #ddd;
+}
+.colorPicker button:not(:first-child) svg {
+  color: #141419;
+  stroke-width: 3;
+}
+.trashRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.trashRow strong {
+  white-space: normal;
+}
+.trashRow small {
+  display: block;
+  margin-top: 4px;
+}

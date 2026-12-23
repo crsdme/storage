@@ -1,0 +1,356 @@
+.row.active strong {
+  color: #f4f6ff;
+}
+.row > svg {
+  margin: 0 7px;
+}
+.row button:hover,
+.event button:first-of-type:hover {
+  background: transparent;
+}
+.row button:not(.entry):hover {
+  color: white;
+}
+.row > small {
+  white-space: nowrap;
+}
+.entry,
+.event button:first-of-type {
+  padding: 4px;
+  gap: 12px;
+  color: #e4e4ea;
+}
+.entry div {
+  min-width: 0;
+}
+strong {
+  display: block;
+  font-weight: 500;
+}
+.entry small,
+.event small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+small svg {
+  width: 12px;
+  height: 12px;
+}
+.entry img {
+  width: 54px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.done strong {
+  text-decoration: line-through;
+  color: #84848b;
+}
+.quick {
+  margin: 10px auto 18px;
+  padding: 12px 9px 8px;
+  display: block;
+  border-radius: 18px;
+  border: 1px solid #ffffff1a;
+  background: linear-gradient(150deg, #161616, #0d0d0d);
+  box-shadow: inset 0 1px #ffffff05;
+}
+.quick:focus-within {
+  border-color: #444;
+}
+.quick input {
+  width: 100%;
+  outline: none;
+  padding: 5px 7px 18px;
+}
+.quickTools,
+.destination {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.quickTools button {
+  gap: 6px;
+  color: #aaa;
+}
+.quickTools .round {
+  color: white;
+  margin-left: 4px;
+  background: #3469ee;
+}
+.quickTools .round:hover {
+  background: #487efa;
+}
+.destination {
+  margin-left: auto;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+.destination svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.round {
+  padding: 7px;
+  border-radius: 50%;
+}
+.detail {
+  width: clamp(310px, 25vw, 390px);
+  border: 0;
+  border-left: 1px solid var(--edge);
+  background: #0e0e0e;
+}
+.detail header {
+  padding: 0 13px;
+  color: #b3b3bb;
+}
+.detailBody {
+  padding: 26px 21px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #b3b3bd;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 14px 0 22px;
+}
+.attachment {
+  border: 1px solid #2c2c30;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 4px 0 10px;
+  background: #171719;
+}
+.attachment img {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+  object-fit: cover;
+}
+.attachment div {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #cbcbcf;
+}
+.attachment a,
+.attachment button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+}
+dl {
+  margin-top: 24px;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+dl div {
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 13px;
+  color: #d5d5df;
+}
+dt {
+  font-size: 13px;
+  white-space: nowrap;
+}
+dd {
+  overflow-wrap: anywhere;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+.grid .row {
+  flex-wrap: wrap;
+  background: #131316;
+  border-color: #29292e;
+}
+.grid .row.active {
+  border-color: #608cfe;
+}
+.grid .entry {
+  order: -1;
+  flex: 0 0 100%;
+  display: block;
+}
+.grid .entry img {
+  width: 100%;
+  height: 105px;
+  margin-bottom: 8px;
+}
+.grid .row > small {
+  margin-left: auto;
+}
+.event button:first-of-type {
+  display: block;
+}
+dialog {
+  width: min(440px, 94vw);
+  background: #111;
+  border: 1px solid #36363b;
+  border-radius: 15px;
+  padding: 0;
+  color: white;
+}
+dialog::backdrop {
+  background: #000a;
+  backdrop-filter: blur(4px);
+}
+dialog header,
+.form label {
+  justify-content: space-between;
+}
+.form {
+  padding: 20px;
+  gap: 14px;
+}
+.form input,
+.form select,
+.form textarea {
+  padding: 10px;
+  border: 1px solid #36363d;
+  border-radius: 7px;
+  background: #080808;
+  resize: vertical;
+}
+.fields select {
+  flex: 1;
+}
+article {
+  position: relative;
+}
+.dropOverlay,
+.capture {
+  border: 1px dashed #40404a;
+  background: #101013;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 44px 20px;
+  border-radius: 14px;
+  margin-top: 28px;
+}
+.capture > svg {
+  color: var(--blue);
+  width: 32px;
+  height: 32px;
+  margin-bottom: 15px;
+}
+.capture p {
+  max-width: 350px;
+  margin: 7px auto 18px;
+}
+.capture button {
+  background: #25252b;
+  padding: 8px 14px;
+}
+.dropOverlay {
+  position: absolute;
+  inset: 15px;
+  pointer-events: none;
+  justify-content: center;
+  background: #141c30f5;
+  border-color: var(--blue);
+  z-index: 3;
+}
+.steps > div {
+  display: flex;
+  gap: 8px;
+  margin-block: 4px;
+  align-items: center;
+}
+.steps input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #777780;
+  border-radius: 5px;
+  background: transparent;
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+.steps input[type="checkbox"]:hover,
+.steps input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.steps input[type="checkbox"]:checked {
+  background: #396bea;
+  border-color: #5986f6;
+}
+.steps input[type="checkbox"]:checked::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.steps span {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.steps input:checked + span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.steps input[type="text"] {
+  flex: 1;
+  padding: 7px 9px;
+}
+.settingTabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+}
+.settingTabs button {
+  padding-inline: 11px;
+  font-size: 13px;
+}
+.settingToggle {
+  cursor: pointer;
+}
+.form input[role="switch"] {
+  appearance: none;
+  position: relative;
+  background: #36363a;
+  cursor: pointer;
+  width: 33px;
+  height: 19px;
+  border: 0;
+  border-radius: 12px;
+  margin: 0;
+  padding: 0;
+}
+.form input[role="switch"]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+}
