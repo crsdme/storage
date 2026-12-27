@@ -15,6 +15,7 @@ import { selectLibrary } from "../../packages/client/location";
 import type { Session } from "../../packages/contracts";
 import { registerDesktopIpc, type DesktopState } from "./ipc";
 import { installDownloadedUpdate } from "./updates";
+import { createQuickCapture } from "./quick-capture";
 
 const profile = createHash("sha256")
   .update(home.toLowerCase())
@@ -27,7 +28,8 @@ app.setPath("userData", join(app.getPath("appData"), "Storage", profile));
 const layout = join(app.getPath("userData"), "window.json");
 let win: BrowserWindow | undefined,
   tray: Tray | undefined,
-  backend: Session | undefined;
+  backend: Session | undefined,
+  quickCapture: ReturnType<typeof createQuickCapture> | undefined;
 let quitting = false;
 const headless = process.env.STORAGE_HEADLESS === "1";
 const state: DesktopState = {
@@ -47,10 +49,21 @@ function show() {
   win.show();
   win.focus();
 }
+function triggerQuickCapture() {
+  if (!win || quitting) return;
+  show();
+  win.webContents.send("storage:quick-capture");
+}
 function refreshTray() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
       { label: state.ru ? "Открыть Storage" : "Open Storage", click: show },
+      {
+        label: state.ru
+          ? "Быстрый захват (Ctrl+Alt+N)"
+          : "Quick Capture (Ctrl+Alt+N)",
+        click: triggerQuickCapture,
+      },
       {
         label: state.ru ? "Настройки" : "Settings",
         click: () => {
@@ -118,6 +131,7 @@ async function start() {
       if (
         url.pathname === "/api" ||
         url.pathname === "/objects" ||
+        url.pathname.startsWith("/objects/") ||
         url.pathname.startsWith("/preview/")
       ) {
         details.requestHeaders.Authorization = "Bearer " + backend!.key;
@@ -169,6 +183,7 @@ async function start() {
       },
     ]).popup({ window });
   });
+  quickCapture = createQuickCapture(triggerQuickCapture, headless);
   registerDesktopIpc(
     window,
     script,
@@ -176,6 +191,7 @@ async function start() {
     remember,
     refreshTray,
     () => backend,
+    quickCapture,
   );
   window.on("close", (e) => {
     remember();
@@ -302,6 +318,9 @@ app.on("before-quit", (e) => {
       })
       .finally(() => clearTimeout(timeout));
   }
+});
+app.on("will-quit", () => {
+  quickCapture?.dispose();
 });
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

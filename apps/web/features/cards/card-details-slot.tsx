@@ -23,6 +23,7 @@ export function CardDetailsSlot() {
         })
       }
       card={selected}
+      cards={c.db.items}
       desktop={c.desktop}
       lang={c.lang}
       folder={derived.name(selected.folder)}
@@ -50,6 +51,7 @@ export function CardDetailsSlot() {
         <CardSteps
           item={selected}
           editing={false}
+          inline
           ru={derived.ru}
           removeLabel={t[42]}
           onUpdate={(steps) => void mutations.commit({ ...selected, steps })}
@@ -96,6 +98,8 @@ export function CardDetailsSlot() {
         />
       }
       onPin={() => void mutations.commit({ ...selected, pin: !selected.pin })}
+      onCommit={(next) => void mutations.commit(next)}
+      onOpenCard={c.openRelated}
       onClose={() => c.setSelectedId(null)}
       onEdit={() => c.edit(selected)}
       moreLabel={m.moreActions}

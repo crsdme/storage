@@ -89,6 +89,7 @@ export function SettingsPanel({
     ReturnType<typeof useDesktop>,
     | "settings"
     | "setLogin"
+    | "setQuickCapture"
     | "chooseWorkspace"
     | "chooseFileExportDir"
     | "release"
@@ -207,6 +208,21 @@ export function SettingsPanel({
               </label>
             )}
             {loginError && <p role="alert">{loginError}</p>}
+            {desktop.settings?.quickCapture && (
+              <label className="settingToggle">
+                {ru
+                  ? "Глобальный быстрый захват (Ctrl+Alt+N)"
+                  : "Global Quick Capture (Ctrl+Alt+N)"}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={desktop.settings.quickCapture.enabled}
+                  onChange={(e) => {
+                    void desktop.setQuickCapture(e.target.checked);
+                  }}
+                />
+              </label>
+            )}
             {desktop.settings?.packaged && (
               <Updates desktop={desktop} ru={ru} />
             )}

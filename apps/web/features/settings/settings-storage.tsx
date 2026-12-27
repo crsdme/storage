@@ -1,6 +1,8 @@
-import { Copy, FolderOpen, HardDrive, Inbox, Plug } from "lucide-react";
+import { Copy, FolderOpen, HardDrive, Inbox, Plug, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { Language, Snapshot } from "../../../../packages/contracts";
+import { useLibrary } from "../../contexts/library-context";
+import { api } from "../../lib/api";
 import { words } from "../../lib/data";
 import type { useDesktop } from "../../components/desktop";
 import { SettingsBackup } from "./settings-backup";
@@ -103,10 +105,26 @@ export function SettingsStorage({
   openInbox: () => void;
   resetDemo: () => void;
 }) {
+  const { applyRemote } = useLibrary();
   const ru = lang === "ru";
   const t = words[lang];
   const [libraryError, setLibraryError] = useState(false);
   const [workspaceError, setWorkspaceError] = useState(false);
+  const [inboxError, setInboxError] = useState("");
+  const [inboxBusy, setInboxBusy] = useState(false);
+
+  async function updateInboxDir(nextPath: string | null) {
+    setInboxBusy(true);
+    setInboxError("");
+    try {
+      const res = await api("setInboxDir", { path: nextPath });
+      if (res.inbox) applyRemote({ inbox: res.inbox } as never);
+    } catch (e) {
+      setInboxError(String((e as Error).message || e));
+    } finally {
+      setInboxBusy(false);
+    }
+  }
 
   async function workspace(reset: boolean) {
     setWorkspaceError(false);
@@ -241,8 +259,31 @@ export function SettingsStorage({
                   ? "Open Inbox in Explorer"
                   : "Открыть входящие в Проводнике"}
               </button>
+              {window.storageDesktop && (
+                <button
+                  disabled={inboxBusy}
+                  onClick={async () => {
+                    const picked =
+                      await window.storageDesktop!.chooseInboxDir();
+                    if (picked) await updateInboxDir(picked);
+                  }}
+                >
+                  {ru ? "Выбрать папку…" : "Choose folder…"}
+                </button>
+              )}
+              {inboxInfo.custom && (
+                <button
+                  disabled={inboxBusy}
+                  onClick={() => void updateInboxDir(null)}
+                >
+                  <RotateCcw />
+                  {ru ? "По умолчанию" : "Reset"}
+                </button>
+              )}
             </div>
-            {inboxInfo.error && <p role="alert">{inboxInfo.error}</p>}
+            {(inboxError || inboxInfo.error) && (
+              <p role="alert">{inboxError || inboxInfo.error}</p>
+            )}
           </>
         )}
       </section>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Image, Paperclip, X } from "lucide-react";
+import { Download, Eye, Image, Paperclip, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
 import { art, words } from "../../lib/data";
 import {
@@ -7,6 +7,7 @@ import {
   AttachmentImage,
   canPreview,
 } from "../files/attachment-gallery";
+import { canQuickView } from "../files/file-preview-media";
 
 export function CardAttachments({
   files,
@@ -80,6 +81,26 @@ export function CardAttachments({
                     ? ((file.size ?? 0) / 1048576).toFixed(1) + " MB"
                     : Math.ceil((file.size ?? 0) / 1024) + " KB"}
                 </small>
+              )}
+              {!remove && !preview && canQuickView(file, token) && (
+                <button
+                  type="button"
+                  title={lang === "ru" ? "Предпросмотр" : "Preview"}
+                  aria-label={
+                    lang === "ru"
+                      ? `Предпросмотр «${file.name}»`
+                      : `Preview “${file.name}”`
+                  }
+                  onClick={(e) =>
+                    setGallery({
+                      images: [file],
+                      start: 0,
+                      opener: e.currentTarget,
+                    })
+                  }
+                >
+                  <Eye />
+                </button>
               )}
               {remove ? (
                 <button

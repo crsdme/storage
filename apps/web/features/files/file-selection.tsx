@@ -201,6 +201,29 @@ export function useFileSelection(
 
 export type FileSelection = ReturnType<typeof useFileSelection>;
 
+export function useFolderPaste(
+  disabled: boolean,
+  onFiles: (list: FileList) => void,
+) {
+  useEffect(() => {
+    if (disabled) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest("input, textarea, select, [contenteditable='true'], dialog[open]")
+      )
+        return;
+      const files = e.clipboardData?.files;
+      if (!files?.length) return;
+      e.preventDefault();
+      onFiles(files);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [disabled, onFiles]);
+}
+
 export function buildFileTrashConfirm(
   count: number,
   ru: boolean,

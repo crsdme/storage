@@ -54,7 +54,7 @@ export async function serve() {
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'none'; img-src data: blob:; font-src data:; script-src " +
+        "default-src 'none'; img-src data: blob:; media-src blob:; frame-src blob:; object-src blob:; font-src data:; script-src " +
           hashes +
           "; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
       );
@@ -101,6 +101,17 @@ export async function serve() {
             last = Date.now();
             transfers--;
           }
+        }
+        if (ui && req.method === "GET" && req.url?.startsWith("/objects/")) {
+          const hash = req.url.slice("/objects/".length);
+          const src = lib.store.path(hash);
+          const { size } = await stat(src);
+          res.writeHead(200, {
+            "Content-Type": "application/octet-stream",
+            "Content-Length": size,
+            "X-Content-Type-Options": "nosniff",
+          });
+          return await pipeline(createReadStream(src), res);
         }
         if (ui && req.method === "GET" && req.url?.startsWith("/preview/")) {
           const path = req.url.slice("/preview/".length);
@@ -171,6 +182,15 @@ export async function serve() {
             stdio: "ignore",
           }).unref();
           return res.end("{}");
+        }
+        if (ui && op === "setInboxDir") {
+          const nextPath =
+            arg?.path === null || arg?.path === undefined
+              ? null
+              : String(arg.path);
+          return res.end(
+            JSON.stringify({ inbox: await inbox.setPath(nextPath) }),
+          );
         }
         if ((ui && op === "download") || (agent && op === "exportFile")) {
           const file = agent

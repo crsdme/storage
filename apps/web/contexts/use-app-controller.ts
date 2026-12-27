@@ -265,13 +265,13 @@ export function useAppController(initial: Snapshot) {
 
   const { quickKind, edit, folderEditor, expandQuick, addQuick, importFiles } =
     useQuickCapture({
-      db, view, folder: derived.folder, filter, calendar: derived.calendar,
+      db, view, folder: derived.folder, container, filter, calendar: derived.calendar,
       board: derived.board, organizing, searching: derived.searching,
       selectedDay, writing, busy, modal, quick, overrideKind, inboxInfo,
       matches: derived.matches, go, commit: mutations.commit,
       attach: mutations.attach, setMissingDestination, setOriginal,
       setOriginalNotes, setDraft, setModal, setQuick, setQuickId, setBusy,
-      setFilter, setSelectedId,
+      setError, setFilter, setSelectedId,
     });
 
   useAppShortcuts({
@@ -291,6 +291,11 @@ export function useAppController(initial: Snapshot) {
     onOpenSettings: () => {
       choosePage("general");
       setModal("settings");
+    },
+    onQuickCapture: () => {
+      if (modal === "settings") setModal("");
+      if (derived.activity || derived.trash || derived.calendar) go("inbox");
+      setTimeout(() => document.querySelector<HTMLInputElement>(".quick input")?.focus(), 40);
     },
     onOpenCommands: () => pop({ kind: "commands" }),
     onNewCard: () => edit(),

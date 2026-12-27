@@ -59,7 +59,7 @@ async function uploadAttachment(name, body) {
 }
 
 const photo1 = await uploadAttachment("01-alpha.png", validPng);
-const docMiddle = await uploadAttachment("02-middle.txt", "plain text doc");
+const docMiddle = await uploadAttachment("02-middle.zip", "binary archive");
 const photoBroken = await uploadAttachment(
   "03-broken.png",
   Buffer.from("not-a-valid-png"),
@@ -203,11 +203,11 @@ try {
   );
   assert.match(focusedAfterList, /04-omega\.png/);
 
-  // 3. Space on unsupported format (.txt) opens the card instead of gallery
-  const txtBtn = page
-    .locator(".fileListRow", { hasText: "02-middle.txt" })
+  // 3. Space on unsupported format (.zip) opens the card instead of gallery
+  const zipBtn = page
+    .locator(".fileListRow", { hasText: "02-middle.zip" })
     .locator("button.fileListMain");
-  await txtBtn.focus();
+  await zipBtn.focus();
   await page.keyboard.press("Space");
   assert.equal(await gallery.count(), 0);
   await page.locator("aside.detail", { hasText: "Photo Card Alpha" }).waitFor();

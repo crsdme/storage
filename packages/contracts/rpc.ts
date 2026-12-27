@@ -181,6 +181,10 @@ export interface ApiOps {
   };
   download: { arg: Attachment; result: { url: string } };
   openInbox: { arg: Record<string, never> | undefined; result: Record<string, never> };
+  setInboxDir: {
+    arg: { path: string | null };
+    result: { inbox: Snapshot["inbox"] };
+  };
   backup: { arg: Record<string, never> | undefined; result: Archive };
   stop: { arg: Record<string, never> | undefined; result: Record<string, never> };
   transferLibrary: { arg: { dest: string }; result: Record<string, never> };

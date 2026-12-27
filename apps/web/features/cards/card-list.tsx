@@ -20,6 +20,7 @@ import type {
 import { day } from "../../lib/data";
 import { types } from "./editor-form";
 import { AttachmentImage, canPreview } from "../files/attachment-gallery";
+import { TodayFocus } from "./today-focus";
 import { ColorDot } from "../../components/color-label";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
@@ -207,6 +208,9 @@ export function CardListView({
             {folderLabel}
           </button>
         </details>
+      )}
+      {view === "today" && !searching && (
+        <TodayFocus lang={lang} ru={ru} onSelect={onSelect} onCommit={onCommit} />
       )}
       {groups.map(
         ([label, arr]) =>

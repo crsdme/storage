@@ -1,7 +1,10 @@
 import { memo, useState, type ReactNode } from "react";
 import Markdown from "react-markdown";
+import type { Card } from "../../../packages/contracts";
+import { rewriteWikiLinksForMarkdown } from "../lib/wiki-links";
 
-function webUrl(value: string) {
+function safeUrl(value: string) {
+  if (value.startsWith("storage-card://")) return value;
   try {
     const url = new URL(value);
     if (url.protocol === "https:" || url.protocol === "http:") return url.href;
@@ -14,13 +17,31 @@ function MarkdownLink({
   href,
   children,
   ru,
+  cards,
+  onOpenCard,
 }: {
   href?: string;
   children: ReactNode;
   ru: boolean;
+  cards?: Card[];
+  onOpenCard?: (card: Card) => void;
 }) {
   const [failed, setFailed] = useState(false);
   if (!href) return <>{children}</>;
+  if (href.startsWith("storage-card://")) {
+    const id = href.slice("storage-card://".length);
+    const target = cards?.find((c) => String(c.id) === id);
+    if (!target || !onOpenCard) return <>{children}</>;
+    return (
+      <button
+        type="button"
+        className="wikiLink"
+        onClick={() => onOpenCard(target)}
+      >
+        {children}
+      </button>
+    );
+  }
   return (
     <>
       <a
@@ -48,25 +69,40 @@ function MarkdownLink({
 export const MarkdownBody = memo(function MarkdownBody({
   text,
   ru,
+  cards,
+  currentCardId,
+  onOpenCard,
 }: {
   text: string;
   ru: boolean;
+  cards?: Card[];
+  currentCardId?: Card["id"];
+  onOpenCard?: (card: Card) => void;
 }) {
+  const content =
+    cards && onOpenCard
+      ? rewriteWikiLinksForMarkdown(text, cards, currentCardId)
+      : text;
   return (
     <div className="markdownBody">
       <Markdown
         skipHtml
-        urlTransform={webUrl}
+        urlTransform={safeUrl}
         components={{
           a: ({ href, children }) => (
-            <MarkdownLink href={href} ru={ru}>
+            <MarkdownLink
+              href={href}
+              ru={ru}
+              cards={cards}
+              onOpenCard={onOpenCard}
+            >
               {children}
             </MarkdownLink>
           ),
           img: ({ alt }) => <span>{alt}</span>,
         }}
       >
-        {text}
+        {content}
       </Markdown>
     </div>
   );

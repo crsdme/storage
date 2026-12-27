@@ -35,6 +35,11 @@ export function useDesktop() {
     const login = await window.storageDesktop?.setLogin(enabled);
     if (settings && typeof login === "boolean") update({ ...settings, login });
   };
+  const setQuickCapture = async (enabled: boolean) => {
+    const quickCapture =
+      await window.storageDesktop?.setQuickCapture(enabled);
+    if (quickCapture) update((cur) => cur && { ...cur, quickCapture });
+  };
   const chooseWorkspace = async (reset: boolean) => {
     const workspace = await window.storageDesktop!.chooseWorkspace(reset);
     update((current) => current && { ...current, workspace });
@@ -49,6 +54,7 @@ export function useDesktop() {
     widths,
     resize,
     setLogin,
+    setQuickCapture,
     chooseWorkspace,
     chooseFileExportDir,
     release,

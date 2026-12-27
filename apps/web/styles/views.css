@@ -230,7 +230,7 @@
   place-items: center;
   padding: 9px;
 }
-.galleryStage button {
+.galleryStage > button {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -238,7 +238,7 @@
   border-radius: 8px;
   background: #101012e8;
 }
-.galleryStage button[aria-disabled="true"] {
+.galleryStage > button[aria-disabled="true"] {
   opacity: 0.45;
 }
 .galleryPrevious {

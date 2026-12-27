@@ -140,9 +140,9 @@ export function WorkspaceBody(props: {
     >
       {props.dragging && (
         <div className="dropOverlay">
-          {lang === "en"
-            ? "Drop files to create a card"
-            : "Отпустите файлы, чтобы создать карточку"}
+          {organizing
+            ? lang === "en" ? "Drop files to upload to this folder" : "Отпустите файлы, чтобы загрузить в эту папку"
+            : lang === "en" ? "Drop files to create a card" : "Отпустите файлы, чтобы создать карточку"}
         </div>
       )}
       <div className="scroll">
@@ -390,7 +390,7 @@ export function WorkspaceBody(props: {
           onQuickChange={props.onQuickChange}
           onExpand={props.onExpandQuick}
           onAttachClick={props.onQuickAttachClick}
-          onAddQuick={props.onAddQuick}
+          onPasteFiles={props.onImportFiles} onAddQuick={props.onAddQuick}
           onToggleKind={props.onToggleQuickKind}
         />
       )}

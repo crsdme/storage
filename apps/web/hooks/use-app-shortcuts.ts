@@ -12,6 +12,7 @@ export function useAppShortcuts({
   searching,
   onCloseModal,
   onOpenSettings,
+  onQuickCapture,
   onOpenCommands,
   onNewCard,
   onFocusSearch,
@@ -30,6 +31,7 @@ export function useAppShortcuts({
   searching: boolean;
   onCloseModal: () => void;
   onOpenSettings: () => void;
+  onQuickCapture: () => void;
   onOpenCommands: () => void;
   onNewCard: () => void;
   onFocusSearch: () => void;
@@ -98,9 +100,15 @@ export function useAppShortcuts({
         onOpenSettings();
       }
     });
+    const unsubscribeCapture = window.storageDesktop?.onQuickCapture?.(() => {
+      if (!blocked && !document.querySelector("dialog[open]")) {
+        onQuickCapture();
+      }
+    });
     return () => {
       window.removeEventListener("keydown", fn);
       unsubscribe?.();
+      unsubscribeCapture?.();
     };
   });
 }

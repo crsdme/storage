@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
 import { copyImageElement } from "../../lib/copy-image";
 import { art } from "../../lib/data";
+import { AttachmentMediaPreview, previewKind } from "./file-preview-media";
 
 export function canPreview(file: Attachment | undefined, token?: string) {
   if (!file) return false;
@@ -157,6 +158,8 @@ export function AttachmentGallery({
   const indexRef = useRef(index);
   const ru = lang === "ru";
   const file = images[index];
+  const kind = previewKind(file, token) ?? "image";
+  const isImage = kind === "image";
   const last = images.length - 1;
 
   useEffect(() => {
@@ -223,6 +226,7 @@ export function AttachmentGallery({
           e.preventDefault();
           step(e.key === "ArrowLeft" ? -1 : 1);
         } else if (
+          isImage &&
           (e.ctrlKey || e.metaKey) &&
           !e.altKey &&
           (e.key.toLowerCase() === "c" || e.code === "KeyC") &&
@@ -255,18 +259,20 @@ export function AttachmentGallery({
                 : "Could not copy the image."}
             </span>
           )}
-          <button
-            type="button"
-            className={copyState === "copied" ? "galleryCopied" : undefined}
-            disabled={!ready || copyState === "copying"}
-            onClick={() => void copyCurrentImage()}
-            aria-label={ru ? "Копировать изображение" : "Copy image"}
-            title={
-              ru ? "Копировать изображение (Ctrl+C)" : "Copy image (Ctrl+C)"
-            }
-          >
-            {copyState === "copied" ? <Check /> : <Copy />}
-          </button>
+          {isImage && (
+            <button
+              type="button"
+              className={copyState === "copied" ? "galleryCopied" : undefined}
+              disabled={!ready || copyState === "copying"}
+              onClick={() => void copyCurrentImage()}
+              aria-label={ru ? "Копировать изображение" : "Copy image"}
+              title={
+                ru ? "Копировать изображение (Ctrl+C)" : "Copy image (Ctrl+C)"
+              }
+            >
+              {copyState === "copied" ? <Check /> : <Copy />}
+            </button>
+          )}
           <button
             type="button"
             autoFocus
@@ -283,14 +289,24 @@ export function AttachmentGallery({
           if (e.target === e.currentTarget) close();
         }}
       >
-        <AttachmentImage
-          key={index}
-          file={file}
-          token={token}
-          galleryLanguage={lang}
-          imageRef={imageRef}
-          onReady={setReady}
-        />
+        {isImage ? (
+          <AttachmentImage
+            key={index}
+            file={file}
+            token={token}
+            galleryLanguage={lang}
+            imageRef={imageRef}
+            onReady={setReady}
+          />
+        ) : (
+          <AttachmentMediaPreview
+            key={index}
+            file={file}
+            kind={kind}
+            lang={lang}
+            token={token}
+          />
+        )}
         {last > 0 && (
           <>
             <button

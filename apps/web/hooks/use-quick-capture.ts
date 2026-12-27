@@ -2,11 +2,13 @@ import type React from "react";
 import type { Card, Snapshot } from "../../../packages/contracts";
 import { emptyDraft, uid } from "../lib/api";
 import { day } from "../lib/data";
+import { uploadDirectToFolder } from "../lib/direct-upload";
 
 export function useQuickCapture(ctx: {
   db: Snapshot;
   view: string;
   folder: string;
+  container?: string;
   filter: number;
   calendar: boolean;
   board: boolean;
@@ -31,6 +33,7 @@ export function useQuickCapture(ctx: {
   setQuick: (v: string) => void;
   setQuickId: (id: Card["id"] | null) => void;
   setBusy: (b: boolean) => void;
+  setError: (msg: string) => void;
   setFilter: (f: number) => void;
   setSelectedId: (id: Card["id"] | null) => void;
 }) {
@@ -122,6 +125,14 @@ export function useQuickCapture(ctx: {
     if ((!ctx.inboxInfo && !ctx.organizing) || !list?.length) return;
     if (ctx.writing) {
       if (ctx.modal === "edit") void ctx.attach(list);
+      return;
+    }
+    if (ctx.organizing) {
+      if (ctx.busy) return;
+      ctx.setBusy(true);
+      void uploadDirectToFolder(list, target, ctx.container, ctx.commit)
+        .catch((err) => ctx.setError(String(err?.message || err)))
+        .finally(() => ctx.setBusy(false));
       return;
     }
     edit({

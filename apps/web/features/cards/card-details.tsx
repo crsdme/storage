@@ -1,6 +1,6 @@
 import type React from "react";
 import { Description } from "../../components/description";
-import { ColorDot } from "../../components/color-label";
+import { DateField } from "../../components/inputs";
 import { repeatName } from "../../components/repeat-field";
 import {
   Pin,
@@ -16,8 +16,10 @@ import {
 import { Grip, type useDesktop } from "../../components/desktop";
 import { words } from "../../lib/data";
 import type { Card, Language } from "../../../../packages/contracts";
+import { InlineTags, InlineTitle } from "./card-inline-fields";
 type Props = {
   card: Card;
+  cards?: Card[];
   desktop: ReturnType<typeof useDesktop>;
   lang: Language;
   folder: string;
@@ -31,6 +33,8 @@ type Props = {
   links: React.ReactNode;
   onPin: () => void;
   onTag: (tag: string) => void;
+  onCommit: (next: Card) => void;
+  onOpenCard?: (card: Card) => void;
   onClose: () => void;
   onEdit: () => void;
   moreLabel: string;
@@ -38,6 +42,7 @@ type Props = {
 };
 export function CardDetails({
   card: x,
+  cards,
   desktop,
   lang,
   folder,
@@ -51,6 +56,8 @@ export function CardDetails({
   links,
   onPin,
   onTag,
+  onCommit,
+  onOpenCard,
   onClose,
   onEdit,
   moreLabel,
@@ -85,24 +92,25 @@ export function CardDetails({
         </div>
       </header>
       <div className="detailBody" key={x.id}>
-        <h2>
-          <ColorDot color={x.color} ru={ru} />
-          {x.name}
-        </h2>
-        {!!x.tags?.length && (
-          <div className="tagList">
-            {x.tags.map((tag) => (
-              <button key={tag} onClick={() => onTag(tag)}>
-                #{tag}
-              </button>
-            ))}
-          </div>
-        )}
+        <InlineTitle
+          card={x}
+          ru={ru}
+          onSave={(name) => onCommit({ ...x, name })}
+        />
+        <InlineTags
+          tags={x.tags ?? []}
+          ru={ru}
+          onTag={onTag}
+          onChange={(tags) => onCommit({ ...x, tags })}
+        />
         <Description
           body={x.body}
           markdown={x.bodyFormat === "markdown"}
           placeholder={t[24]}
           ru={ru}
+          cards={cards}
+          currentCardId={x.id}
+          onOpenCard={onOpenCard}
         />
         {steps}
         {x.repeat && <small>{repeatName(x.repeat, ru)}</small>}
@@ -130,19 +138,6 @@ export function CardDetails({
               ],
               [Clock3, 52, modified],
               ...(x.remind ? [[Bell, 83, reminderTime(x.remind)]] : []),
-              ...(x.type === 31
-                ? [
-                    [
-                      CalendarDays,
-                      21,
-                      x.due
-                        ? new Date(x.due + "T12:00").toLocaleDateString(lang, {
-                            dateStyle: "medium",
-                          })
-                        : t[71],
-                    ],
-                  ]
-                : []),
             ] as [typeof Bell, number, string][]
           ).map(([Icon, k, v]) => (
             <div key={k}>
@@ -153,6 +148,22 @@ export function CardDetails({
               <dd>{v}</dd>
             </div>
           ))}
+          {x.type === 31 && (
+            <div className="inlineDueRow">
+              <dt>
+                <CalendarDays />
+                {t[21]}
+              </dt>
+              <dd>
+                <DateField
+                  label={t[21]}
+                  value={x.due || ""}
+                  russian={ru}
+                  change={(due) => onCommit({ ...x, due })}
+                />
+              </dd>
+            </div>
+          )}
         </dl>
         {links}
         {similar}

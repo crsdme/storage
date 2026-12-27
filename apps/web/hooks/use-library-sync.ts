@@ -23,7 +23,10 @@ export function useLibrarySync(
     if (data.inbox) {
       const nextInbox = data.inbox;
       setInboxInfo((prev) =>
-        prev && prev.path === nextInbox.path && prev.error === nextInbox.error
+        prev &&
+        prev.path === nextInbox.path &&
+        prev.custom === nextInbox.custom &&
+        prev.error === nextInbox.error
           ? prev
           : nextInbox,
       );

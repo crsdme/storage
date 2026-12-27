@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
 import type { Confirmation } from "../../components/confirm-dialog";
 import { AttachmentGallery, canPreview } from "./attachment-gallery";
+import { canQuickView } from "./file-preview-media";
 import { FileContextMenu, type FileContextTarget } from "./file-context-menu";
 import { buildFolderState, validateFolderDraft } from "./file-folder-model";
 import {
@@ -18,6 +19,7 @@ import {
   buildFileTrashConfirm,
   fileEntryKey,
   useFileSelection,
+  useFolderPaste,
 } from "./file-selection";
 import {
   FileViewControls,
@@ -86,6 +88,7 @@ export function FileFolders({
   } = buildFolderState(cards, layout, current, prefs, ru);
   const lock = disabled || busy;
   const selection = useFileSelection(sortedEntries, current, lock, requestTrash);
+  useFolderPaste(lock || !!editor || !!gallery || !!movingEntries, add);
   const dragged = useRef<FileEntry[]>([]);
   const draggedFolder = useRef<(typeof folders)[number] | null>(null);
 
@@ -114,14 +117,23 @@ export function FileFolders({
 
   function quickView(entry: FileEntry, opener?: HTMLButtonElement) {
     if (lock) return;
-    const previewable = canPreview(entry.file, token)
-      ? sortedEntries.filter((x) => canPreview(x.file, token))
-      : [];
-    const start = previewable.findIndex(
-      (x) => fileEntryKey(x) === fileEntryKey(entry),
-    );
-    if (start === -1) open(entry.card.id);
-    else setGallery({ images: previewable.map((x) => x.file), start, opener });
+    if (canPreview(entry.file, token)) {
+      const previewable = sortedEntries.filter((x) =>
+        canPreview(x.file, token),
+      );
+      const start = previewable.findIndex(
+        (x) => fileEntryKey(x) === fileEntryKey(entry),
+      );
+      if (start !== -1) {
+        setGallery({ images: previewable.map((x) => x.file), start, opener });
+        return;
+      }
+    }
+    if (canQuickView(entry.file, token)) {
+      setGallery({ images: [entry.file], start: 0, opener });
+      return;
+    }
+    open(entry.card.id);
   }
 
   function requestRemoveFolder(folder: FileLayout["folders"][number]) {

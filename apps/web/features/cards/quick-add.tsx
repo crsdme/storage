@@ -15,6 +15,7 @@ export function QuickAddBar({
   onQuickChange,
   onExpand,
   onAttachClick,
+  onPasteFiles,
   onAddQuick,
   onToggleKind,
 }: {
@@ -30,6 +31,7 @@ export function QuickAddBar({
   onQuickChange: (value: string) => void;
   onExpand: () => void;
   onAttachClick: () => void;
+  onPasteFiles?: (files: FileList | null) => void;
   onAddQuick: () => void;
   onToggleKind: () => void;
 }) {
@@ -42,6 +44,14 @@ export function QuickAddBar({
         placeholder={ru ? "Добавить запись…" : "Add an item…"}
         aria-label={t[35]}
         onChange={(e) => onQuickChange(e.target.value)}
+        onPaste={(e) => {
+          if (busy || !onPasteFiles) return;
+          const files = e.clipboardData?.files;
+          if (files && files.length > 0) {
+            e.preventDefault();
+            onPasteFiles(files);
+          }
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.repeat || busy) return;
           if (matchesShortcut(e.nativeEvent, shortcuts.expandQuick)) {

@@ -19,6 +19,7 @@ import {
 } from "../server/file-export";
 import { mcpConfig } from "../mcp/config";
 import { downloadUpdate, updateStatus } from "./updates";
+import type { QuickCaptureConfig } from "./quick-capture";
 import type { PanelWidths, Session } from "../../packages/contracts";
 
 export type DesktopState = {
@@ -49,6 +50,10 @@ export function registerDesktopIpc(
   remember: () => void,
   refreshTray: () => void,
   getSession: () => Session | undefined,
+  quickCapture?: {
+    status: () => QuickCaptureConfig;
+    setEnabled: (enabled: boolean) => QuickCaptureConfig;
+  },
 ) {
   const loginOptions = {
     path: process.execPath,
@@ -146,7 +151,17 @@ export function registerDesktopIpc(
       canSelectLibrary: !process.env.STORAGE_HOME,
       login:
         app.isPackaged && app.getLoginItemSettings(loginOptions).openAtLogin,
+      quickCapture: quickCapture?.status(),
     };
+  });
+  ipcMain.handle("storage:quick-capture", async (e, enabled: unknown) => {
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      typeof enabled !== "boolean" ||
+      !quickCapture
+    )
+      throw Error("Unavailable / Недоступно");
+    return quickCapture.setEnabled(enabled);
   });
   ipcMain.handle("storage:workspace", async (e, reset) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
@@ -173,6 +188,17 @@ export function registerDesktopIpc(
     });
     if (!result.canceled) await saveFileExportDir(home, result.filePaths[0]);
     return savedFileExportDir(home);
+  });
+  ipcMain.handle("storage:inbox-dir", async (e) => {
+    if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
+      throw Error("Unavailable / Недоступно");
+    const result = await dialog.showOpenDialog(window, {
+      title: state.ru
+        ? "Выберите папку «Входящие» (Watch folder)"
+        : "Choose Watch folder (Inbox)",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    return result.canceled ? null : result.filePaths[0];
   });
   ipcMain.handle("storage:file-export-run", async (e) => {
     const session = getSession();

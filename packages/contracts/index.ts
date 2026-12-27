@@ -201,7 +201,7 @@ export type Snapshot = {
   preferences?: Partial<Preferences>;
   searches?: Search[];
   shortcuts?: Shortcuts;
-  inbox?: { path: string; error: string | null };
+  inbox?: { path: string; custom?: boolean; error: string | null };
   notificationError?: string | null;
 };
 export type Reminder = {
@@ -260,18 +260,30 @@ export type DesktopBridge = {
     workspace: string | null;
     fileExportDir: string | null;
     canSelectLibrary: boolean;
+    quickCapture?: {
+      enabled: boolean;
+      accelerator: string;
+      registered: boolean;
+    };
   }>;
   chooseLibrary: (transfer?: boolean) => Promise<void>;
   chooseWorkspace: (reset: boolean) => Promise<string | null>;
   chooseFileExportDir: (reset: boolean) => Promise<string | null>;
+  chooseInboxDir: () => Promise<string | null>;
   runFileExport: () => Promise<FileExportReport>;
   createBackup: () => Promise<BackupReport | null>;
   checkLibrary: () => Promise<IntegrityReport>;
   resize: (side: keyof PanelWidths, width: number | null) => void;
   setLogin: (enabled: boolean) => Promise<boolean>;
+  setQuickCapture: (enabled: boolean) => Promise<{
+    enabled: boolean;
+    accelerator: string;
+    registered: boolean;
+  }>;
   setDirty: (dirty: boolean) => void;
   setLocale: (lang: Language) => void;
   onOpenSettings: (open: () => void) => () => void;
+  onQuickCapture: (open: () => void) => () => void;
   onUpdateProgress: (cb: (percent: number | null) => void) => () => void;
   openExternal: (href: string) => Promise<void>;
   copyImage: (png: Uint8Array) => Promise<void>;
