@@ -1,6 +1,7 @@
 import { History, Undo2 } from "lucide-react";
 import type { Card, Language, Snapshot } from "../../../../packages/contracts";
 import { activityRows } from "../../components/operation-dialog";
+import { AgentProposals } from "./agent-proposals";
 
 export function ActivityView({
   events,
@@ -37,6 +38,13 @@ export function ActivityView({
 }) {
   return (
     <>
+      <AgentProposals
+        folderIndex={folderIndex}
+        live={live}
+        lang={lang}
+        author={author}
+        when={when}
+      />
       {activityRows(events).map((y, i) => {
         const card = y.folderEvent
           ? undefined
@@ -66,7 +74,7 @@ export function ActivityView({
                   ? ru
                     ? "Восстановлено"
                     : "Restored"
-                  : y.batchMove
+                  : y.batchMove || y.batchFileMove
                     ? ru
                       ? "Перемещено"
                       : "Moved"
@@ -98,7 +106,11 @@ export function ActivityView({
                 {lang === "en" ? "Recover copy" : "Вернуть копию"}
               </button>
             )}
-            {i === 0 && !y.folderEvent && !y.batchMove && hasUndo && (
+            {i === 0 &&
+              !y.folderEvent &&
+              !y.batchMove &&
+              !y.batchFileMove &&
+              hasUndo && (
               <button onClick={onUndo}>
                 <Undo2 />
                 {t[28]}

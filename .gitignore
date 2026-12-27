@@ -12,6 +12,7 @@ session.json
 library.json
 library.sha256
 .storage-partial-*/
+.update-test-*/
 /Library/
 /backups/
 *.zip

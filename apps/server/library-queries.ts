@@ -3,12 +3,19 @@ import type { Card } from "../../packages/contracts";
 import { z } from "zod";
 import { findCards } from "./search-cards";
 import { all, deletedCard, id, idOfEvent } from "./library-schema";
+import {
+  assertAgentAccess,
+  filterAgentFolders,
+  getReadableAgentFolders,
+} from "./agent-access";
 
 export async function runQueryOp(
   tx: Transaction,
   op: string,
   arg: Record<string, any>,
+  actor = "CLI",
 ) {
+  const isAgent = actor !== "You";
   if (op === "trash")
     return all(
       tx,
@@ -27,10 +34,18 @@ export async function runQueryOp(
     if (!old) throw Error("No previous version");
     return old;
   }
-  if (op === "folders")
-    return all(tx, "select id,name,parent from folders order by name");
-  if (op === "search" || op === "searchCards")
-    return findCards(tx, arg, op === "searchCards");
+  if (op === "folders") {
+    const rows = await all<{ id: string; name: string; parent: string | null }>(
+      tx,
+      "select id,name,parent from folders order by name",
+    );
+    return isAgent ? filterAgentFolders(tx, rows) : rows;
+  }
+  if (op === "search" || op === "searchCards") {
+    const allowed =
+      isAgent && op === "search" ? await getReadableAgentFolders(tx) : null;
+    return findCards(tx, arg, op === "searchCards", allowed);
+  }
   if (op === "findFiles") {
     const { query, extension, folder, container, offset, limit } = z
       .object({
@@ -42,6 +57,9 @@ export async function runQueryOp(
         limit: z.number().int().min(1).max(51),
       })
       .parse(arg);
+    const allowed = isAgent ? await getReadableAgentFolders(tx) : null;
+    if (allowed && (!allowed.length || (folder && !allowed.includes(folder))))
+      return [];
     return all(
       tx,
       `select id, left(data->>'name',160) as title, data->>'folder' as folder,
@@ -51,6 +69,7 @@ export async function runQueryOp(
       and ($2::text is null or lower(substring(f->>'name' from '[.]([^.]+)$'))=lower($2))
       and ($3::text is null or data->>'folder'=$3)
       and ($6::text is null or f->>'container'=$6)
+      and ($7::text[] is null or data->>'folder' = any($7::text[]))
       order by (data->>'time')::bigint desc,id,n limit $4 offset $5`,
       [
         query,
@@ -59,6 +78,7 @@ export async function runQueryOp(
         limit,
         offset,
         container ?? null,
+        allowed,
       ],
     );
   }
@@ -67,6 +87,7 @@ export async function runQueryOp(
       await all(tx, "select data from cards where id=$1", [id.parse(arg.id)])
     )[0]?.data;
     if (!x) throw Error("Card not found. / Карточка не найдена.");
+    if (isAgent) await assertAgentAccess(tx, x.folder, "read");
     if (op === "exportFile") {
       const file = x.files.find(
         (f: Card["files"][number]) =>

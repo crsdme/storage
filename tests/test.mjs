@@ -188,7 +188,7 @@ try {
     .first()
     .waitFor();
   await p.getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
-  await p.locator(".detail header button").first().click();
+  await p.locator(".detail header").getByRole("checkbox").click();
   await btn("Edit");
   const nextDue = await p
     .locator(".dateTrigger")

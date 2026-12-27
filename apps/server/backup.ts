@@ -1,4 +1,9 @@
-import type { Session, Archive } from "../../packages/contracts";
+import type {
+  Session,
+  Archive,
+  BackupReport,
+  IntegrityReport,
+} from "../../packages/contracts";
 import {
   copyFile,
   readdir,
@@ -11,6 +16,7 @@ import {
   lstat,
   realpath,
 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, dirname, relative, sep, isAbsolute } from "node:path";
 import { digest, attachment } from "./objects";
 
@@ -49,13 +55,19 @@ function referenced(data: Archive) {
   for (const card of [
     ...data.cards.map((r) => r.data),
     ...data.events.map((r) => r.previous),
+    ...(data.proposals ?? [])
+      .filter((r) => r.status === "pending")
+      .map((r) => r.payload),
   ]) {
     for (const file of card?.files ?? [])
       hashes.add(attachment.parse(file).hash);
   }
   return hashes;
 }
-export async function check(home: string, session: Session) {
+export async function check(
+  home: string,
+  session: Session,
+): Promise<IntegrityReport> {
   const hashes = referenced(await archive(session));
   const missing: string[] = [],
     corrupt: string[] = [],
@@ -66,23 +78,27 @@ export async function check(home: string, session: Session) {
       if ((await digest(join(root, hash.slice(0, 2), hash))) !== hash)
         corrupt.push(hash);
     } catch (e) {
-      if (e.code !== "ENOENT") throw e;
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
       missing.push(hash);
     }
   }
-  for (const dir of await readdir(root, { withFileTypes: true })) {
-    if (!dir.isDirectory() || !/^[a-f0-9]{2}$/.test(dir.name)) continue;
-    for (const file of await readdir(join(root, dir.name), {
-      withFileTypes: true,
-    })) {
-      if (
-        file.isFile() &&
-        file.name.startsWith(dir.name) &&
-        /^[a-f0-9]{64}$/.test(file.name) &&
-        !hashes.has(file.name)
-      )
-        unreferenced.push(file.name);
+  try {
+    for (const dir of await readdir(root, { withFileTypes: true })) {
+      if (!dir.isDirectory() || !/^[a-f0-9]{2}$/.test(dir.name)) continue;
+      for (const file of await readdir(join(root, dir.name), {
+        withFileTypes: true,
+      })) {
+        if (
+          file.isFile() &&
+          file.name.startsWith(dir.name) &&
+          /^[a-f0-9]{64}$/.test(file.name) &&
+          !hashes.has(file.name)
+        )
+          unreferenced.push(file.name);
+      }
     }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
   return { referenced: hashes.size, missing, corrupt, unreferenced };
 }
@@ -118,15 +134,108 @@ export async function backup(home: string, dest: string, session: Session) {
     return { dest, objects: count, cards: data.cards.length };
   });
 }
-export async function restore(src: string, dest: string) {
+async function readBackup(src: string): Promise<Archive> {
   const file = join(src, "library.json");
   if (
     (await digest(file)) !==
-    (await readFile(join(src, "library.sha256"), "utf8"))
+    (await readFile(join(src, "library.sha256"), "utf8")).trim()
   )
     throw Error("Backup checksum mismatch");
-  const data = JSON.parse(await readFile(file, "utf8"));
+  const data = JSON.parse(await readFile(file, "utf8")) as Archive;
+  if (data.version !== 1) throw Error("Unknown backup format");
+  return data;
+}
+export async function restore(src: string, dest: string) {
+  const data = await readBackup(src);
   return copyLibrary(src, dest, data);
+}
+export async function verifyBackup(src: string) {
+  const data = await readBackup(src);
+  const hashes = referenced(data);
+  const root = join(src, "objects");
+  for (const hash of hashes) {
+    try {
+      if ((await digest(join(root, hash.slice(0, 2), hash))) !== hash)
+        throw Error("Object checksum mismatch: " + hash);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT")
+        throw Error("Missing object: " + hash);
+      throw e;
+    }
+  }
+  const probe = await mkdtemp(join(tmpdir(), "storage-verify-"));
+  try {
+    const dest = join(probe, "library");
+    const restored = await copyLibrary(src, dest, data);
+    const lib = await (await import("./library")).library(dest);
+    try {
+      const snap = (await lib.run("sync")) as {
+        items: unknown[];
+        folders: unknown[];
+      };
+      if (
+        snap.items.length !== data.cards.length ||
+        snap.folders.length !== data.folders.length
+      )
+        throw Error("Restored library count mismatch");
+    } finally {
+      await lib.close();
+    }
+    return {
+      src,
+      cards: data.cards.length,
+      objects: restored.objects,
+      folders: data.folders.length,
+      verified: true as const,
+    };
+  } finally {
+    await rm(probe, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+export async function backupAndVerify(
+  home: string,
+  dest: string,
+  session: Session,
+): Promise<BackupReport> {
+  const health = await check(home, session);
+  if (health.missing.length || health.corrupt.length)
+    throw Error(
+      `Library integrity check failed (missing: ${health.missing.length}, corrupt: ${health.corrupt.length})`,
+    );
+  await backup(home, dest, session);
+  const verified = await verifyBackup(dest);
+  return {
+    dest,
+    cards: verified.cards,
+    objects: verified.objects,
+    folders: verified.folders,
+    unreferenced: health.unreferenced.length,
+    verified: true,
+  };
+}
+export async function exportArchive(
+  home: string,
+  destFile: string,
+  session: Session,
+) {
+  const parent = await realpath(dirname(destFile));
+  const rel = relative(await realpath(home), parent);
+  if (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + sep))
+    throw Error("Choose a destination outside the source");
+  const data = await archive(session);
+  const tmp = join(parent, `.storage-export-${Date.now()}-${process.pid}.tmp`);
+  try {
+    await writeFile(tmp, JSON.stringify(data, null, 2) + "\n", { flush: true });
+    await rename(tmp, destFile);
+  } catch (error) {
+    await rm(tmp, { force: true, maxRetries: 3 });
+    throw error;
+  }
+  return {
+    file: destFile,
+    cards: data.cards.length,
+    folders: data.folders.length,
+  };
 }
 
 export async function copyLibrary(src: string, dest: string, data: Archive) {

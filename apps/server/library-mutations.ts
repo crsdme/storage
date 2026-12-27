@@ -22,6 +22,8 @@ import {
   searchable,
 } from "./library-schema";
 import { boardLayout, fileLayout } from "./library-layouts";
+import { resolveAgentWriteMode } from "./agent-access";
+import { stageAgentProposal } from "./agent-proposals";
 
 export type CardMutationResult =
   | { early: unknown }
@@ -40,11 +42,18 @@ export async function runCardMutation(
   actor: string,
   rev: number,
   time: number,
+  options?: { bypassReview?: boolean },
 ): Promise<CardMutationResult> {
   let payload: Record<string, any> | null = null;
   let requestId: string | null = null;
   let next: any, key: string, action: number | undefined;
   let trashed = false;
+  let stageReview: {
+    op: "add" | "import" | "attach";
+    folder: string;
+    cardId?: string;
+    name: string;
+  } | null = null;
 
   if (op === "restoreCard") {
     const [deleted] = await all(
@@ -88,29 +97,28 @@ export async function runCardMutation(
               files: z
                 .array(attachment.extend({ container: z.uuid().optional() }))
                 .min(1),
+              reason: z.string().trim().min(1).max(500).optional(),
               requestId: id.optional(),
               operationId: id.toLowerCase().optional(),
             })
             .parse(arg)
         : additions.parse(arg);
+    if (actor !== "You" && !options?.bypassReview) {
+      const mode = await resolveAgentWriteMode(tx, payload.folder);
+      if (mode === "review") {
+        stageReview = {
+          op: op as "add" | "import",
+          folder: payload.folder,
+          name: payload.name,
+        };
+      }
+    }
     if (op === "import" && payload.folder !== "inbox" && !payload.body.trim())
       throw Error("Provide --context outside Inbox");
-    if (op === "import" && "files" in payload) {
+    if ("files" in payload && payload.files?.length) {
       const files = payload.files;
-      if (files.some((f: Card["files"][number]) => f.container)) {
-        const valid = new Set(
-          (await fileLayout(tx)).folders.map((f) => f.id),
-        );
-        if (
-          files.some(
-            (f: Card["files"][number]) => f.container && !valid.has(f.container),
-          )
-        )
-          throw Error(
-            "File folder no longer exists. / Папка файлов больше не существует.",
-          );
-      }
-      if (arg.skipExisting === true && files.length === 1) {
+      await validateFileContainers(tx, files);
+      if (op === "import" && arg.skipExisting === true && files.length === 1) {
         const [match] = await all(
           tx,
           `select id from cards where data->>'folder'=$1 and data->>'name'=$2
@@ -148,6 +156,55 @@ export async function runCardMutation(
             ? 31
             : 32,
     });
+  } else if (op === "attach") {
+    payload = z
+      .object({
+        id,
+        files: z
+          .array(attachment.extend({ container: z.uuid().optional() }))
+          .min(1)
+          .max(100),
+        model: z.string().trim().min(1).max(96).optional(),
+        reason: z.string().trim().min(1).max(500).optional(),
+        requestId: id.optional(),
+        operationId: id.toLowerCase().optional(),
+      })
+      .parse(arg);
+    requestId = payload.requestId ?? null;
+    if (requestId) {
+      const prior = (
+        await all(
+          tx,
+          "select summary,(payload=$2::jsonb) as same from events where request_id=$1",
+          [requestId, JSON.stringify(payload)],
+        )
+      )[0];
+      if (prior) {
+        if (!prior.same) throw Error("Request ID reused");
+        return { early: prior.summary };
+      }
+    }
+    key = payload.id;
+    const existing = (
+      await all(tx, "select data from cards where id=$1", [key])
+    )[0]?.data;
+    if (!existing) throw Error("Card not found. / Карточка не найдена.");
+    if (actor !== "You" && !options?.bypassReview) {
+      const mode = await resolveAgentWriteMode(tx, existing.folder);
+      if (mode === "review") {
+        stageReview = {
+          op: "attach",
+          folder: existing.folder,
+          cardId: existing.id,
+          name: existing.name,
+        };
+      }
+    }
+    await validateFileContainers(tx, payload.files);
+    next = {
+      ...existing,
+      files: [...existing.files, ...payload.files],
+    };
   } else if (op === "put" || op === "remove") {
     key = id.parse(arg.item.id);
     next = op === "put" ? card.parse(arg.item) : null;
@@ -169,6 +226,20 @@ export async function runCardMutation(
     )
       throw Error("Folder not found");
     if (next.due && next.type !== 31) throw Error("Only tasks have due dates");
+    if (stageReview && payload) {
+      const staged = await stageAgentProposal(tx, {
+        op: stageReview.op,
+        actor,
+        model: typeof payload.model === "string" ? payload.model : undefined,
+        folder: stageReview.folder,
+        cardId: stageReview.cardId ?? null,
+        name: stageReview.name,
+        payload,
+        requestId,
+        time,
+      });
+      return { early: staged };
+    }
     if (next.done || next.type !== 31 || !next.inProgress)
       delete next.inProgress;
     const column = next.boardColumn;
@@ -213,6 +284,18 @@ export async function runCardMutation(
     action: action ?? (!next ? 51 : previous ? 49 : 50),
   };
   return { summary, previous, payload, requestId };
+}
+
+async function validateFileContainers(
+  tx: Transaction,
+  files: Card["files"],
+) {
+  if (!files.some((f) => f.container)) return;
+  const valid = new Set((await fileLayout(tx)).folders.map((f) => f.id));
+  if (files.some((f) => f.container && !valid.has(f.container)))
+    throw Error(
+      "File folder no longer exists. / Папка файлов больше не существует.",
+    );
 }
 
 async function normalizePutFields(

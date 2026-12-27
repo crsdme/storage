@@ -101,7 +101,7 @@ try {
     assert.ok(Buffer.byteLength(result.content[0].text) <= 4096);
     return JSON.parse(result.content[0].text);
   };
-  assert.equal((await agent.listTools()).tools.length, 9);
+  assert.equal((await agent.listTools()).tools.length, 10);
   const m = await invoke("add", {
     name: "Another card",
     model: "Sample model",
@@ -613,7 +613,7 @@ try {
   );
   await p.reload();
   await p.getByRole("button", { name: "Trash", exact: true }).click();
-  const trash = p.getByRole("dialog", { name: "Trash" });
+  const trash = p.locator(".trashView");
   await trash
     .locator(".trashRow")
     .filter({ hasText: "Import test" })
@@ -673,16 +673,21 @@ try {
   assert.equal(cli("search", "large.bin")[0].id, bundle.id);
   await p.locator("nav button").filter({ hasText: "Files" }).click();
   await p.getByText("By folder", { exact: true }).click();
-  const bins = p.locator(".fileBins");
+  const filePath = p.locator(".filePath");
   const tiles = p.locator(".fileTiles");
   const binEditor = p.getByRole("textbox", { name: "File folder name" });
-  await p.getByText("New file folder").click();
+  async function openFolderActions() {
+    await p.getByRole("button", { name: "Folder actions" }).click();
+  }
+  await openFolderActions();
+  await p.getByRole("menuitem", { name: "New folder" }).click();
   await binEditor.fill("Print files");
   await binEditor.press("Enter");
-  await bins.getByText("Print files").waitFor();
-  await bins.getByText("My files").click();
-  const binary = tiles.getByRole("combobox", { name: "Folder for large.bin" });
-  await binary.click();
+  await filePath.getByText("Print files").waitFor();
+  await filePath.getByText("My files").click();
+  const binary = tiles.locator("div[data-file-key]", { hasText: "large.bin" });
+  await binary.click({ button: "right" });
+  await p.getByRole("menuitem", { name: "Move", exact: true }).click();
   await p.getByRole("option", { name: "Print files" }).click();
   await binary.waitFor({ state: "detached" });
   const stateWithFiles = await ui("sync");
@@ -707,7 +712,7 @@ try {
     ).status,
     400,
   );
-  await bins.getByText("Print files").click();
+  await tiles.locator(".fileTileFolder", { hasText: "Print files" }).click();
   await p.locator(".fileFolders input[type=file]").setInputFiles({
     name: "direct.txt",
     mimeType: "text/plain",
@@ -718,34 +723,38 @@ try {
   await p.reload();
   await p.locator("nav button").filter({ hasText: "Files" }).click();
   await p.getByText("By folder", { exact: true }).click();
-  await bins.getByText("Print files").click();
+  await tiles.locator(".fileTileFolder", { hasText: "Print files" }).click();
   await binary.waitFor();
   await tiles.getByText("direct.txt", { exact: true }).waitFor();
-  await p.getByTitle("Rename file folder").click();
+  await openFolderActions();
+  await p.getByRole("menuitem", { name: "Rename folder" }).click();
   await binEditor.fill("Print ready");
   await binEditor.press("Enter");
-  await bins.getByText("Print ready").waitFor();
-  await p.getByTitle("Delete file folder").click();
+  await filePath.getByText("Print ready").waitFor();
+  await openFolderActions();
+  await p.getByRole("menuitem", { name: "Delete folder" }).click();
   await p
     .locator(".confirmDialog")
     .getByText("Delete folder", { exact: true })
     .click();
-  await bins.getByText("Print ready").waitFor({ state: "detached" });
+  await filePath.getByText("Print ready").waitFor({ state: "detached" });
   await binary.waitFor();
   assert.deepEqual(cli("read", bundle.id).files, ["large.bin", "образец.png"]);
-  await p.getByText("New file folder").click();
+  await openFolderActions();
+  await p.getByRole("menuitem", { name: "New folder" }).click();
   await binEditor.fill("Originals");
   await binEditor.press("Enter");
-  await bins.getByText("Originals").waitFor();
-  await bins.getByText("My files").click();
+  await filePath.getByText("Originals").waitFor();
+  await filePath.getByText("My files").click();
   await tiles
     .locator("strong")
     .getByText("large.bin", { exact: true })
-    .dragTo(bins.getByText("Originals"));
+    .dragTo(tiles.locator(".fileTileFolder", { hasText: "Originals" }));
   await binary.waitFor({ state: "detached" });
   const originalFolder = (await ui("sync")).fileLayout.folders[0].id;
   async function makeBin(name) {
-    await p.getByText("New file folder").click();
+    await openFolderActions();
+    await p.getByRole("menuitem", { name: "New folder" }).click();
     await binEditor.fill(name);
     await binEditor.press("Enter");
     await p
@@ -755,21 +764,25 @@ try {
   }
   await makeBin("Studio");
   await makeBin("Winter");
-  await bins.getByText("My files").click();
-  await bins.getByText("Originals").dragTo(bins.getByText("Studio"));
-  await bins.getByText("Originals").waitFor({ state: "detached" });
-  await bins.getByText("Studio").click();
-  assert.equal(
-    await p.getByRole("button", { name: "Delete file folder" }).isDisabled(),
-    true,
-  );
-  await bins.getByText("Originals").click();
+  await filePath.getByText("My files").click();
+  await tiles
+    .locator(".fileTileFolder", { hasText: "Originals" })
+    .dragTo(tiles.locator(".fileTileFolder", { hasText: "Studio" }));
+  await tiles
+    .locator(".fileTileFolder", { hasText: "Originals" })
+    .waitFor({ state: "detached" });
+  await tiles.locator(".fileTileFolder", { hasText: "Studio" }).click();
+  await openFolderActions();
+  assert.equal(await p.getByRole("menuitem", { name: "Delete folder" }).count(), 0);
+  await p.keyboard.press("Escape");
+  await tiles.locator(".fileTileFolder", { hasText: "Originals" }).click();
   await binary.waitFor();
-  await p.getByTitle("Rename file folder").click();
+  await openFolderActions();
+  await p.getByRole("menuitem", { name: "Rename folder" }).click();
   await p.getByRole("combobox", { name: "Parent folder" }).click();
   await p.getByRole("option", { name: "Studio / Winter" }).click();
   await binEditor.press("Enter");
-  await p.locator(".filePath").getByText("Winter").waitFor();
+  await filePath.getByText("Winter").waitFor();
   await binary.waitFor();
   const tree = (await ui("sync")).fileLayout;
   const [, studio, winter] = tree.folders;
@@ -784,8 +797,14 @@ try {
       400,
     );
   }
-  await bins.getByText("My files").click();
-  assert.equal(await bins.getByRole("button", { name: "Studio 1" }).count(), 1);
+  await filePath.getByText("My files").click();
+  assert.equal(
+    await tiles
+      .locator(".fileTileFolder", { hasText: "Studio" })
+      .getByText("1 file")
+      .count(),
+    1,
+  );
   await makeBin("Winter");
   const savedTree = (await ui("sync")).fileLayout;
   assert.equal(savedTree.folders.length, 4);

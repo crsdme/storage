@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Layers,
   PanelLeft,
@@ -40,6 +40,7 @@ type Props = {
   view: string;
   searching: boolean;
   items: Card[];
+  pendingProposals?: number;
   matches: (card: Card, view: string) => boolean;
   searches: SavedSearch[];
   savedLabel: string;
@@ -48,7 +49,6 @@ type Props = {
   favorites: string[];
   folders: Snapshot["folders"];
   collapsed: string[];
-  moreLabel: string;
   drag: ReturnType<typeof useLibraryDrag>;
   searchLabel: (search: SavedSearch) => string;
   pathLabel: (key: string) => string;
@@ -57,7 +57,6 @@ type Props = {
   onClearSearch: () => void;
   onNewCard: () => void;
   onGo: (key: string) => void;
-  onOpenTrash: () => void;
   onOpenSavedSearch: (search: SavedSearch) => void;
   onRemoveSavedSearch: (index: number) => void;
   onOpenFavorite: (key: string) => void;
@@ -69,6 +68,15 @@ type Props = {
 
 export function SidebarNav(p: Props) {
   const { ru, t, prefs } = p;
+  const openTasksByFolder = useMemo(() => {
+    if (!prefs.folderTaskBadges) return undefined;
+    const map = new Map<string, number>();
+    for (const item of p.items) {
+      if (item.type === 31 && !item.done)
+        map.set(item.folder, (map.get(item.folder) ?? 0) + 1);
+    }
+    return map;
+  }, [p.items, prefs.folderTaskBadges]);
   return (
     <aside hidden={p.hidden}>
       {window.storageDesktop && (
@@ -122,17 +130,23 @@ export function SidebarNav(p: Props) {
             >
               <Icon />
               {p.labels[i]}
-              <small>
-                {(prefs.counts &&
-                  !["activity", "calendar"].includes(k) &&
-                  p.items.filter((y) => p.matches(y, k)).length) ||
-                  ""}
+              <small className={k === "activity" && (p.pendingProposals ?? 0) > 0 ? "proposalBadge" : undefined}>
+                {k === "activity" && (p.pendingProposals ?? 0) > 0
+                  ? p.pendingProposals
+                  : (prefs.counts &&
+                      !["activity", "calendar"].includes(k) &&
+                      p.items.filter((y) => p.matches(y, k)).length) ||
+                    ""}
               </small>
             </button>
           );
         })}
         {!prefs["hide:trash"] && (
-          <button disabled={p.writing || p.busy} onClick={p.onOpenTrash}>
+          <button
+            className={p.view === "trash" && !p.searching ? "active" : ""}
+            disabled={p.writing || p.busy}
+            onClick={() => p.onGo("trash")}
+          >
             <Trash2 />
             {ru ? "Корзина" : "Trash"}
           </button>
@@ -182,6 +196,11 @@ export function SidebarNav(p: Props) {
               >
                 <Star />
                 <span>{p.pathLabel(key)}</span>
+                {(openTasksByFolder?.get(key) ?? 0) > 0 && (
+                  <span className="folderBadge">
+                    {openTasksByFolder!.get(key)}
+                  </span>
+                )}
               </button>
             ))}
           </>
@@ -193,8 +212,8 @@ export function SidebarNav(p: Props) {
           searching={p.searching}
           writing={p.writing}
           lang={p.lang}
-          moreLabel={p.moreLabel}
           drag={p.drag}
+          taskBadges={openTasksByFolder}
           open={p.onGo}
           menu={p.onOpenFolderMenu}
           create={p.onCreateFolder}

@@ -6,7 +6,6 @@ import type {
   Language,
   Preferences,
   Snapshot,
-  TrashEntry,
 } from "../../../packages/contracts";
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
 import type { useDesktop } from "../components/desktop";
@@ -14,7 +13,6 @@ import { api, live, previewToken, uid } from "../lib/api";
 import { saveShortcuts } from "../components/shortcuts";
 import { seed } from "../lib/data";
 import { ConfirmDialog, type Confirmation } from "../components/confirm-dialog";
-import { TrashDialog } from "../components/trash-dialog";
 import { OperationDialog } from "../components/operation-dialog";
 import { FolderDelete } from "../components/folder-delete";
 import type { FolderTarget } from "../components/app-popup";
@@ -34,7 +32,6 @@ export function AppModals(props: {
   modal: string;
   busy: boolean;
   confirmation: Confirmation | null;
-  trashOpen: boolean;
   reviewSeq: number | null;
   folderDeletion: FolderTarget | null;
   folderDeletionIssue: string;
@@ -61,7 +58,6 @@ export function AppModals(props: {
   folderName: (key?: string) => string;
   reminderTime: (v: string | number) => string;
   ask: (req: Confirmation | null) => void;
-  showTrash: (open: boolean) => void;
   reviewEvent: (seq: number | null) => void;
   setFolderDeletion: (target: FolderTarget | null) => void;
   setModal: (m: string) => void;
@@ -80,7 +76,6 @@ export function AppModals(props: {
   applyRemote: (data: RemoteSnapshot) => void;
   change: (op: string, arg?: object) => Promise<boolean>;
   save: (next: Snapshot, waitForCommit?: boolean) => Promise<boolean>;
-  restoreCard: (entry: TrashEntry) => Promise<void>;
   deleteFolder: () => Promise<void>;
   commit: (card: Card) => Promise<boolean>;
   attach: (list: FileList | null) => Promise<void>;
@@ -97,23 +92,6 @@ export function AppModals(props: {
           request={props.confirmation}
           ru={ru}
           close={() => props.ask(null)}
-        />
-      )}
-      {props.trashOpen && (
-        <TrashDialog
-          key={db.rev}
-          db={db}
-          ru={ru}
-          load={live ? api : undefined}
-          path={(key) =>
-            props.validDestination(key)
-              ? props.pathLabel(key)
-              : ru
-                ? "Папка удалена → Входящие"
-                : "Folder deleted → Inbox"
-          }
-          restore={props.restoreCard}
-          close={() => props.showTrash(false)}
         />
       )}
       {props.reviewSeq !== null && (

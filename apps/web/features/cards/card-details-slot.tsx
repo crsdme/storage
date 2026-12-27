@@ -6,11 +6,12 @@ import { CardDetails } from "./card-details";
 import { CardLinks } from "./card-links";
 import { SimilarCards } from "./similar-cards";
 import { CardAttachments } from "./card-attachments";
+import { resolveFolderGallery } from "../files/file-folder-model";
 
 export function CardDetailsSlot() {
   const c = useLibrary();
   const { selected, derived, mutations, t, m } = c;
-  if (!selected || derived.activity || c.modal) return null;
+  if (!selected || derived.activity || derived.trash || c.modal) return null;
   return (
     <CardDetails
       onTag={(tag) =>
@@ -78,6 +79,20 @@ export function CardDetailsSlot() {
           lang={c.lang}
           token={previewToken}
           download={mutations.downloadAttachment}
+          resolveGallery={
+            c.organizing
+              ? (_file, index) =>
+                  resolveFolderGallery(
+                    c.derived.rows,
+                    c.fileLayout,
+                    c.container ?? "",
+                    selected.id,
+                    index,
+                    derived.ru,
+                    previewToken,
+                  )
+              : undefined
+          }
         />
       }
       onPin={() => void mutations.commit({ ...selected, pin: !selected.pin })}

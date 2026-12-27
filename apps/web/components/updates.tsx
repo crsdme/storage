@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowUpCircle, FolderOpen, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpCircle, RefreshCw } from "lucide-react";
 import type { useDesktop } from "./desktop";
 
 export function Updates({
@@ -15,7 +15,14 @@ export function Updates({
   const { release, checking, checkUpdate } = desktop;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const version = release?.available;
+
+  useEffect(() => {
+    const sub = window.storageDesktop?.onUpdateProgress?.(setProgress);
+    return () => sub?.();
+  }, []);
+
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(false);
@@ -25,30 +32,43 @@ export function Updates({
       setError(true);
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
-  return (
-    <>
-      <h4>
-        <ArrowUpCircle />
-        Storage {release?.current}
-      </h4>
-      <small role="status">
-        {checking
+
+  const statusText =
+    progress !== null
+      ? ru
+        ? `Скачивание обновления… ${progress}%`
+        : `Downloading update… ${progress}%`
+      : checking
+        ? ru
+          ? "Проверка обновлений…"
+          : "Checking for updates…"
+        : release?.failed
           ? ru
-            ? "Проверка обновлений…"
-            : "Checking for updates…"
-          : release?.failed
-            ? ru
-              ? "Не удалось проверить пакет обновления."
-              : "Could not verify the update package."
-            : version
-              ? (ru ? "Доступна версия " : "Available version ") + version
+            ? "Не удалось проверить пакет обновления."
+            : "Could not verify the update package."
+          : version
+            ? (ru ? "Доступна версия " : "Available version ") + version
+            : release?.offline
+              ? ru
+                ? "Нет подключения к GitHub или релизов пока нет."
+                : "Offline or no releases published yet."
               : ru
-                ? "В локальной папке нет новых версий."
-                : "No newer versions in the local folder."}
-      </small>
-      <div className="actions" style={{ flexWrap: "wrap" }}>
+                ? "Установлена последняя версия."
+                : "You are up to date.";
+
+  return (
+    <section className="settingCard">
+      <div className="settingCardHead">
+        <h4>
+          <ArrowUpCircle />
+          Storage {release?.current}
+        </h4>
+        <small role="status">{statusText}</small>
+      </div>
+      <div className="settingCardActions">
         {version && (
           <button
             className="primary"
@@ -57,28 +77,23 @@ export function Updates({
               run(() => window.storageDesktop!.installUpdate(version))
             }
           >
-            {ru ? "Установить" : "Install"} {version}
+            {progress !== null
+              ? `${progress}%`
+              : `${ru ? "Установить" : "Install"} ${version}`}
           </button>
         )}
         <button disabled={busy || checking} onClick={() => run(checkUpdate)}>
           <RefreshCw />
           {ru ? "Проверить" : "Check"}
         </button>
-        <button
-          disabled={busy}
-          onClick={() => run(() => window.storageDesktop!.openUpdates())}
-        >
-          <FolderOpen />
-          {ru ? "Папка обновлений" : "Updates folder"}
-        </button>
       </div>
       {error && (
         <small role="alert">
           {ru
-            ? "Не удалось выполнить действие. Проверьте папку и пакет обновления."
-            : "Action failed. Check the folder and update package."}
+            ? "Не удалось выполнить действие. Проверьте подключение или пакет обновления."
+            : "Action failed. Check your connection or update package."}
         </small>
       )}
-    </>
+    </section>
   );
 }

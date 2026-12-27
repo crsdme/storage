@@ -13,11 +13,19 @@ $logo=(Get-Item -LiteralPath $env:STORAGE_LOGO).FullName
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] > $null
 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType=WindowsRuntime] > $null
 $xml=[Windows.Data.Xml.Dom.XmlDocument]::new()
-$xml.LoadXml('<toast><visual><binding template="ToastGeneric"><image placement="appLogoOverride"/><text/></binding></visual></toast>')
+$xml.LoadXml('<toast><visual><binding template="ToastGeneric"><image placement="appLogoOverride"/></binding></visual></toast>')
 $xml.SelectSingleNode('//image').SetAttribute('src',([uri]$logo).AbsoluteUri)
-$xml.SelectSingleNode('//text').InnerText=$env:STORAGE_MESSAGE
+$binding=$xml.SelectSingleNode('//binding')
+$titleNode=$xml.CreateElement('text')
+$titleNode.InnerText=$env:STORAGE_TITLE
+[void]$binding.AppendChild($titleNode)
+if ($env:STORAGE_BODY) {
+  $bodyNode=$xml.CreateElement('text')
+  $bodyNode.InnerText=$env:STORAGE_BODY
+  [void]$binding.AppendChild($bodyNode)
+}
 $toast=[Windows.UI.Notifications.ToastNotification]::new($xml)
-if ($env:STORAGE_VALIDATE -eq '1') { $toast.Content.GetXml(); exit }
+if ($env:STORAGE_VALIDATE -eq '1') { [Console]::OutputEncoding=[Text.Encoding]::UTF8; $toast.Content.GetXml(); exit }
 $registration=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\AppUserModelId\Storage.Desktop')
 try {
   $registration.SetValue('DisplayName','Storage')
@@ -29,6 +37,10 @@ try {
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)`;
 export async function windowsAlert(message: string, validate = false) {
   if (process.platform !== "win32") throw Error("Windows required");
+  const text = message.slice(0, 240);
+  const split = text.indexOf("\n");
+  const title = split === -1 ? text : text.slice(0, split);
+  const body = split === -1 ? "" : text.slice(split + 1);
   return run(
     join(
       process.env.SystemRoot!,
@@ -43,7 +55,8 @@ export async function windowsAlert(message: string, validate = false) {
       timeout: 30000,
       env: {
         ...process.env,
-        STORAGE_MESSAGE: message.slice(0, 240),
+        STORAGE_TITLE: title,
+        STORAGE_BODY: body,
         STORAGE_LOGO: fileURLToPath(new URL("./icon.png", import.meta.url)),
         STORAGE_VALIDATE: validate ? "1" : "0",
       },
@@ -75,7 +88,7 @@ export function scheduler(
           ")\n" +
           due
             .slice(0, 3)
-            .map((r) => r.name)
+            .map((r) => "• " + r.name)
             .join("\n");
     await notify(
       (await lib.privateAlerts())

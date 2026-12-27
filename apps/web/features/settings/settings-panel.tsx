@@ -1,15 +1,40 @@
 import {
+  AlignLeft,
   ArrowLeft,
   Bell,
+  Bot,
+  Calendar,
+  CalendarDays,
   CheckCircle2,
+  Clock,
+  Columns3,
+  Copy,
+  Folder,
   HardDrive,
+  History,
+  Image,
+  Images,
+  Inbox,
   Keyboard,
+  ListChecks,
   Palette,
   PanelLeft,
+  Paperclip,
   SlidersHorizontal,
+  SquareCheckBig,
+  Star,
+  Sun,
+  Trash2,
+  User,
+  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
-import type { Language, Preferences, Snapshot } from "../../../../packages/contracts";
+import type {
+  Language,
+  Preferences,
+  SidebarSection,
+  Snapshot,
+} from "../../../../packages/contracts";
 import {
   sidebarSections,
   taskFields,
@@ -21,12 +46,15 @@ import { Choice } from "../../components/inputs";
 import { ShortcutSettings } from "../../components/shortcuts";
 import { Updates } from "../../components/updates";
 import { SettingsStorage } from "./settings-storage";
+import { SettingsAgents } from "./settings-agents";
+import { getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
 export type SettingsPage =
   | "general"
   | "look"
   | "storage"
+  | "agents"
   | "shortcuts"
   | "sidebar";
 
@@ -62,6 +90,7 @@ export function SettingsPanel({
     | "settings"
     | "setLogin"
     | "chooseWorkspace"
+    | "chooseFileExportDir"
     | "release"
     | "checking"
     | "checkUpdate"
@@ -80,22 +109,36 @@ export function SettingsPanel({
   const ru = lang === "ru";
   const [loginError, setLoginError] = useState("");
   const t = words[lang];
-  const fields: Record<TaskField, string> = {
-    description: ru ? "Описание" : "Description",
-    thumbnail: ru ? "Миниатюра" : "Thumbnail",
-    folder: ru ? "Папка или тип" : "Folder or type",
-    author: ru ? "Автор" : "Author",
-    progress: ru ? "Прогресс шагов" : "Step progress",
-    attachments: ru ? "Число вложений" : "Attachment count",
-    due: ru ? "Срок" : "Due date",
-    reminder: ru ? "Напоминание" : "Reminder",
-    modified: ru ? "Время изменения" : "Modified time",
+  const m = getMessages(lang);
+  const fields: Record<TaskField, [string, LucideIcon]> = {
+    description: [ru ? "Описание" : "Description", AlignLeft],
+    thumbnail: [ru ? "Миниатюра" : "Thumbnail", Image],
+    folder: [ru ? "Папка или тип" : "Folder or type", Folder],
+    author: [ru ? "Автор" : "Author", User],
+    progress: [ru ? "Прогресс шагов" : "Step progress", ListChecks],
+    attachments: [ru ? "Число вложений" : "Attachment count", Paperclip],
+    due: [ru ? "Срок" : "Due date", Calendar],
+    reminder: [ru ? "Напоминание" : "Reminder", Bell],
+    modified: [ru ? "Время изменения" : "Modified time", Clock],
+  };
+  const sectionIcons: Record<SidebarSection, LucideIcon> = {
+    inbox: Inbox,
+    today: Sun,
+    stars: Star,
+    tasks: SquareCheckBig,
+    board: Columns3,
+    calendar: CalendarDays,
+    files: Images,
+    duplicates: Copy,
+    activity: History,
+    trash: Trash2,
   };
   const tabs = [
     ["general", t[16], SlidersHorizontal],
     ["look", ru ? "Вид" : "Appearance", Palette],
     ["sidebar", ru ? "Боковая панель" : "Sidebar", PanelLeft],
     ["storage", ru ? "Хранилище" : "Storage", HardDrive],
+    ["agents", m.agentsTab, Bot],
     ["shortcuts", ru ? "Клавиши" : "Shortcuts", Keyboard],
   ] as const;
   const headings: Record<SettingsPage, string> = {
@@ -103,6 +146,7 @@ export function SettingsPanel({
     look: ru ? "Внешний вид" : "Customize appearance",
     sidebar: ru ? "Разделы боковой панели" : "Sidebar sections",
     storage: ru ? "Локальная библиотека" : "Local library",
+    agents: m.agentsHeading,
     shortcuts: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
   };
   function option(key: keyof Preferences, label: string) {
@@ -210,18 +254,24 @@ export function SettingsPanel({
                 : "Hidden sections are still available in the command palette."}
             </small>
             <div className="sidebarOptions">
-              {sidebarSections.map((key, i) => (
-                <label className="settingToggle" key={key}>
-                  {sidebarLabels[i]}
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={!prefs[`hide:${key}`]}
-                    disabled={busy}
-                    onChange={() => toggle(`hide:${key}`)}
-                  />
-                </label>
-              ))}
+              {sidebarSections.map((key, i) => {
+                const Icon = sectionIcons[key];
+                return (
+                  <label className="settingToggle" key={key}>
+                    <span className="settingLabel">
+                      <Icon size={15} />
+                      {sidebarLabels[i]}
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={!prefs[`hide:${key}`]}
+                      disabled={busy}
+                      onChange={() => toggle(`hide:${key}`)}
+                    />
+                  </label>
+                );
+              })}
             </div>
           </>
         ) : settingsPage === "shortcuts" ? (
@@ -272,6 +322,12 @@ export function SettingsPanel({
               "counts",
               ru ? "Счётчики в боковой панели" : "Sidebar counts",
             )}
+            {option(
+              "folderTaskBadges",
+              ru
+                ? "Число невыполненных задач на папках"
+                : "Open tasks badge on folders",
+            )}
             {option("wide", ru ? "Использовать всю ширину" : "Use full width")}
             <h4>{ru ? "Список задач" : "Task list"}</h4>
             <small>
@@ -280,20 +336,28 @@ export function SettingsPanel({
                 : "The details panel always shows the full task."}
             </small>
             <div className="sidebarOptions">
-              {taskFields.map((key) => (
-                <label className="settingToggle" key={key}>
-                  {fields[key]}
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    disabled={busy}
-                    checked={!prefs[`hideTask:${key}`]}
-                    onChange={() => toggle(`hideTask:${key}`)}
-                  />
-                </label>
-              ))}
+              {taskFields.map((key) => {
+                const [label, Icon] = fields[key];
+                return (
+                  <label className="settingToggle" key={key}>
+                    <span className="settingLabel">
+                      <Icon size={15} />
+                      {label}
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      disabled={busy}
+                      checked={!prefs[`hideTask:${key}`]}
+                      onChange={() => toggle(`hideTask:${key}`)}
+                    />
+                  </label>
+                );
+              })}
             </div>
           </>
+        ) : settingsPage === "agents" ? (
+          <SettingsAgents lang={lang} busy={busy} />
         ) : (
           <SettingsStorage
             lang={lang}

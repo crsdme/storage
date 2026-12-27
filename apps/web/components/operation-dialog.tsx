@@ -151,17 +151,22 @@ export function OperationDialog({
   const event = review?.events.find((e) => e.seq === selected);
   const count = review?.events.length ?? 0;
   const move = event?.batchMove;
+  const fileMove = event?.batchFileMove;
   const warning = event?.batchRemove
     ? ru
       ? "Восстановить карточки из корзины"
       : "Restore cards from Trash"
-    : move
+    : fileMove
       ? ru
-        ? "Вернуть карточки в прежние папки"
-        : "Move cards back to their original folders"
-      : ru
-        ? "Удалить созданные карточки"
-        : "Delete created cards";
+        ? "Вернуть вложения в прежние папки"
+        : "Move attachments back to their original folders"
+      : move
+        ? ru
+          ? "Вернуть карточки в прежние папки"
+          : "Move cards back to their original folders"
+        : ru
+          ? "Удалить созданные карточки"
+          : "Delete created cards";
   return (
     <dialog
       ref={dialog}

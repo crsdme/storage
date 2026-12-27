@@ -1,7 +1,9 @@
 import {
   cp,
+  copyFile,
   mkdir,
   mkdtemp,
+  readdir,
   writeFile,
   readFile,
   access,
@@ -123,10 +125,29 @@ if (installer) {
   if (process.argv.includes("--sign-update")) {
     const { signUpdate } = await import("./sign-update.mjs");
     await signUpdate(setup, pkg.version);
+    if (process.argv.includes("--publish")) {
+      const updatesDir = join(process.env.LOCALAPPDATA, "Storage", "Updates");
+      await mkdir(updatesDir, { recursive: true });
+      const setupName = name + "-Setup.exe";
+      await copyFile(setup, join(updatesDir, setupName));
+      await copyFile(
+        join(dirname(setup), "storage-update.json"),
+        join(updatesDir, "storage-update.json"),
+      );
+      for (const entry of await readdir(updatesDir)) {
+        if (
+          entry !== setupName &&
+          /^Storage-.*-win-x64-Setup\.exe$/i.test(entry)
+        ) {
+          await rm(join(updatesDir, entry), { force: true }).catch(() => {});
+        }
+      }
+      console.log("Published update to " + updatesDir);
+    }
   }
 } else {
   const exe = join(root, "Storage.exe");
-  execFileSync(process.execPath, ["test-desktop.mjs", exe], {
+  execFileSync(process.execPath, ["tests/test-desktop.mjs", exe], {
     stdio: "inherit",
   });
   execFileSync(

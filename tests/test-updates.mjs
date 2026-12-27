@@ -1,70 +1,72 @@
-﻿import { _electron } from "playwright-core";
-import electron from "electron";
-import { build } from "esbuild";
-import { generateKeyPairSync, createHash, sign } from "node:crypto";
+﻿import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import {
-  mkdirSync,
   mkdtempSync,
-  readFileSync,
   writeFileSync,
   cpSync,
   rmSync,
 } from "node:fs";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
+import { _electron } from "playwright-core";
+import electron from "electron";
+import { build } from "esbuild";
 
 const root = mkdtempSync(resolve(".update-test-"));
-const folder = join(root, "Storage", "Updates");
-const key = generateKeyPairSync("ed25519");
-let fixture;
-const expected = join(root, "launched.txt");
-function publish(version, signer = key.privateKey) {
-  const file = join(folder, "Storage-" + version + "-win-x64-Setup.exe");
-  writeFileSync(file, fixture);
-  const payload = JSON.stringify({
-    version,
-    sha256: createHash("sha256").update(fixture).digest("hex"),
-  });
-  writeFileSync(
-    join(folder, "storage-update.json"),
-    JSON.stringify({
-      payload,
-      signature: sign(null, Buffer.from(payload), signer).toString("base64"),
-    }),
-  );
-  return file;
-}
-let app;
+const version = "0.9.0-alpha.2";
+const fileName = `Storage-${version}-win-x64-Setup.exe`;
+const fakeInstaller = Buffer.from("MZ-fake-nsis-installer-payload-" + "x".repeat(4096));
+const sha512 = createHash("sha512").update(fakeInstaller).digest("base64");
+
+let mode = "ok";
+let app, server;
+
 try {
-  mkdirSync(folder, { recursive: true });
-  const stub = join(root, "Installer.cs");
-  writeFileSync(
-    stub,
-    `class Installer {
-    static void Main(string[] args) {
-      System.IO.File.WriteAllLines(@"${expected}", System.Environment.GetCommandLineArgs());
+  server = createServer((req, res) => {
+    if (req.url?.startsWith("/latest.yml")) {
+      if (mode === "offline") {
+        res.writeHead(404).end();
+        return;
+      }
+      const ver = mode === "same" ? "0.9.0-alpha.1" : version;
+      const hash = mode === "bad-hash" ? createHash("sha512").update("wrong").digest("base64") : sha512;
+      const yml = [
+        `version: ${ver}`,
+        `files:`,
+        `  - url: ${fileName}`,
+        `    sha512: ${hash}`,
+        `    size: ${fakeInstaller.length}`,
+        `path: ${fileName}`,
+        `sha512: ${hash}`,
+        `releaseDate: '2026-12-27T00:00:00.000Z'`,
+        ``,
+      ].join("\n");
+      res.writeHead(200, { "Content-Type": "text/yaml; charset=utf-8" });
+      res.end(yml);
+      return;
     }
-  }`,
-  );
-  const exe = join(root, "Installer.exe");
-  execFileSync(
-    join(
-      process.env.SystemRoot,
-      "Microsoft.NET",
-      "Framework64",
-      "v4.0.30319",
-      "csc.exe",
-    ),
-    ["/nologo", "/target:winexe", "/codepage:65001", "/out:" + exe, stub],
-  );
-  fixture = readFileSync(exe);
+    if (req.url === "/" + fileName) {
+      res.writeHead(200, {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": fakeInstaller.length,
+      });
+      res.end(fakeInstaller);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const port = server.address().port;
+
   cpSync("dist", join(root, "dist"), { recursive: true });
   writeFileSync(
     join(root, "package.json"),
-    JSON.stringify({ name: "storage", main: "dist/main.cjs", type: "module" }),
+    JSON.stringify({
+      name: "storage",
+      version: "0.9.0-alpha.1",
+      main: "dist/main.cjs",
+      type: "module",
+    }),
   );
   await build({
     entryPoints: ["apps/desktop/main.ts"],
@@ -78,76 +80,68 @@ try {
     },
     define: {
       "process.env.STORAGE_BUILD_VERSION": JSON.stringify("0.9.0-alpha.1"),
-      "process.env.STORAGE_UPDATE_KEY": JSON.stringify(
-        key.publicKey.export({ format: "pem", type: "spki" }),
-      ),
     },
   });
+
   const env = {
     ...process.env,
     LOCALAPPDATA: root,
     APPDATA: root,
     STORAGE_HOME: join(root, "library"),
+    STORAGE_UPDATE_URL: `http://127.0.0.1:${port}`,
+    STORAGE_HEADLESS: process.env.STORAGE_HEADLESS ?? "1",
   };
   delete env.ELECTRON_RUN_AS_NODE;
-  const version = "0.9.0-alpha.2";
-  publish(version);
+
   app = await _electron.launch({ executablePath: electron, args: [root], env });
   const p = await app.firstWindow();
-  p.setDefaultTimeout(9000);
+  p.setDefaultTimeout(12000);
+
+  // Open updates via sidebar indicator.
   await p.locator("aside footer").getByText("↑ Update").click();
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();
   const install = p.getByRole("button", { name: "Установить " + version });
   await install.waitFor();
-  if (process.argv.includes("--screenshot")) {
-    await p.mouse.move(1, 1);
-    await p
-      .locator(".settings .form")
-      .screenshot({ path: "release/updates-ru.png", animations: "disabled" });
-  }
+
+  // Check offline (404) returns offline: true without failed: true.
+  const check = () => p.evaluate(() => window.storageDesktop.checkUpdate());
+  mode = "offline";
+  const off = await check();
+  assert.equal(off.offline, true);
+  assert.ok(!off.failed && !off.available);
+
+  // Check same version returns up to date.
+  mode = "same";
+  const same = await check();
+  assert.ok(!same.offline && !same.failed && !same.available);
+
+  // Check valid newer version returns available.
+  mode = "ok";
+  const avail = await check();
+  assert.equal(avail.available, version);
+  assert.equal(avail.source, "remote");
+
+  // Cancel in dialog keeps app open.
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBoxSync = () => 0;
   });
   await install.click();
   await p.waitForFunction(
-    () => !document.querySelector(".settings .actions button")?.disabled,
+    () => !document.querySelector(".settingCardActions button")?.disabled,
   );
-  const check = () => p.evaluate(() => window.storageDesktop.checkUpdate());
-  const file = publish(version);
-  writeFileSync(file, "changed");
-  assert.ok((await check()).failed);
-  await p.getByRole("button", { name: "Проверить", exact: true }).click();
-  await install.waitFor({ state: "detached" });
-  publish(version, generateKeyPairSync("ed25519").privateKey);
-  assert.ok((await check()).failed);
-  for (const older of ["0.8.0", "0.9.0-alpha.1"]) {
-    publish(older);
-    const result = await check();
-    assert.ok(!result.failed && !result.available);
-  }
-  publish(version);
-  await p.getByRole("button", { name: "Проверить", exact: true }).click();
-  await install.waitFor();
+
+  // Bad SHA-512 fails download safely.
+  mode = "bad-hash";
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBoxSync = () => 1;
   });
-  await Promise.all([
-    app.waitForEvent("close", { timeout: 15000 }),
-    install.click(),
-  ]);
-  app = undefined;
-  for (let n = 0; n < 100 && !existsSync(expected); n++) await sleep(100);
-  const [execPath, ...args] = readFileSync(expected, "utf8")
-    .trim()
-    .split(/\r?\n/);
-  assert.deepEqual(args, []);
-  assert.ok(execPath.startsWith(join(folder, "verified-")));
-  assert.deepEqual(readFileSync(execPath), fixture);
-  console.log(
-    "Update indicator, signatures, version ordering, cancellation and setup handoff passed",
-  );
+  await install.click();
+  await p.getByRole("alert").waitFor();
+
+  console.log("electron-updater check, offline, version ordering, cancel and checksum guard passed");
 } finally {
   await app?.close();
+  server?.close();
   rmSync(root, { recursive: true, maxRetries: 5 });
 }

@@ -58,6 +58,8 @@ export function WorkspaceBody(props: {
   calendar: boolean;
   selectedDay: string;
   activity: boolean;
+  trash: boolean;
+  trashView?: React.ReactNode;
   showingDuplicates: boolean;
   duplicates: Map<Card["id"], string>;
   rows: Card[];
@@ -90,9 +92,9 @@ export function WorkspaceBody(props: {
   onAsk: (req: Confirmation) => void;
   onCommit: (card: Card) => Promise<boolean>;
   onConfigureFileLayout: (layout: FileLayout) => Promise<void>;
-  onConfigureBoardLayout: (
-    layout: NonNullable<Snapshot["boardLayout"]>,
-  ) => Promise<void>;
+  onMoveFiles: (entries: { card: Card; index: number }[], container: string) => Promise<boolean>;
+  onTrashFiles: (entries: { card: Card; index: number }[]) => Promise<boolean>;
+  onConfigureBoardLayout: (layout: NonNullable<Snapshot["boardLayout"]>) => Promise<void>;
   onSelectDay: (day: string) => void;
   onFilterChange: (n: number) => void;
   onSaveQuery: (index: number) => void;
@@ -110,15 +112,16 @@ export function WorkspaceBody(props: {
   onAddQuick: () => void;
   onToggleQuickKind: () => void;
 }) {
-  const { db, lang, ru, t, activity, writing, busy, organizing, board, calendar } =
+  const { db, lang, ru, t, activity, trash, writing, busy, organizing, board, calendar } =
     props;
+  const special = activity || trash;
 
   return (
     <article
       onDragOver={(e) => {
         if (
           (props.inboxInfo || organizing) &&
-          !activity &&
+          !special &&
           e.dataTransfer.types.includes("Files")
         ) {
           e.preventDefault();
@@ -132,7 +135,7 @@ export function WorkspaceBody(props: {
       onDrop={(e) => {
         e.preventDefault();
         props.setDragging(false);
-        if (!activity) props.onImportFiles(e.dataTransfer.files);
+        if (!special) props.onImportFiles(e.dataTransfer.files);
       }}
     >
       {props.dragging && (
@@ -146,7 +149,7 @@ export function WorkspaceBody(props: {
         <div className="content">
           <div className="heading tracking-tight">
             <h1>{props.title}</h1>
-            {!activity && !writing && (
+            {!special && !writing && (
               <button className="primary" onClick={props.onNewCard}>
                 <Plus />
                 {t[60]}
@@ -208,7 +211,9 @@ export function WorkspaceBody(props: {
               }}
             />
           )}
-          {!activity ? (
+          {trash ? (
+            props.trashView
+          ) : !activity ? (
             <>
               {organizing ? (
                 <FileFolders
@@ -221,7 +226,8 @@ export function WorkspaceBody(props: {
                   disabled={busy || writing}
                   open={props.onSelect}
                   ask={props.onAsk}
-                  save={props.onCommit}
+                  moveFiles={props.onMoveFiles}
+                  trashFiles={props.onTrashFiles}
                   add={props.onImportFiles}
                   configure={props.onConfigureFileLayout}
                 />
@@ -370,7 +376,7 @@ export function WorkspaceBody(props: {
           )}
         </div>
       </div>
-      {!activity && !calendar && !writing && (
+      {!special && !calendar && !writing && (
         <QuickAddBar
           quick={props.quick}
           busy={busy}

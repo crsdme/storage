@@ -17,6 +17,37 @@ export async function mcp(script: string) {
   const { additions } = await import("../server/library");
   const offset = z.number().int().nonnegative().optional();
   const limit = z.number().int().min(1).max(50).optional();
+  const filePath = z.string().min(1).max(32767);
+  const attachEntry = z.union([
+    filePath,
+    z
+      .object({
+        path: filePath,
+        name: z.string().trim().min(1).max(512).optional(),
+      })
+      .strict(),
+  ]);
+  const attachFiles = z.array(attachEntry).min(1).max(100);
+  async function uploadWorkspaceFiles(
+    entries: (string | { path: string; name?: string })[],
+    dest?: string,
+  ) {
+    const session = await (dest ? fileSession(script) : connect(script));
+    const container = await targetFolder(session, dest);
+    const uploaded = [];
+    for (const entry of entries) {
+      const p = typeof entry === "string" ? entry : entry.path;
+      const customName = typeof entry === "string" ? undefined : entry.name;
+      const source = await importSource(p);
+      const file = await uploadFile(session, source);
+      uploaded.push({
+        ...file,
+        name: customName ?? file.name,
+        ...(container ? { container } : {}),
+      });
+    }
+    return { session, uploaded };
+  }
   const server = new McpServer({
     name: "storage",
     version: process.env.STORAGE_BUILD_VERSION!,
@@ -76,6 +107,7 @@ export async function mcp(script: string) {
           body: true,
           folder: true,
           model: true,
+          reason: true,
           requestId: true,
           operationId: true,
         })
@@ -97,7 +129,7 @@ export async function mcp(script: string) {
         : connect(script));
       const container = await targetFolder(session, destination);
       const file = await uploadFile(session, source);
-      const { id } = await call(
+      const res = await call(
         session,
         "import",
         {
@@ -109,7 +141,16 @@ export async function mcp(script: string) {
       );
       return {
         content: [
-          { type: "text", text: JSON.stringify({ id, files: [file.name] }) },
+          {
+            type: "text",
+            text: JSON.stringify({
+              id: res.id,
+              files: [file.name],
+              ...(res.pendingReview
+                ? { proposalId: res.proposalId, pendingReview: true }
+                : {}),
+            }),
+          },
         ],
       };
     },
@@ -161,12 +202,100 @@ export async function mcp(script: string) {
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     },
   );
+  server.registerTool(
+    "storage_attach",
+    {
+      description:
+        "Attach one or more workspace files to an existing task or note by card ID. Pass path for one file or files for multiple. destination is an optional Files folder path.",
+      inputSchema: z
+        .object({
+          id: z.uuid(),
+          path: filePath.optional(),
+          files: attachFiles.optional(),
+          destination,
+          model: additions.shape.model,
+          reason: additions.shape.reason,
+          requestId: additions.shape.requestId,
+          operationId: additions.shape.operationId,
+        })
+        .strict(),
+    },
+    async ({ id, path, files, destination, ...meta }) => {
+      if (!!path === !!files)
+        throw Error(
+          "Provide either path or files. / Укажите либо path, либо files.",
+        );
+      const list = path ? [path] : files!;
+      const { session, uploaded } = await uploadWorkspaceFiles(
+        list,
+        destination,
+      );
+      const res = await call(
+        session,
+        "attach",
+        { id, files: uploaded, ...meta },
+        "MCP",
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              id,
+              attached: uploaded.map((f) => f.name),
+              ...(res.pendingReview
+                ? { proposalId: res.proposalId, pendingReview: true }
+                : {}),
+            }),
+          },
+        ],
+      };
+    },
+  );
+  server.registerTool(
+    "storage_add",
+    {
+      description:
+        "Create a note or task in inbox by default. Task: kind=task, due YYYY-MM-DD, steps as strings. Remind needs ISO 8601 with offset. Optional files attaches workspace files (with optional destination Files folder). Set model if known. Use one operationId UUID per group and a distinct requestId UUID per card, reused on retry.",
+      inputSchema: additions
+        .omit({ files: true })
+        .extend({
+          files: attachFiles.optional(),
+          destination,
+        })
+        .strict(),
+    },
+    async ({ files, destination, ...card }) => {
+      let session;
+      let uploaded;
+      if (files?.length) {
+        const res = await uploadWorkspaceFiles(files, destination);
+        session = res.session;
+        uploaded = res.uploaded;
+      } else {
+        session = await connect(script);
+      }
+      const result = await call(
+        session,
+        "add",
+        { ...card, ...(uploaded ? { files: uploaded } : {}) },
+        "MCP",
+      );
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              uploaded
+                ? { ...result, files: uploaded.map((f) => f.name) }
+                : result,
+            ),
+          },
+        ],
+      };
+    },
+  );
   for (const [op, description, inputSchema] of [
-    [
-      "add",
-      "Create a note or task in inbox by default. Task: kind=task, due YYYY-MM-DD, steps as strings. Remind needs ISO 8601 with offset. Set model if known. Use one operationId UUID per group and a distinct requestId UUID per card, reused on retry.",
-      additions,
-    ],
     [
       "folders",
       "List sidebar projects. For Files use storage_file_folders. Pass last nextOffset as offset for more.",

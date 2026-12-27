@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
+import { copyImageElement } from "../../lib/copy-image";
 import { art } from "../../lib/data";
 
 export function canPreview(file: Attachment | undefined, token?: string) {
@@ -14,10 +15,14 @@ export function AttachmentImage({
   file,
   token,
   galleryLanguage,
+  imageRef,
+  onReady,
 }: {
   file: Attachment;
   token?: string;
   galleryLanguage?: Language;
+  imageRef?: RefObject<HTMLImageElement | null>;
+  onReady?: (ready: boolean) => void;
 }) {
   const gallery = galleryLanguage !== undefined;
   const direct =
@@ -27,13 +32,35 @@ export function AttachmentImage({
         : file.url
       : undefined;
   const [source, setSource] = useState<string | false>(direct ?? "");
+  const [visible, setVisible] = useState(
+    gallery || token === undefined || typeof IntersectionObserver === "undefined",
+  );
+  const placeholder = useRef<HTMLSpanElement>(null);
   const { hash, local } = file;
+
+  useEffect(() => {
+    if (visible) return;
+    const node = placeholder.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
 
   useEffect(() => {
     if (token === undefined) {
       setSource(direct || false);
       return;
     }
+    if (!visible) return;
     const controller = new AbortController();
     let url: string | undefined;
     setSource("");
@@ -62,13 +89,35 @@ export function AttachmentImage({
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [direct, gallery, hash, local, token]);
+  }, [direct, gallery, hash, local, token, visible]);
+
+  useEffect(() => {
+    if (!source) {
+      onReady?.(false);
+      return;
+    }
+    const img = imageRef?.current;
+    if (img && img.complete && img.naturalWidth > 0) onReady?.(true);
+  }, [imageRef, onReady, source]);
 
   if (source)
     return (
-      <img src={source} alt={file.name} onError={() => setSource(false)} />
+      <img
+        ref={imageRef}
+        src={source}
+        alt={file.name}
+        decoding="async"
+        onLoad={() => onReady?.(true)}
+        onError={() => {
+          setSource(false);
+          onReady?.(false);
+        }}
+      />
     );
-  if (!gallery) return null;
+  if (!gallery)
+    return source === false ? null : (
+      <span ref={placeholder} aria-hidden="true" />
+    );
   return (
     <p role="status">
       {source === false
@@ -92,28 +141,68 @@ export function AttachmentGallery({
 }: {
   images: Attachment[];
   start: number;
-  opener: HTMLButtonElement;
+  opener?: HTMLButtonElement | null;
   lang: Language;
   token?: string;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const copyTimer = useRef<number | undefined>(undefined);
   const [index, setIndex] = useState(start);
+  const [ready, setReady] = useState(false);
+  const [copyState, setCopyState] = useState<
+    "idle" | "copying" | "copied" | "error"
+  >("idle");
+  const indexRef = useRef(index);
   const ru = lang === "ru";
   const file = images[index];
   const last = images.length - 1;
 
+  useEffect(() => {
+    indexRef.current = index;
+    clearTimeout(copyTimer.current);
+    setReady(false);
+    setCopyState("idle");
+  }, [index]);
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
   useLayoutEffect(() => {
     const element = dialog.current!;
+    const scroller = opener?.closest(".scroll") ?? null;
+    const savedScrollTop = scroller ? scroller.scrollTop : null;
     element.showModal();
     return () => {
       element.close();
-      if (opener.isConnected) opener.focus();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      if (scroller && savedScrollTop !== null) {
+        scroller.scrollTop = savedScrollTop;
+      }
     };
   }, [opener]);
 
   function step(direction: number) {
     setIndex((current) => Math.max(0, Math.min(last, current + direction)));
+  }
+
+  async function copyCurrentImage() {
+    const img = imageRef.current;
+    if (!ready || !img || copyState === "copying") return;
+    const current = index;
+    clearTimeout(copyTimer.current);
+    setCopyState("copying");
+    try {
+      await copyImageElement(img);
+      if (indexRef.current !== current) return;
+      setCopyState("copied");
+      copyTimer.current = window.setTimeout(() => {
+        setCopyState((state) => (state === "copied" ? "idle" : state));
+      }, 2000);
+    } catch {
+      if (indexRef.current !== current) return;
+      setCopyState("error");
+    }
   }
 
   return (
@@ -133,6 +222,14 @@ export function AttachmentGallery({
         } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
           step(e.key === "ArrowLeft" ? -1 : 1);
+        } else if (
+          (e.ctrlKey || e.metaKey) &&
+          !e.altKey &&
+          (e.key.toLowerCase() === "c" || e.code === "KeyC") &&
+          !window.getSelection()?.toString()
+        ) {
+          e.preventDefault();
+          void copyCurrentImage();
         }
       }}
     >
@@ -145,20 +242,54 @@ export function AttachmentGallery({
             </span>
           )}
         </div>
-        <button
-          autoFocus
-          onClick={close}
-          aria-label={ru ? "Закрыть галерею" : "Close gallery"}
-        >
-          <X />
-        </button>
+        <div className="galleryActions">
+          {copyState === "copied" && (
+            <span className="galleryStatus" role="status">
+              {ru ? "Скопировано" : "Copied"}
+            </span>
+          )}
+          {copyState === "error" && (
+            <span className="galleryStatus galleryStatusError" role="alert">
+              {ru
+                ? "Не удалось скопировать изображение."
+                : "Could not copy the image."}
+            </span>
+          )}
+          <button
+            type="button"
+            className={copyState === "copied" ? "galleryCopied" : undefined}
+            disabled={!ready || copyState === "copying"}
+            onClick={() => void copyCurrentImage()}
+            aria-label={ru ? "Копировать изображение" : "Copy image"}
+            title={
+              ru ? "Копировать изображение (Ctrl+C)" : "Copy image (Ctrl+C)"
+            }
+          >
+            {copyState === "copied" ? <Check /> : <Copy />}
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={close}
+            aria-label={ru ? "Закрыть галерею" : "Close gallery"}
+          >
+            <X />
+          </button>
+        </div>
       </header>
-      <div className="galleryStage">
+      <div
+        className="galleryStage"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+      >
         <AttachmentImage
           key={index}
           file={file}
           token={token}
           galleryLanguage={lang}
+          imageRef={imageRef}
+          onReady={setReady}
         />
         {last > 0 && (
           <>

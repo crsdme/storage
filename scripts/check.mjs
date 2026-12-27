@@ -73,8 +73,11 @@ else if (
 )
   await npm(targets[0]);
 else if (resolvedTests.every(Boolean)) {
-  if (await npm("build"))
-    for (const t of new Set(resolvedTests)) if (!(await run(t, [t]))) break;
+  if (await npm("build")) {
+    const unique = [...new Set(resolvedTests)];
+    if (unique.length === 1) await run(unique[0], [unique[0]]);
+    else await run("tests", ["scripts/run-tests.mjs", ...unique]);
+  }
 } else {
   console.error("Unknown check. / Неизвестная проверка.");
   process.exitCode = 2;

@@ -22,6 +22,7 @@ const env = {
   STORAGE_HOME: join(sandbox, "library"),
   APPDATA: sandbox,
   STORAGE_IDLE_MS: "25000",
+  STORAGE_HEADLESS: process.env.STORAGE_HEADLESS ?? "1",
 };
 delete env.ELECTRON_RUN_AS_NODE;
 const packaged = process.argv[2];
@@ -197,7 +198,9 @@ for (const first of [true, false]) {
       });
       await emptyHeading.waitFor();
       const deleteDialog = p.getByRole("dialog", { name: "Delete folder" });
-      await empty.getByRole("button", { name: /More actions/ }).click();
+      await empty
+        .getByText("Empty child", { exact: true })
+        .click({ button: "right" });
       await p.getByRole("menuitem", { name: "Delete folder" }).click();
       await deleteDialog
         .getByText("Archive / Empty child", { exact: true })
@@ -363,7 +366,7 @@ for (const first of [true, false]) {
         await agent.connect(
           new StdioClientTransport({ ...config, cwd: sandbox }),
         );
-        assert.equal((await agent.listTools()).tools.length, 9);
+        assert.equal((await agent.listTools()).tools.length, 10);
         const folders = await agent.callTool({
           name: "storage_folders",
           arguments: {},

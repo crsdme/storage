@@ -19,7 +19,12 @@ import assert from "node:assert/strict";
 const root = mkdtempSync(join(tmpdir(), "Storage choice "));
 const target = join(root, "Second library");
 const prefs = join(root, "Storage", "library-path.txt");
-const env = { ...process.env, LOCALAPPDATA: root, APPDATA: root };
+const env = {
+  ...process.env,
+  LOCALAPPDATA: root,
+  APPDATA: root,
+  STORAGE_HEADLESS: process.env.STORAGE_HEADLESS ?? "1",
+};
 delete env.STORAGE_HOME;
 delete env.STORAGE_WORKSPACE;
 delete env.ELECTRON_RUN_AS_NODE;

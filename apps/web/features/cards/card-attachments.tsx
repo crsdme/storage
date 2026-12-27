@@ -14,12 +14,17 @@ export function CardAttachments({
   token,
   download,
   remove,
+  resolveGallery,
 }: {
   files: Attachment[];
   lang: Language;
   token?: string;
   download: (file: Attachment) => void;
   remove?: (index: number) => void;
+  resolveGallery?: (
+    file: Attachment,
+    index: number,
+  ) => { images: Attachment[]; start: number } | undefined;
 }) {
   const [gallery, setGallery] = useState<{
     images: Attachment[];
@@ -50,13 +55,15 @@ export function CardAttachments({
                 type="button"
                 aria-label={previewLabel}
                 aria-haspopup="dialog"
-                onClick={(e) =>
+                onClick={(e) => {
+                  const resolved = resolveGallery?.(file, index);
                   setGallery({
-                    images: images.map((entry) => entry.file),
-                    start: position,
+                    images:
+                      resolved?.images ?? images.map((entry) => entry.file),
+                    start: resolved?.start ?? position,
                     opener: e.currentTarget,
-                  })
-                }
+                  });
+                }}
               >
                 <Image className="attachmentPlaceholder" aria-hidden="true" />
                 {preview}

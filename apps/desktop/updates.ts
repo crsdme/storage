@@ -1,70 +1,73 @@
-import { createHash, verify } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { copyFile, lstat, mkdtemp, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
-import { z } from "zod";
+import { autoUpdater } from "electron-updater";
 import type { UpdateStatus } from "../../packages/contracts";
 
-const { gt, valid } = require("semver") as {
+const { gt } = require("semver") as {
   gt: (a: string, b: string) => boolean;
-  valid: (v: string) => string | null;
 };
 
-export async function checkUpdate(
-  folder: string,
-  current: string,
-  key: string,
-  stage = false,
-) {
-  const manifest = join(folder, "storage-update.json");
-  const info = await lstat(manifest).catch((error) => {
-    if (error.code !== "ENOENT") throw error;
-  });
-  if (!info) return null;
-  if (!info.isFile() || info.size > 4096) throw Error("Invalid manifest");
-  const { payload, signature } = z
-    .object({ payload: z.string(), signature: z.string() })
-    .parse(JSON.parse(await readFile(manifest, "utf8")));
-  if (
-    !verify(null, Buffer.from(payload), key, Buffer.from(signature, "base64"))
-  )
-    throw Error("Invalid signature");
-  const { version, sha256 } = z
-    .object({ version: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/) })
-    .parse(JSON.parse(payload));
-  if (valid(version) !== version) throw Error("Invalid version");
-  if (!gt(version, current)) return null;
-  const name = "Storage-" + version + "-win-x64-Setup.exe";
-  const source = join(folder, name);
-  if (!(await lstat(source)).isFile()) throw Error("Invalid installer");
-  const dir = stage ? await mkdtemp(join(folder, "verified-")) : null;
-  const path = dir ? join(dir, name) : source;
-  try {
-    if (dir) await copyFile(source, path);
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(path)) hash.update(chunk);
-    if (hash.digest("hex") !== sha256) throw Error("Invalid installer");
-    return { version, path };
-  } catch (error) {
-    if (dir) await rm(dir, { recursive: true, force: true });
-    throw error;
+export const current = process.env.STORAGE_BUILD_VERSION!;
+
+let configured = false;
+function configureUpdater() {
+  if (configured) return;
+  configured = true;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.allowPrerelease = current.includes("-");
+  if (process.env.STORAGE_UPDATE_URL) {
+    autoUpdater.setFeedURL({
+      provider: "generic",
+      url: process.env.STORAGE_UPDATE_URL,
+    });
   }
 }
 
-export const updatesFolder = join(
-  process.env.LOCALAPPDATA!,
-  "Storage",
-  "Updates",
-);
-export const current = process.env.STORAGE_BUILD_VERSION!;
-export const inspectUpdate = (stage = false) =>
-  checkUpdate(updatesFolder, current, process.env.STORAGE_UPDATE_KEY!, stage);
+function isOfflineError(error: unknown): boolean {
+  const msg = String(error ?? "");
+  return /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|404|No published versions|Cannot find latest/i.test(
+    msg,
+  );
+}
 
 export async function updateStatus(): Promise<UpdateStatus> {
+  configureUpdater();
   try {
-    const result = await inspectUpdate();
-    return { current, available: result?.version };
-  } catch {
+    const result = await autoUpdater.checkForUpdates();
+    const next = result?.updateInfo?.version;
+    if (next && gt(next, current)) {
+      return { current, available: next, source: "remote" };
+    }
+    return { current };
+  } catch (error) {
+    if (isOfflineError(error)) return { current, offline: true };
     return { current, failed: true };
   }
+}
+
+export async function downloadUpdate(
+  expectedVersion: string,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  configureUpdater();
+  const check = await autoUpdater.checkForUpdates();
+  const next = check?.updateInfo?.version;
+  if (!next || next !== expectedVersion || !gt(next, current)) {
+    throw Error("Update version mismatch");
+  }
+  const onDownloadProgress = (info: { percent?: number }) => {
+    if (onProgress && typeof info.percent === "number") {
+      onProgress(Math.min(100, Math.max(0, Math.round(info.percent))));
+    }
+  };
+  autoUpdater.on("download-progress", onDownloadProgress);
+  try {
+    await autoUpdater.downloadUpdate();
+    onProgress?.(100);
+  } finally {
+    autoUpdater.removeListener("download-progress", onDownloadProgress);
+  }
+}
+
+export function installDownloadedUpdate() {
+  autoUpdater.quitAndInstall(true, true);
 }

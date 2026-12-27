@@ -15,6 +15,7 @@ import { searchFilterMatch } from "../components/search-filters";
 import { localTime, onDate } from "../features/calendar/calendar";
 import { colorName } from "../components/color-label";
 import { duplicateAttachments } from "../lib/duplicates";
+import { compareCardOrder } from "../lib/order";
 import { api, live } from "../lib/api";
 
 export function useDerivedView({
@@ -52,7 +53,9 @@ export function useDerivedView({
     [folders],
   );
   const validView = (key: string) =>
-    sidebarViews.some((v) => v === key) || folderIndex.has(key);
+    key === "trash" ||
+    sidebarViews.some((v) => v === key) ||
+    folderIndex.has(key);
   const validDestination = (key: string) =>
     key === "inbox" || folderIndex.has(key);
   const labels = [
@@ -67,8 +70,12 @@ export function useDerivedView({
     t[5],
   ];
   const name = (k = "") =>
-    folderIndex.get(k)?.[1] ||
-    labels[sidebarViews.findIndex((v) => v === k)];
+    k === "trash"
+      ? ru
+        ? "Корзина"
+        : "Trash"
+      : folderIndex.get(k)?.[1] ||
+        labels[sidebarViews.findIndex((v) => v === k)];
   const date = (d: string | number) =>
     new Date(d).toLocaleDateString(lang, { day: "numeric", month: "short" });
   const when = (x = 0) =>
@@ -121,6 +128,7 @@ export function useDerivedView({
   const board = !searching && view === "board";
   const filesPage = !searching && view === "files";
   const activity = !searching && view === "activity";
+  const trash = !searching && view === "trash";
   const duplicates = useMemo(() => duplicateAttachments(items), [items]);
   const showingDuplicates = !searching && view === "duplicates";
 
@@ -204,6 +212,11 @@ export function useDerivedView({
         .includes(query.normalize("NFC").toLowerCase())
     );
   });
+  const viewOrder = useMemo(() => {
+    if (searching) return null;
+    const list = db.cardOrder?.[view];
+    return list?.length ? new Map(list.map((id, i) => [id, i])) : null;
+  }, [searching, db.cardOrder, view]);
   const rows = results
     .filter(
       (x) =>
@@ -214,6 +227,7 @@ export function useDerivedView({
         (ranks?.get(a.id) ?? 999) - (ranks?.get(b.id) ?? 999) ||
         Number(!!b.pin) - Number(!!a.pin) ||
         Number(!!a.done) - Number(!!b.done) ||
+        compareCardOrder(viewOrder, a.id, b.id) ||
         (b.time ?? 0) - (a.time ?? 0),
     );
   const isToday = view === "today" && !searching;
@@ -285,6 +299,7 @@ export function useDerivedView({
     board,
     filesPage,
     activity,
+    trash,
     duplicates,
     showingDuplicates,
     matches,

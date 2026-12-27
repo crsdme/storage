@@ -1,12 +1,6 @@
 import type React from "react";
 import { useEffect, useLayoutEffect, useRef, useState as use } from "react";
-import type {
-  Card,
-  Language,
-  Preferences,
-  Search as SavedSearch,
-  Snapshot,
-} from "../../../packages/contracts";
+import type { Card, Folder, Language, Preferences, Search as SavedSearch, Snapshot } from "../../../packages/contracts";
 import { sidebarViews } from "../../../packages/contracts";
 import {
   hasSearchFilters,
@@ -25,6 +19,7 @@ import { useBulkActions } from "../hooks/use-bulk-actions";
 import { useQuickCapture } from "../hooks/use-quick-capture";
 import { useAppShortcuts } from "../hooks/use-app-shortcuts";
 import { useLibraryDrag } from "../hooks/library-drag";
+import { useOrderActions } from "../hooks/use-order-actions";
 import { useDesktop } from "../components/desktop";
 import { loadShortcuts } from "../components/shortcuts";
 import { useCardSelection } from "../features/cards/card-selection";
@@ -37,6 +32,7 @@ export function useAppController(initial: Snapshot) {
   const [prefs, setPrefs] = use<Preferences>(() => ({
     compact: false,
     counts: true,
+    folderTaskBadges: true,
     notifications: true,
     privateAlerts: false,
     wide: false,
@@ -62,7 +58,6 @@ export function useAppController(initial: Snapshot) {
   const [popup, pop] = use<PopupState>(null);
   const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
   const [reviewSeq, reviewEvent] = use<number | null>(null);
-  const [trashOpen, showTrash] = use(false);
   const [confirmation, ask] = use<Confirmation | null>(null);
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
@@ -99,11 +94,18 @@ export function useAppController(initial: Snapshot) {
   const chooser = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const t1 = setInterval(() => refreshDate(day()), 30000);
-    const t2 = setInterval(() => updateNow(Date.now()), 15000);
+    const syncClock = () => {
+      if (document.hidden) return;
+      refreshDate(day());
+      updateNow(Date.now());
+    };
+    const t1 = setInterval(() => !document.hidden && refreshDate(day()), 30000);
+    const t2 = setInterval(() => !document.hidden && updateNow(Date.now()), 15000);
+    document.addEventListener("visibilitychange", syncClock);
     return () => {
       clearInterval(t1);
       clearInterval(t2);
+      document.removeEventListener("visibilitychange", syncClock);
     };
   }, []);
   useEffect(() => {
@@ -242,7 +244,6 @@ export function useAppController(initial: Snapshot) {
     setDraft,
     setQuick,
     setQuickId,
-    showTrash,
   });
   const bulk = useBulkActions({
     db,
@@ -278,7 +279,6 @@ export function useAppController(initial: Snapshot) {
       popup ||
       folderDeletion ||
       reviewSeq !== null ||
-      trashOpen ||
       confirmation
     ),
     modal,
@@ -308,12 +308,11 @@ export function useAppController(initial: Snapshot) {
     onClearSelected: () => setSelectedId(null),
   });
 
+  const moveFolder = (row: Folder, parent?: string) => folderActions.saveFolder(row, row[1], parent);
+  const { reorderFolder, reorderCard } = useOrderActions({ db, change, save, moveFolder });
   const drag = useLibraryDrag({
-    disabled: !!modal || busy,
-    pathTo: derived.pathTo,
-    moveCard: mutations.moveCard,
-    moveFolder: (row, parent) => folderActions.saveFolder(row, row[1], parent),
-    importFiles: inboxInfo ? importFiles : undefined,
+    disabled: !!modal || busy, pathTo: derived.pathTo, moveCard: mutations.moveCard,
+    moveFolder, reorderFolder, reorderCard, importFiles: inboxInfo ? importFiles : undefined,
   });
 
   const savedIndex = searches.findIndex(
@@ -370,7 +369,7 @@ export function useAppController(initial: Snapshot) {
   return {
     desktop, prefs, lang, setLang, error, setError, t, m, db, inboxInfo,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
-    setFolderDeletion, reviewSeq, reviewEvent, trashOpen, showTrash,
+    setFolderDeletion, reviewSeq, reviewEvent,
     confirmation, ask, missingDestination, setMissingDestination, original,
     settingsPage, choosePage, shortcuts, setShortcuts, searches, savedIndex,
     saveQuery, openSavedSearch, updateNow, selectedDay, selectDay, view,

@@ -1,9 +1,14 @@
 import type {
+  AgentAccess,
+  AgentAccessMap,
+  AgentDecision,
+  AgentProposal,
   Archive,
   Attachment,
   BoardLayout,
   Card,
   FileLayout,
+  FileTrashEntry,
   Folder,
   Language,
   OperationReview,
@@ -29,6 +34,7 @@ export type SyncArg = {
 };
 
 export type BatchCardRef = { id: Card["id"]; rev?: number };
+export type BatchFileRef = { cardId: Card["id"]; index: number; rev?: number };
 
 export interface ApiOps {
   ping: {
@@ -53,6 +59,24 @@ export interface ApiOps {
   };
   removeCards: {
     arg: { cards: BatchCardRef[]; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  moveFiles: {
+    arg: {
+      container: string;
+      fileLayoutVersion: number;
+      files: BatchFileRef[];
+      rev?: number;
+      delta?: boolean;
+    };
+    result: RemoteSnapshot;
+  };
+  trashFiles: {
+    arg: {
+      files: BatchFileRef[];
+      rev?: number;
+      delta?: boolean;
+    };
     result: RemoteSnapshot;
   };
   folder: {
@@ -83,9 +107,14 @@ export interface ApiOps {
     result: RemoteSnapshot;
   };
   undo: { arg: { rev?: number; delta?: boolean }; result: RemoteSnapshot };
-  trash: { arg: Record<string, never> | undefined; result: TrashEntry[] };
+  trash: { arg: { before?: number } | Record<string, never> | undefined; result: TrashEntry[] };
+  fileTrash: { arg: { before?: number } | Record<string, never> | undefined; result: FileTrashEntry[] };
   restoreCard: {
     arg: { seq: number; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  restoreFile: {
+    arg: { seq: number; fileIndex: number; rev?: number; delta?: boolean };
     result: RemoteSnapshot;
   };
   previous: { arg: { seq: number }; result: Card };
@@ -113,6 +142,34 @@ export interface ApiOps {
   };
   boardLayout: { arg: BoardLayout; result: RemoteSnapshot };
   fileLayout: { arg: FileLayout; result: RemoteSnapshot };
+  agentAccess: {
+    arg: { folder: string; access: AgentAccess | "inherit" };
+    result: { agentAccess: AgentAccessMap };
+  };
+  proposals: {
+    arg: Record<string, never> | undefined;
+    result: AgentProposal[];
+  };
+  decisions: {
+    arg: { limit?: number } | Record<string, never> | undefined;
+    result: AgentDecision[];
+  };
+  approveProposal: {
+    arg: { id: string; note?: string; rev?: number; delta?: boolean };
+    result: RemoteSnapshot;
+  };
+  rejectProposal: {
+    arg: { id: string; note?: string; rev?: number; delta?: boolean };
+    result: { pendingProposals: number };
+  };
+  folderOrder: {
+    arg: { order: string[] };
+    result: { folderOrder: string[] };
+  };
+  cardOrder: {
+    arg: { view: string; order: string[] };
+    result: { cardOrder: Record<string, string[]> };
+  };
   searchCards: {
     arg: {
       query: string;
@@ -130,6 +187,7 @@ export interface ApiOps {
   // Agent / CLI / MCP operations
   add: { arg: Record<string, unknown>; result: Record<string, unknown> };
   import: { arg: Record<string, unknown>; result: Record<string, unknown> };
+  attach: { arg: Record<string, unknown>; result: Record<string, unknown> };
   search: { arg: Record<string, unknown>; result: unknown[] };
   folders: { arg: Record<string, never> | undefined; result: Folder[] };
   fileFolders: { arg: Record<string, never> | undefined; result: FileLayout };

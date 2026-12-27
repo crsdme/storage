@@ -23,7 +23,21 @@ import {
 } from "./library-layouts";
 import { runQueryOp } from "./library-queries";
 import { runBatchCardOp, runFolderMutation } from "./library-batch";
+import { runBatchFileMove } from "./library-file-move";
+import {
+  listFileTrash,
+  runBatchFileTrash,
+  runRestoreFile,
+} from "./library-file-trash";
 import { runCardMutation } from "./library-mutations";
+import {
+  countPendingProposals,
+  listAgentDecisions,
+  listPendingProposals,
+  markProposalApproved,
+  rejectAgentProposal,
+  takePendingProposal,
+} from "./agent-proposals";
 
 export { fields, additions };
 export type Library = Awaited<ReturnType<typeof library>>;
@@ -45,6 +59,9 @@ export async function library(home: string) {
  CREATE TABLE IF NOT EXISTS events(seq serial primary key,summary jsonb not null, previous jsonb,request_id uuid unique,payload jsonb);
  CREATE INDEX IF NOT EXISTS event_card_seq ON events ((summary->>'id'),seq);
  CREATE INDEX IF NOT EXISTS event_operation ON events ((summary->>'operationId')) WHERE summary->>'operationId' IS NOT NULL;
+ CREATE TABLE IF NOT EXISTS proposals(id uuid primary key,op text not null,actor text not null,model text,folder text not null,card_id uuid,name text not null,payload jsonb not null,request_id uuid unique,created bigint not null,status text not null default 'pending',decided_at bigint,decision_note text);
+ ALTER TABLE proposals ADD COLUMN IF NOT EXISTS decision_note text;
+ CREATE INDEX IF NOT EXISTS proposals_status ON proposals (status,created DESC);
  `);
   await db.transaction(async (tx) => {
     if (
@@ -70,9 +87,11 @@ export async function library(home: string) {
         if (rev === arg.rev) {
           const layout = await boardLayout(tx);
           const files = await fileLayout(tx);
+          const pendingProposals = await countPendingProposals(tx);
           return {
             rev,
             indexRev,
+            pendingProposals,
             ...(files.version !== (arg.fileVersion ?? 0) && {
               fileLayout: files,
             }),
@@ -90,6 +109,41 @@ export async function library(home: string) {
           indexRev,
         };
       }
+      if (op === "proposals") return listPendingProposals(tx);
+      if (op === "decisions") return listAgentDecisions(tx, arg.limit);
+      if (op === "rejectProposal")
+        return rejectAgentProposal(tx, arg.id, Date.now(), arg.note);
+      if (op === "approveProposal") {
+        const proposal = await takePendingProposal(tx, arg.id);
+        const now = Date.now();
+        const mutation = await runCardMutation(
+          tx,
+          store,
+          proposal.op,
+          proposal.payload,
+          proposal.actor,
+          rev,
+          now,
+          { bypassReview: true },
+        );
+        if (!("early" in mutation)) {
+          await tx.query(
+            "insert into events(summary,previous,request_id,payload) values($1,$2,$3,$4)",
+            [
+              JSON.stringify(mutation.summary),
+              JSON.stringify(mutation.previous),
+              mutation.requestId,
+              JSON.stringify(mutation.payload),
+            ],
+          );
+        }
+        await markProposalApproved(tx, proposal.id, now, arg.note);
+        return snapshot(
+          tx,
+          await revision(tx),
+          arg.delta === true ? arg.rev : undefined,
+        );
+      }
       if (op === "versions") return versions(tx, idOfEvent(arg.seq));
       if (op === "operation") return reviewOperation(tx, idOfEvent(arg.seq));
       if (op === "undoOperation") {
@@ -101,13 +155,18 @@ export async function library(home: string) {
         );
       }
 
-      const queryResult = await runQueryOp(tx, op, arg);
+      const queryResult = await runQueryOp(tx, op, arg, actor);
       if (queryResult !== undefined) return queryResult;
 
       if (op === "moveCards" || op === "removeCards")
         return runBatchCardOp(tx, op, arg, actor, rev);
+      if (op === "moveFiles") return runBatchFileMove(tx, arg, actor, rev);
+      if (op === "trashFiles") return runBatchFileTrash(tx, arg, actor, rev);
+      if (op === "fileTrash") return listFileTrash(tx, arg);
+      if (op === "restoreFile")
+        return runRestoreFile(tx, store, arg, actor, rev);
 
-      if (!["add", "import"].includes(op) && arg.rev !== rev) {
+      if (!["add", "import", "attach"].includes(op) && arg.rev !== rev) {
         // A concurrent capture in another card must not invalidate this draft.
         const unaffected =
           ["put", "remove"].includes(op) &&
@@ -159,7 +218,7 @@ export async function library(home: string) {
           JSON.stringify(payload),
         ],
       );
-      if (op === "add" || op === "import") return summary;
+      if (op === "add" || op === "import" || op === "attach") return summary;
       return snapshot(
         tx,
         await revision(tx),
@@ -167,9 +226,17 @@ export async function library(home: string) {
       );
     });
     if (
-      ["add", "import", "put", "undo", "restoreCard", "undoOperation"].includes(
-        op,
-      )
+      [
+        "add",
+        "import",
+        "attach",
+        "put",
+        "undo",
+        "restoreCard",
+        "restoreFile",
+        "undoOperation",
+        "approveProposal",
+      ].includes(op)
     )
       index.wake();
     return result;
@@ -208,7 +275,7 @@ export async function library(home: string) {
           [row.receipt, new Date().toISOString()],
         );
     });
-  const tables = ["preferences", "folders", "cards", "events"] as const;
+  const tables = ["preferences", "folders", "cards", "events", "proposals"] as const;
   const exportData = () =>
     db.transaction(async (tx) => {
       const data: Record<string, unknown> = { version: 1 };
@@ -222,14 +289,18 @@ export async function library(home: string) {
       if ((await revision(tx)) !== 0) throw Error("Non-empty destination");
       await tx.query("delete from preferences");
       for (const table of tables) {
-        await tx.query(
-          "insert into " +
-            table +
-            " select * from jsonb_populate_recordset(null::" +
-            table +
-            ",$1::jsonb)",
-          [JSON.stringify(data[table])],
-        );
+        const rows = data[table];
+        if (!rows) continue;
+        for (let i = 0; i < rows.length; i += 500) {
+          await tx.query(
+            "insert into " +
+              table +
+              " select * from jsonb_populate_recordset(null::" +
+              table +
+              ",$1::jsonb)",
+            [JSON.stringify(rows.slice(i, i + 500))],
+          );
+        }
       }
       const last = await revision(tx);
       if (last)

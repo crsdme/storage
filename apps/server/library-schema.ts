@@ -55,6 +55,11 @@ export const additions = z.object({
   ...fields,
   kind: z.enum(["note", "task"]).default("note"),
   steps: z.array(title).max(100).optional(),
+  files: z
+    .array(attachment.extend({ container: z.uuid().optional() }))
+    .max(100)
+    .optional(),
+  reason: z.string().trim().min(1).max(500).optional(),
   requestId: id.optional(),
   operationId: id.toLowerCase().optional(),
 });

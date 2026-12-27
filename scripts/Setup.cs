@@ -1,15 +1,20 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Storage Setup")]
 internal static class Setup
 {
+    const string marker = ".storage-installed";
+    const string regSubKey = @"Software\Storage";
+
     static string T(string en, string ru)
     {
         return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? ru : en;
@@ -19,7 +24,7 @@ internal static class Setup
     static int Main(string[] args)
     {
         bool first;
-        using (var guard = new System.Threading.Mutex(true, @"Local\Storage.Desktop.Setup", out first))
+        using (var guard = new Mutex(true, @"Local\Storage.Desktop.Setup", out first))
         {
             if (!first)
             {
@@ -31,29 +36,78 @@ internal static class Setup
         }
     }
 
+    static string DefaultInstallDir()
+    {
+        try
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(regSubKey))
+            {
+                string saved = key != null ? key.GetValue("InstallDir") as string : null;
+                if (!string.IsNullOrEmpty(saved) && Path.IsPathRooted(saved)) return saved;
+            }
+        }
+        catch { }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Storage");
+    }
+
+    static void SaveInstallDir(string dir)
+    {
+        try
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(regSubKey))
+            {
+                if (key != null) key.SetValue("InstallDir", dir, RegistryValueKind.String);
+            }
+        }
+        catch { }
+    }
+
     static int Run(string[] args)
     {
         bool rollback = args.Length == 1 && args[0] == "--test-rollback";
-        bool test = rollback || (args.Length == 1 && args[0] == "--test");
-        if (args.Length != 0 && !test) return 2;
+        bool testUpdate = args.Length == 1 && args[0] == "--test-update";
+        bool autoUpdate = args.Length >= 1 && args[0] == "--update";
+        string explicitTarget = null;
+        if (autoUpdate)
+        {
+            if (args.Length == 3 && args[1] == "--target" && !string.IsNullOrWhiteSpace(args[2]) && Path.IsPathRooted(args[2]))
+                explicitTarget = Path.GetFullPath(args[2]);
+            else if (args.Length != 1)
+                return 2;
+        }
+        bool test = rollback || testUpdate || (args.Length == 1 && args[0] == "--test");
+        if (args.Length != 0 && !test && !autoUpdate) return 2;
+
         string programs = test ? Environment.CurrentDirectory :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
         string menu = test ? programs : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        string target = Path.Combine(programs, "Storage");
-        if (!test && Directory.Exists(target + ".previous"))
+        string desktop = test ? null : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        string target = test ? Path.Combine(programs, "Storage") : (explicitTarget ?? DefaultInstallDir());
+        bool createDesktopLink = !test && desktop != null && File.Exists(Path.Combine(desktop, "Storage.lnk"));
+
+        if (!test && !autoUpdate)
         {
             Application.EnableVisualStyles();
-            using (var choice = UpdateDialog())
+            string chosenDir = target;
+            bool wantDesktop = File.Exists(Path.Combine(desktop, "Storage.lnk")) || !Directory.Exists(target);
+            TextBox pathBox;
+            CheckBox desktopBox;
+            using (var dialog = InstallDialog(chosenDir, wantDesktop, out pathBox, out desktopBox))
             {
-                var action = choice.ShowDialog();
+                var action = dialog.ShowDialog();
                 if (action == DialogResult.Cancel) return 0;
                 rollback = action == DialogResult.No;
+                string raw = (pathBox.Text ?? "").Trim();
+                if (string.IsNullOrEmpty(raw) || !Path.IsPathRooted(raw))
+                {
+                    MessageBox.Show(T("Choose a valid installation folder.", "Выберите корректную папку для установки."), "Storage");
+                    return 1;
+                }
+                target = Path.GetFullPath(raw);
+                createDesktopLink = desktopBox.Checked;
             }
         }
-        else if (!test && MessageBox.Show(T(
-            "Quit Storage from the tray first. Install for this user, add a Start menu shortcut and add storage to your PATH?",
-            "Сначала выйдите из Storage через трей. Установить для текущего пользователя, добавить ярлык в меню «Пуск» и команду storage в PATH?")
-            + "\n\n" + target, "Storage", MessageBoxButtons.OKCancel) != DialogResult.OK) return 0;
+
         try
         {
             if (rollback)
@@ -63,8 +117,11 @@ internal static class Setup
                     "Предыдущая сборка восстановлена. Откройте Storage через меню «Пуск»."), "Storage");
                 return 0;
             }
-            if (test) Install(target, menu);
-            else ShowProgress(target, menu);
+            int waitMs = autoUpdate ? 15000 : testUpdate ? 5000 : 0;
+            string desktopLink = createDesktopLink && desktop != null ? Path.Combine(desktop, "Storage.lnk") : null;
+            if (test) Install(target, menu, null, waitMs);
+            else ShowProgress(target, menu, desktopLink, autoUpdate, waitMs);
+            if (!test) SaveInstallDir(target);
             try
             {
                 RegisterCli(Path.Combine(target, "bin"), test);
@@ -74,6 +131,14 @@ internal static class Setup
                 if (test) throw;
                 MessageBox.Show(T("Storage installed. Could not update PATH. ", "Storage установлен. Не удалось обновить PATH. ") + error.Message, "Storage");
                 return 1;
+            }
+            if (autoUpdate)
+            {
+                Process.Start(new ProcessStartInfo(Path.Combine(target, "Storage.exe")) {
+                    WorkingDirectory = target,
+                    UseShellExecute = true
+                });
+                return 0;
             }
             if (!test) MessageBox.Show(T("Open Storage from Start. Restart your terminal to use storage.",
                 "Откройте Storage через меню «Пуск». Перезапустите терминал для команды storage."), "Storage");
@@ -87,36 +152,106 @@ internal static class Setup
         }
     }
 
-    static Form UpdateDialog()
+    static Form InstallDialog(string initialTarget, bool initialDesktop, out TextBox pathBox, out CheckBox desktopBox)
     {
         var window = new Form {
             Font = System.Drawing.SystemFonts.MessageBoxFont,
-            Text = "Storage", StartPosition = FormStartPosition.CenterScreen,
-            FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink
+            Text = T("Storage Setup", "Установка Storage"),
+            StartPosition = FormStartPosition.CenterScreen,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink
         };
         var layout = new FlowLayoutPanel {
-            FlowDirection = FlowDirection.TopDown, WrapContents = false,
-            AutoSize = true, Padding = new Padding(14)
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            Padding = new Padding(14)
         };
-        layout.Controls.Add(new Label { AutoSize = true, Margin = new Padding(4,4,4,12), Text = T(
-            "Quit Storage from the tray and disconnect MCP.\nChanging the app does not restore library data.",
-            "Выйдите из Storage через трей и отключите MCP.\nВерсия программы изменится, данные останутся.") });
-        foreach (var action in new[] { DialogResult.Yes, DialogResult.No, DialogResult.Cancel })
+        layout.Controls.Add(new Label {
+            AutoSize = true,
+            Margin = new Padding(2, 2, 2, 8),
+            Text = T(
+                "Quit Storage from the tray first.\nYour library data stays safe in AppData.",
+                "Сначала выйдите из Storage через трей.\nДанные библиотеки сохранятся без изменений.")
+        });
+        layout.Controls.Add(new Label {
+            AutoSize = true,
+            Margin = new Padding(2, 4, 2, 2),
+            Text = T("Installation folder:", "Папка установки:")
+        });
+        var row = new FlowLayoutPanel {
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        var box = new TextBox { Width = 300, Text = initialTarget, Margin = new Padding(2, 3, 6, 2) };
+        var browse = new Button { Text = T("Browse…", "Обзор…"), Width = 84, Height = 25 };
+        browse.Click += delegate {
+            using (var picker = new FolderBrowserDialog {
+                Description = T("Select installation folder for Storage", "Выберите папку для установки Storage"),
+                SelectedPath = Directory.Exists(box.Text) ? box.Text : Path.GetDirectoryName(box.Text)
+            })
+            {
+                if (picker.ShowDialog(window) == DialogResult.OK && !string.IsNullOrEmpty(picker.SelectedPath))
+                {
+                    string picked = picker.SelectedPath;
+                    if (!File.Exists(Path.Combine(picked, marker)) &&
+                        !string.Equals(Path.GetFileName(picked.TrimEnd('\\', '/')), "Storage", StringComparison.OrdinalIgnoreCase))
+                        picked = Path.Combine(picked, "Storage");
+                    box.Text = picked;
+                }
+            }
+        };
+        row.Controls.Add(box);
+        row.Controls.Add(browse);
+        layout.Controls.Add(row);
+
+        var desktopCheck = new CheckBox {
+            AutoSize = true,
+            Checked = initialDesktop,
+            Margin = new Padding(2, 2, 2, 10),
+            Text = T("Create Desktop shortcut", "Создать ярлык на рабочем столе")
+        };
+        layout.Controls.Add(desktopCheck);
+
+        var buttons = new FlowLayoutPanel {
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            AutoSize = true,
+            Margin = new Padding(0, 4, 0, 0)
+        };
+        var installBtn = new Button {
+            Width = 140, Height = 32, DialogResult = DialogResult.Yes,
+            Text = T("Install", "Установить")
+        };
+        buttons.Controls.Add(installBtn);
+        window.AcceptButton = installBtn;
+
+        if (Directory.Exists(initialTarget + ".previous"))
         {
-            var button = new Button {
-                AutoSize = true, Width = 320, Height = 34, DialogResult = action,
-                Text = action == DialogResult.Yes ? T("Install this build", "Установить эту сборку") :
-                    action == DialogResult.No ? T("Restore previous build", "Вернуть предыдущую сборку") : T("Cancel", "Отмена")
+            var rollbackBtn = new Button {
+                Width = 170, Height = 32, DialogResult = DialogResult.No,
+                Text = T("Restore previous", "Вернуть прошлую")
             };
-            layout.Controls.Add(button);
-            if (action == DialogResult.Cancel) window.CancelButton = button;
+            buttons.Controls.Add(rollbackBtn);
         }
+        var cancelBtn = new Button {
+            Width = 90, Height = 32, DialogResult = DialogResult.Cancel,
+            Text = T("Cancel", "Отмена")
+        };
+        buttons.Controls.Add(cancelBtn);
+        window.CancelButton = cancelBtn;
+
+        layout.Controls.Add(buttons);
         window.Controls.Add(layout);
+        pathBox = box;
+        desktopBox = desktopCheck;
         return window;
     }
-
-    const string marker = ".storage-installed";
 
     static void RequireInstallation(string path)
     {
@@ -183,11 +318,54 @@ internal static class Setup
         SendMessageTimeout(new IntPtr(0xffff), 0x001a, IntPtr.Zero, "Environment", 2, 2000, out result);
     }
 
-    static void ShowProgress(string target, string menu)
+    static void WaitForUnlock(string exe, int timeoutMs)
+    {
+        if (timeoutMs <= 0 || !File.Exists(exe)) return;
+        var watch = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                using (File.Open(exe, FileMode.Open, FileAccess.Read, FileShare.None)) { return; }
+            }
+            catch (Exception error)
+            {
+                if (!(error is IOException) && !(error is UnauthorizedAccessException)) throw;
+                if (watch.ElapsedMilliseconds >= timeoutMs)
+                    throw new IOException(T(
+                        "Storage is still running. Quit it from the tray and try again.",
+                        "Storage всё ещё запущен. Выйдите из него через трей и повторите попытку."), error);
+                Thread.Sleep(200);
+            }
+        }
+    }
+
+    static void WriteShortcut(string linkPath, string targetDir)
+    {
+        string folder = Path.GetDirectoryName(linkPath);
+        string tempLink = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".lnk");
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            dynamic shortcut = shell.CreateShortcut(tempLink);
+            shortcut.TargetPath = Path.Combine(targetDir, "Storage.exe");
+            shortcut.WorkingDirectory = targetDir;
+            shortcut.IconLocation = Path.Combine(targetDir, "Storage.exe") + ",0";
+            shortcut.Save();
+            if (File.Exists(linkPath)) File.Replace(tempLink, linkPath, null);
+            else File.Move(tempLink, linkPath);
+        }
+        finally
+        {
+            if (File.Exists(tempLink)) File.Delete(tempLink);
+        }
+    }
+
+    static void ShowProgress(string target, string menu, string desktopLink, bool updating, int waitMs)
     {
         Application.EnableVisualStyles();
         using (var window = new Form {
-            Text = T("Installing Storage…", "Установка Storage…"),
+            Text = updating ? T("Updating Storage…", "Обновление Storage…") : T("Installing Storage…", "Установка Storage…"),
             StartPosition = FormStartPosition.CenterScreen, ControlBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog, Width = 320, Height = 68
         })
@@ -195,7 +373,7 @@ internal static class Setup
             window.Controls.Add(new ProgressBar { Dock = DockStyle.Fill, Style = ProgressBarStyle.Marquee });
             Exception failure = null;
             window.Shown += async delegate {
-                try { await System.Threading.Tasks.Task.Run(() => Install(target, menu)); }
+                try { await System.Threading.Tasks.Task.Run(() => Install(target, menu, desktopLink, waitMs)); }
                 catch (Exception error) { failure = error; }
                 finally { window.Close(); }
             };
@@ -204,18 +382,26 @@ internal static class Setup
         }
     }
 
-    static void Install(string target, string menu)
+    static void Install(string target, string menu, string desktopLink, int waitMs)
     {
+        string parentDir = Path.GetDirectoryName(target);
+        if (string.IsNullOrEmpty(parentDir))
+            throw new IOException(T("Invalid installation folder.", "Некорректная папка установки."));
+        Directory.CreateDirectory(parentDir);
+
         bool update = Directory.Exists(target);
         string previous = target + ".previous";
-        if (update) RequireInstallation(target);
+        if (update)
+        {
+            WaitForUnlock(Path.Combine(target, "Storage.exe"), waitMs);
+            RequireInstallation(target);
+        }
         if (Directory.Exists(previous)) RequireInstallation(previous);
 
         string staging = target + "-" + Guid.NewGuid().ToString("N");
         string next = Path.Combine(staging, "Storage");
         string old = staging + "-previous";
         string link = Path.Combine(menu, "Storage.lnk");
-        string tempLink = Path.Combine(menu, Guid.NewGuid().ToString("N") + ".lnk");
         Directory.CreateDirectory(staging);
         try
         {
@@ -229,13 +415,8 @@ internal static class Setup
             {
                 if (update) Directory.Move(target, previous);
                 Directory.Move(next, target);
-                dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-                dynamic shortcut = shell.CreateShortcut(tempLink);
-                shortcut.TargetPath = Path.Combine(target, "Storage.exe");
-                shortcut.WorkingDirectory = target;
-                shortcut.Save();
-                if (File.Exists(link)) File.Replace(tempLink, link, null);
-                else File.Move(tempLink, link);
+                WriteShortcut(link, target);
+                if (!string.IsNullOrEmpty(desktopLink)) WriteShortcut(desktopLink, target);
             }
             catch
             {
@@ -249,7 +430,6 @@ internal static class Setup
         finally
         {
             Cleanup(staging);
-            if (File.Exists(tempLink)) File.Delete(tempLink);
         }
     }
 

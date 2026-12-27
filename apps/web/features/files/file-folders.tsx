@@ -1,19 +1,30 @@
-import { useRef, useState } from "react";
-import {
-  ChevronRight,
-  Folder,
-  FolderPlus,
-  Paperclip,
-  Pencil,
-  Trash2,
-} from "lucide-react";
-import type { Card, FileLayout } from "../../../../packages/contracts";
+import { useRef, useState, type MouseEvent } from "react";
+import { Plus } from "lucide-react";
+import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
 import type { Confirmation } from "../../components/confirm-dialog";
+import { AttachmentGallery, canPreview } from "./attachment-gallery";
+import { FileContextMenu, type FileContextTarget } from "./file-context-menu";
+import { buildFolderState, validateFolderDraft } from "./file-folder-model";
 import {
+  FileFolderButton,
   FileFolderForm,
   FileTilesGrid,
+  type FileEntry,
   type FolderDraft,
 } from "./file-folder-tiles";
+import { FileListView } from "./file-list-view";
+import {
+  FileMoveDialog,
+  buildFileTrashConfirm,
+  fileEntryKey,
+  useFileSelection,
+} from "./file-selection";
+import {
+  FileViewControls,
+  loadFileViewPrefs,
+  saveFileViewPrefs,
+  type FileViewPrefs,
+} from "./file-view-controls";
 
 export function FileFolders({
   cards,
@@ -21,7 +32,8 @@ export function FileFolders({
   current,
   select,
   configure,
-  save,
+  moveFiles,
+  trashFiles,
   open,
   ask,
   add,
@@ -34,7 +46,8 @@ export function FileFolders({
   current: string;
   select: (id: string) => void;
   configure: (layout: FileLayout) => Promise<void>;
-  save: (card: Card) => Promise<boolean>;
+  moveFiles: (entries: FileEntry[], container: string) => Promise<boolean>;
+  trashFiles: (entries: FileEntry[]) => Promise<boolean>;
   open: (id: Card["id"]) => void;
   ask: (request: Confirmation) => void;
   add: (list: FileList | null) => void;
@@ -43,260 +56,261 @@ export function FileFolders({
   disabled: boolean;
 }) {
   const { folders } = layout;
-  const byId = new Map(folders.map((f) => [f.id, f]));
-  const active = byId.get(current);
-  const children = folders.filter((f) => (f.parent ?? "") === current);
-  function path(id: string) {
-    const result: typeof folders = [];
-    for (let f = byId.get(id); f; f = byId.get(f.parent ?? "")) result.push(f);
-    return result.reverse();
-  }
   const [editor, edit] = useState<FolderDraft | null>(null);
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
+  const [movingEntries, setMovingEntries] = useState<FileEntry[] | null>(null);
+  const [contextMenu, setContextMenu] = useState<FileContextTarget | null>(null);
+  const [gallery, setGallery] = useState<{
+    images: Attachment[];
+    start: number;
+    opener?: HTMLButtonElement | null;
+  } | null>(null);
   const [over, highlight] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<FileViewPrefs>(loadFileViewPrefs);
   const picker = useRef<HTMLInputElement>(null);
-  const root = ru ? "Мои файлы" : "My files";
-  const options: [string, string][] = [];
-  const counts = new Map(children.map((f) => [f.id, 0]));
-  const branch = new Map<string, string>();
-  for (const folder of folders) {
-    const route = path(folder.id);
-    options.push([folder.id, route.map((f) => f.name).join(" / ")]);
-    const child = route.find((f) => (f.parent ?? "") === current);
-    if (child) branch.set(folder.id, child.id);
-  }
-  options.sort((a, b) => a[1].localeCompare(b[1]));
-  options.unshift(["", root]);
-  const entries = cards
-    .flatMap((card) => card.files.map((file, index) => ({ card, file, index })))
-    .filter(({ file }) => {
-      const key =
-        file.container && byId.has(file.container) ? file.container : "";
-      const child = branch.get(key);
-      if (child) counts.set(child, counts.get(child)! + 1);
-      return key === current;
-    });
-  const dragged = useRef<(typeof entries)[number] | null>(null);
-  async function move(entry: (typeof entries)[number], key: string) {
-    if (disabled || busy || key === current) return;
-    const { card, index } = entry;
-    if (!cards.includes(card)) {
-      fail(
-        ru
-          ? "Карточка изменилась. Повторите перенос."
-          : "Card changed. Try moving again.",
-      );
-      return;
-    }
+  const updatePrefs = (next: FileViewPrefs) => {
+    setPrefs(next);
+    saveFileViewPrefs(next);
+  };
+  const {
+    byId,
+    active,
+    path,
+    hasChildrenOf,
+    root,
+    options,
+    counts,
+    sortedChildren,
+    sortedEntries,
+  } = buildFolderState(cards, layout, current, prefs, ru);
+  const lock = disabled || busy;
+  const selection = useFileSelection(sortedEntries, current, lock, requestTrash);
+  const dragged = useRef<FileEntry[]>([]);
+  const draggedFolder = useRef<(typeof folders)[number] | null>(null);
+
+  async function moveBatch(items: FileEntry[], key: string, clear = true) {
+    if (disabled || busy || !items.length || key === current) return;
     wait(true);
     try {
-      await save({
-        ...card,
-        files: card.files.map((file, i) =>
-          i === index ? { ...file, container: key || undefined } : file,
-        ),
-      });
+      const ok = await moveFiles(items, key);
+      if (ok) {
+        fail("");
+        if (clear) selection.clear();
+      }
     } finally {
       wait(false);
     }
   }
-  const draggedFolder = useRef<(typeof folders)[number] | null>(null);
+
+  function requestTrash(items: FileEntry[]) {
+    if (lock || !items.length) return;
+    ask(
+      buildFileTrashConfirm(items.length, ru, async () => {
+        if (await trashFiles(items)) selection.clear();
+      }),
+    );
+  }
+
+  function quickView(entry: FileEntry, opener?: HTMLButtonElement) {
+    if (lock) return;
+    const previewable = canPreview(entry.file, token)
+      ? sortedEntries.filter((x) => canPreview(x.file, token))
+      : [];
+    const start = previewable.findIndex(
+      (x) => fileEntryKey(x) === fileEntryKey(entry),
+    );
+    if (start === -1) open(entry.card.id);
+    else setGallery({ images: previewable.map((x) => x.file), start, opener });
+  }
+
+  function requestRemoveFolder(folder: FileLayout["folders"][number]) {
+    if (hasChildrenOf(folder.id)) return;
+    ask({
+      title: ru
+        ? `Удалить папку «${folder.name}»?`
+        : `Delete folder “${folder.name}”?`,
+      message: ru
+        ? "Файлы останутся в карточках и появятся в корне «Моих файлов»."
+        : "Files stay on their cards and return to the top level of My files.",
+      action: ru ? "Удалить папку" : "Delete folder",
+      trash: true,
+      accept: async () => {
+        await configure({
+          ...layout,
+          folders: folders.filter((f) => f.id !== folder.id),
+        });
+        if (current === folder.id) select(folder.parent ?? "");
+        edit(null);
+      },
+    });
+  }
+
   async function submit(draft = editor, navigate = true) {
     if (!draft || busy || disabled) return;
-    const name = draft.name.trim();
-    if (!name) return;
-    if (
-      folders.some(
-        (f) =>
-          f.id !== draft.id &&
-          f.parent === draft.parent &&
-          f.name.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      fail(
-        ru ? "Выберите другое название папки." : "Choose another folder name.",
-      );
+    const validated = validateFolderDraft(layout, draft, ru);
+    if (validated.error) {
+      fail(validated.error);
       return;
     }
-    if (layout.version !== draft.version) {
-      fail(
-        ru
-          ? "Список изменился. Откройте редактор заново."
-          : "Folder list changed. Reopen the editor.",
-      );
-      return;
-    }
-    const id = draft.id || crypto.randomUUID();
-    const folder = { id, name, parent: draft.parent };
+    if (!validated.next || !validated.id) return;
     wait(true);
     try {
-      await configure({
-        version: layout.version,
-        folders: draft.id
-          ? folders.map((f) => (f.id === id ? folder : f))
-          : [...folders, folder],
-      });
+      await configure(validated.next);
       edit(null);
       fail("");
-      if (navigate) select(id);
+      if (navigate) select(validated.id);
     } catch (e) {
       fail(e.message);
     } finally {
       wait(false);
     }
   }
-  const create = ru ? "Новая папка файлов" : "New file folder";
-  const rename = ru ? "Переименовать папку файлов" : "Rename file folder";
-  const remove = ru ? "Удалить папку файлов" : "Delete file folder";
-  const lock = disabled || busy;
-  function destination(id: string, name: string, crumb = false) {
-    return (
-      <button
-        key={id}
-        disabled={lock}
-        aria-current={id === current ? "location" : undefined}
-        draggable={!crumb && !lock}
-        onDragStart={(e) => {
-          draggedFolder.current = byId.get(id) ?? null;
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("application/x-storage-file-folder", id);
-        }}
-        onDragEnd={() => {
-          draggedFolder.current = null;
-          highlight(null);
-        }}
-        className={over === id ? "dropHere" : ""}
-        onClick={() => {
-          select(id);
-          edit(null);
-          fail("");
-        }}
-        onDragOver={(e) => {
-          if (dragged.current || draggedFolder.current) {
-            e.preventDefault();
-            highlight(id);
-          }
-        }}
-        onDragLeave={() => highlight(null)}
-        onDrop={(e) => {
-          if (dragged.current || draggedFolder.current) {
-            e.preventDefault();
-            e.stopPropagation();
-            highlight(null);
-            const source = draggedFolder.current;
-            draggedFolder.current = null;
-            if (
-              source &&
-              folders.includes(source) &&
-              source.id !== id &&
-              id !== current
-            ) {
-              void submit(
-                { ...source, parent: id || undefined, version: layout.version },
-                false,
-              );
-            } else if (dragged.current) void move(dragged.current, id);
-            dragged.current = null;
-          }
-        }}
-      >
-        {crumb && id ? <ChevronRight /> : <Folder />}
-        <span title={name}>{name}</span>
-        {!crumb && <small>{counts.get(id)}</small>}
-      </button>
-    );
+
+  function handleDrop(id: string) {
+    const source = draggedFolder.current;
+    draggedFolder.current = null;
+    if (source && folders.includes(source) && source.id !== id && id !== current) {
+      void submit(
+        { ...source, parent: id || undefined, version: layout.version },
+        false,
+      );
+    } else if (dragged.current.length) {
+      const items = dragged.current;
+      dragged.current = [];
+      void moveBatch(items, id);
+      return;
+    }
+    dragged.current = [];
   }
+
+  function selectFolder(id: string) {
+    select(id);
+    edit(null);
+    setMovingEntries(null);
+    setContextMenu(null);
+    setGallery(null);
+    fail("");
+  }
+
+  const openFolderMenu = (folder: FileLayout["folders"][number], e: MouseEvent) =>
+    setContextMenu({ kind: "folder", folder, point: { left: e.clientX, top: e.clientY } });
+  const openFileMenu = (entry: FileEntry, e: MouseEvent, opener?: HTMLButtonElement) =>
+    setContextMenu({ kind: "file", entry, opener, point: { left: e.clientX, top: e.clientY } });
+
+  const viewProps = {
+    folders: sortedChildren,
+    counts,
+    entries: sortedEntries,
+    over,
+    lock,
+    ru,
+    token,
+    dragged,
+    draggedFolder,
+    selection,
+    highlight,
+    onSelectFolder: selectFolder,
+    onDropOnFolder: handleDrop,
+    onFolderContextMenu: openFolderMenu,
+    onFileContextMenu: openFileMenu,
+    open,
+    quickView,
+  };
+
+  const crumb = (id: string, name: string) => (
+    <FileFolderButton
+      key={id}
+      id={id}
+      name={name}
+      current={current}
+      over={over}
+      lock={lock}
+      folder={byId.get(id)}
+      draggedRef={dragged}
+      draggedFolderRef={draggedFolder}
+      highlight={highlight}
+      onSelect={selectFolder}
+      onDrop={handleDrop}
+      onContextMenu={openFolderMenu}
+    />
+  );
+
   return (
-    <div className="fileFolders">
-      <div className="fileBins">
+    <div
+      className="fileFolders"
+      onContextMenu={(e) => {
+        if (lock) return;
+        if (
+          e.target instanceof HTMLElement &&
+          e.target.closest("input, textarea, form")
+        )
+          return;
+        e.preventDefault();
+        setContextMenu({
+          kind: "empty",
+          point: { left: e.clientX, top: e.clientY },
+        });
+      }}
+    >
+      <input
+        hidden
+        multiple
+        type="file"
+        ref={picker}
+        onChange={(e) => {
+          add(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <div className="fileToolbar">
         <div
           className="filePath"
           role="group"
           aria-label={ru ? "Путь к папке" : "Folder path"}
         >
-          {destination("", root, true)}
-          {path(current).map((f) => destination(f.id, f.name, true))}
+          {crumb("", root)}
+          {path(current).map((f) => crumb(f.id, f.name))}
+        </div>
+        <div className="fileToolbarRight">
+          <FileViewControls
+            prefs={prefs}
+            ru={ru}
+            disabled={lock}
+            onChange={updatePrefs}
+          />
+          <button
+            type="button"
+            className="fileAddButton"
+            disabled={lock}
+            aria-label={ru ? "Действия с папкой" : "Folder actions"}
+            title={ru ? "Новая папка / Добавить файлы" : "New folder / Add files"}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setContextMenu({
+                kind: "empty",
+                point: { left: rect.left, top: rect.bottom + 4 },
+              });
+            }}
+          >
+            <Plus size={15} />
+          </button>
         </div>
       </div>
-      <div className="fileActions">
-        <button
-          disabled={lock}
-          onClick={() => {
-            fail("");
-            edit({
-              id: "",
-              name: "",
-              parent: current || undefined,
-              version: layout.version,
-            });
-          }}
-        >
-          <FolderPlus />
-          {create}
-        </button>
-        <button disabled={lock} onClick={() => picker.current?.click()}>
-          <Paperclip />
-          {ru ? "Добавить файлы" : "Add files"}
-        </button>
-        <input
-          hidden
-          multiple
-          type="file"
-          ref={picker}
-          onChange={(e) => {
-            add(e.target.files);
-            e.target.value = "";
+      {movingEntries && movingEntries.length > 0 && (
+        <FileMoveDialog
+          count={movingEntries.length}
+          options={options}
+          current={current}
+          ru={ru}
+          onClose={() => setMovingEntries(null)}
+          onSelect={(target) => {
+            const batch = movingEntries;
+            setMovingEntries(null);
+            void moveBatch(batch, target);
           }}
         />
-        {active && (
-          <>
-            <button
-              title={rename}
-              disabled={lock}
-              onClick={() => {
-                fail("");
-                edit({ ...active, version: layout.version });
-              }}
-            >
-              <Pencil />
-            </button>
-            <button
-              aria-label={remove}
-              title={
-                children.length
-                  ? ru
-                    ? "Сначала переместите подпапки"
-                    : "Move subfolders first"
-                  : remove
-              }
-              disabled={lock || children.length > 0}
-              onClick={() =>
-                ask({
-                  title: ru
-                    ? `Удалить папку «${active.name}»?`
-                    : `Delete folder “${active.name}”?`,
-                  message: ru
-                    ? "Файлы останутся в карточках и появятся в корне «Моих файлов»."
-                    : "Files stay on their cards and return to the top level of My files.",
-                  action: ru ? "Удалить папку" : "Delete folder",
-                  trash: true,
-                  accept: async () => {
-                    await configure({
-                      ...layout,
-                      folders: folders.filter((f) => f.id !== current),
-                    });
-                    select(active.parent ?? "");
-                    edit(null);
-                  },
-                })
-              }
-            >
-              <Trash2 />
-            </button>
-          </>
-        )}
-      </div>
+      )}
       {editor && (
         <FileFolderForm
           editor={editor}
@@ -315,30 +329,58 @@ export function FileFolders({
         />
       )}
       {error && <small role="alert">{error}</small>}
-      {children.length > 0 && (
-        <div className="fileBins fileChildren">
-          {children.map((f) => destination(f.id, f.name))}
-        </div>
-      )}
-      {!entries.length && !children.length && (
+      {!sortedEntries.length && !sortedChildren.length && (
         <p>
           {ru
             ? "Добавьте файлы или перетащите их из Проводника."
             : "Add files or drop them here from Explorer."}
         </p>
       )}
-      <FileTilesGrid
-        entries={entries}
-        current={current}
-        options={options}
-        lock={lock}
-        ru={ru}
-        token={token}
-        dragged={dragged}
-        highlight={highlight}
-        open={open}
-        move={(entry, key) => void move(entry, key)}
-      />
+      {prefs.mode === "list" ? (
+        <FileListView {...viewProps} />
+      ) : (
+        <FileTilesGrid {...viewProps} />
+      )}
+      {contextMenu && (
+        <FileContextMenu
+          target={contextMenu}
+          active={active}
+          hasChildrenOf={hasChildrenOf}
+          canMove={options.some(([id]) => id !== current)}
+          selection={selection}
+          ru={ru}
+          token={token}
+          close={() => setContextMenu(null)}
+          onOpenFolder={selectFolder}
+          onCreateFolder={(parentId) => {
+            fail("");
+            edit({
+              id: "",
+              name: "",
+              parent: parentId || undefined,
+              version: layout.version,
+            });
+          }}
+          onAddFiles={() => picker.current?.click()}
+          onRenameFolder={(folder) => {
+            fail("");
+            edit({ ...folder, version: layout.version });
+          }}
+          onRemoveFolder={requestRemoveFolder}
+          onQuickView={quickView}
+          onOpenCard={(entry) => open(entry.card.id)}
+          onMoveEntries={(items) => setMovingEntries(items)}
+          onTrashEntries={requestTrash}
+        />
+      )}
+      {gallery && (
+        <AttachmentGallery
+          {...gallery}
+          lang={ru ? "ru" : "en"}
+          token={token}
+          close={() => setGallery(null)}
+        />
+      )}
     </div>
   );
 }

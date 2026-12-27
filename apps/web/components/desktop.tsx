@@ -39,12 +39,18 @@ export function useDesktop() {
     const workspace = await window.storageDesktop!.chooseWorkspace(reset);
     update((current) => current && { ...current, workspace });
   };
+  const chooseFileExportDir = async (reset: boolean) => {
+    const fileExportDir =
+      await window.storageDesktop!.chooseFileExportDir(reset);
+    update((current) => current && { ...current, fileExportDir });
+  };
   return {
     settings,
     widths,
     resize,
     setLogin,
     chooseWorkspace,
+    chooseFileExportDir,
     release,
     checking,
     checkUpdate,

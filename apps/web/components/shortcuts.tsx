@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
 import { words } from "../lib/data";
 
@@ -131,18 +132,21 @@ export function ShortcutSettings({
         <kbd>Esc</kbd>
       </div>
       {error && <p role="alert">{error}</p>}
-      <button
-        type="button"
-        onClick={() => {
-          update(defaults);
-          record(null);
-          setError("");
-        }}
-      >
-        {ru
-          ? "Восстановить сочетания по умолчанию"
-          : "Restore default shortcuts"}
-      </button>
+      <div className="shortcutsFooter">
+        <button
+          type="button"
+          onClick={() => {
+            update(defaults);
+            record(null);
+            setError("");
+          }}
+        >
+          <RotateCcw size={14} />
+          {ru
+            ? "Восстановить сочетания по умолчанию"
+            : "Restore default shortcuts"}
+        </button>
+      </div>
     </div>
   );
 }

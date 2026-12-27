@@ -51,18 +51,56 @@ async function main() {
     if (report.missing.length || report.corrupt.length) process.exitCode = 2;
     return;
   }
-  if (cmd === "backup") {
-    if (args.length !== 1) throw Error("Usage: storage backup new-directory");
+  if (cmd === "verify") {
+    if (args.length !== 1) throw Error("Usage: storage verify backup-directory");
+    const { verifyBackup } = await import("../server/backup");
+    console.log(JSON.stringify(await verifyBackup(resolve(args[0]))));
+    return;
+  }
+  if (cmd === "export-files") {
+    if (args.length !== 1)
+      throw Error("Usage: storage export-files target-directory");
     const session = await connect();
-    const { backup } = await import("../server/backup");
-    console.log(JSON.stringify(await backup(home, resolve(args[0]), session)));
+    const { exportFilesTree } = await import("../server/file-export");
+    console.log(
+      JSON.stringify(await exportFilesTree(home, resolve(args[0]), session)),
+    );
+    return;
+  }
+  if (cmd === "export") {
+    if (args.length !== 1) throw Error("Usage: storage export output-file.json");
+    const session = await connect();
+    const { exportArchive } = await import("../server/backup");
+    console.log(
+      JSON.stringify(await exportArchive(home, resolve(args[0]), session)),
+    );
+    return;
+  }
+  if (cmd === "backup") {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { verify: { type: "boolean" } },
+    });
+    if (positionals.length !== 1)
+      throw Error("Usage: storage backup new-directory [--verify]");
+    const session = await connect();
+    const { backup, backupAndVerify } = await import("../server/backup");
+    const dest = resolve(positionals[0]);
+    console.log(
+      JSON.stringify(
+        values.verify
+          ? await backupAndVerify(home, dest, session)
+          : await backup(home, dest, session),
+      ),
+    );
     return;
   }
   if (cmd === "serve") return (await import("../server/http")).serve();
   if (cmd === "mcp") return (await import("../mcp")).mcp(script);
   if (!tools.concat("open", "status", "import").includes(cmd))
     throw Error(
-      'Usage: storage open | stop | status | check | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory | restore backup-directory new-library | mcp | mcp-config',
+      'Usage: storage open | stop | status | check | import path... [--context text] [--group title] [--folder id] [--request-id uuid] | add "title" [--task] [--body text] [--due YYYY-MM-DD] [--remind YYYY-MM-DDTHH:mm] [--step text] [--folder id] [--request-id uuid] | search [query] | read id | folders | backup new-directory [--verify] | verify backup-directory | restore backup-directory new-library | export output-file.json | export-files target-directory | mcp | mcp-config',
     );
   if (cmd === "open") {
     const packaged = !!process.versions.electron;

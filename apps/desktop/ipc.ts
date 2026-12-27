@@ -1,21 +1,46 @@
-import { app, type BrowserWindow, dialog, ipcMain, shell } from "electron";
-import { mkdir } from "node:fs/promises";
+import {
+  app,
+  type BrowserWindow,
+  clipboard,
+  ClipboardItem as ElectronClipboardItem,
+  dialog,
+  ipcMain,
+  nativeImage,
+  shell,
+} from "electron";
 import { join } from "node:path";
 import { home } from "../../packages/client";
 import { existingLibrary } from "../../packages/client/location";
 import { savedWorkspace, saveWorkspace } from "../../packages/client/workspace";
+import {
+  exportFilesTree,
+  savedFileExportDir,
+  saveFileExportDir,
+} from "../server/file-export";
 import { mcpConfig } from "../mcp/config";
-import { inspectUpdate, updateStatus, updatesFolder } from "./updates";
-import type { PanelWidths } from "../../packages/contracts";
+import { downloadUpdate, updateStatus } from "./updates";
+import type { PanelWidths, Session } from "../../packages/contracts";
 
 export type DesktopState = {
   widths: PanelWidths;
   nextLibrary?: { path: string; transfer: boolean };
-  installer?: string;
+  installUpdate?: boolean;
   stopping: boolean;
+  backingUp?: boolean;
+  checkingLibrary?: boolean;
+  exportingFiles?: boolean;
   dirty: boolean;
   ru: boolean;
 };
+
+function backupFolderName(now = new Date()) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    "Storage Backup " +
+    `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_` +
+    `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`
+  );
+}
 
 export function registerDesktopIpc(
   window: BrowserWindow,
@@ -23,6 +48,7 @@ export function registerDesktopIpc(
   state: DesktopState,
   remember: () => void,
   refreshTray: () => void,
+  getSession: () => Session | undefined,
 ) {
   const loginOptions = {
     path: process.execPath,
@@ -40,6 +66,25 @@ export function registerDesktopIpc(
       throw Error("Invalid link. / Недопустимая ссылка.");
     await shell.openExternal(url.href);
   });
+  ipcMain.handle("storage:copy-image", async (event, data: unknown) => {
+    if (event.senderFrame !== window.webContents.mainFrame)
+      throw Error("Unknown window");
+    if (
+      !(data instanceof Uint8Array) ||
+      data.byteLength === 0 ||
+      data.byteLength > 64 * 1024 * 1024
+    )
+      throw Error("Invalid image. / Недопустимое изображение.");
+    const bytes = Uint8Array.from(data);
+    const image = nativeImage.createFromBuffer(Buffer.from(bytes));
+    if (image.isEmpty())
+      throw Error("Invalid image. / Недопустимое изображение.");
+    await clipboard.write([
+      new ElectronClipboardItem({
+        "image/png": new Blob([bytes], { type: "image/png" }),
+      }),
+    ]);
+  });
   ipcMain.handle("storage:update", async (e, action, version) => {
     if (
       e.senderFrame !== window.webContents.mainFrame ||
@@ -48,43 +93,44 @@ export function registerDesktopIpc(
     )
       throw Error("Unavailable");
     if (action === "check") return updateStatus();
-    if (action === "folder") {
-      await mkdir(updatesFolder, { recursive: true });
-      if (await shell.openPath(updatesFolder)) throw Error("Unavailable");
-      return;
-    }
     if (action !== "install" || state.dirty || state.nextLibrary)
       throw Error("Unavailable");
-    const checked = await inspectUpdate();
-    if (!checked || checked.version !== version || state.stopping)
+    const status = await updateStatus();
+    if (!status.available || status.available !== version || state.stopping)
       throw Error("Invalid update");
     if (
       dialog.showMessageBoxSync(window, {
         message:
           (state.ru
-            ? "Закрыть Storage и запустить установщик "
-            : "Close Storage and start setup for ") +
-          checked.version +
+            ? "Скачать и установить Storage "
+            : "Download and install Storage ") +
+          version +
           "?",
         detail: state.ru
-          ? "Отключите MCP. Для переносной версии будет создана отдельная установка."
-          : "Disconnect MCP. Portable builds will be installed separately.",
+          ? "Приложение закроется, обновится и запустится снова. Отключите MCP перед обновлением."
+          : "Storage will close, update, and relaunch automatically. Disconnect MCP before updating.",
         buttons: state.ru ? ["Отмена", "Установить"] : ["Cancel", "Install"],
         defaultId: 0,
         cancelId: 0,
       }) !== 1
     )
       return;
-    const ready = await inspectUpdate(true);
-    if (
-      !ready ||
-      ready.version !== version ||
-      state.stopping ||
-      state.dirty ||
-      state.nextLibrary
-    )
-      throw Error("Update changed");
-    state.installer = ready.path;
+    const sendProgress = (pct: number | null) => {
+      if (window.isDestroyed()) return;
+      window.setProgressBar(
+        pct === null ? -1 : Math.max(0, Math.min(1, pct / 100)),
+      );
+      window.webContents.send("storage:update-progress", pct);
+    };
+    try {
+      sendProgress(0);
+      await downloadUpdate(version, sendProgress);
+    } finally {
+      sendProgress(null);
+    }
+    if (state.stopping || state.dirty || state.nextLibrary)
+      throw Error("Update cancelled");
+    state.installUpdate = true;
     app.quit();
   });
   ipcMain.handle("storage:settings", async (e) => {
@@ -96,6 +142,7 @@ export function registerDesktopIpc(
       mcpConfig: mcpConfig(script),
       libraryPath: home,
       workspace: await savedWorkspace(),
+      fileExportDir: await savedFileExportDir(home),
       canSelectLibrary: !process.env.STORAGE_HOME,
       login:
         app.isPackaged && app.getLoginItemSettings(loginOptions).openAtLogin,
@@ -113,6 +160,88 @@ export function registerDesktopIpc(
       if (!result.canceled) await saveWorkspace(result.filePaths[0]);
     }
     return savedWorkspace();
+  });
+  ipcMain.handle("storage:file-export-dir", async (e, reset) => {
+    if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
+      throw Error("Unavailable / Недоступно");
+    if (reset === true) return saveFileExportDir(home, null);
+    const result = await dialog.showOpenDialog(window, {
+      title: state.ru
+        ? "Папка выгрузки файлов"
+        : "Files export folder",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (!result.canceled) await saveFileExportDir(home, result.filePaths[0]);
+    return savedFileExportDir(home);
+  });
+  ipcMain.handle("storage:file-export-run", async (e) => {
+    const session = getSession();
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      state.stopping ||
+      state.exportingFiles ||
+      !session
+    )
+      throw Error("Unavailable / Недоступно");
+    const dest = await savedFileExportDir(home);
+    if (!dest)
+      throw Error(
+        "Choose an export folder first. / Сначала выберите папку выгрузки.",
+      );
+    state.exportingFiles = true;
+    window.setProgressBar(2);
+    try {
+      return await exportFilesTree(home, dest, session);
+    } finally {
+      state.exportingFiles = false;
+      if (!window.isDestroyed()) window.setProgressBar(-1);
+    }
+  });
+  ipcMain.handle("storage:backup", async (e) => {
+    const session = getSession();
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      state.stopping ||
+      state.backingUp ||
+      !session
+    )
+      throw Error("Unavailable / Недоступно");
+    const result = await dialog.showOpenDialog(window, {
+      title: state.ru
+        ? "Выберите папку для резервной копии"
+        : "Choose a folder for the backup",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (result.canceled || state.stopping) return null;
+    const dest = join(result.filePaths[0], backupFolderName());
+    state.backingUp = true;
+    window.setProgressBar(2);
+    try {
+      const { backupAndVerify } = await import("../server/backup");
+      return await backupAndVerify(home, dest, session);
+    } finally {
+      state.backingUp = false;
+      if (!window.isDestroyed()) window.setProgressBar(-1);
+    }
+  });
+  ipcMain.handle("storage:check-library", async (e) => {
+    const session = getSession();
+    if (
+      e.senderFrame !== window.webContents.mainFrame ||
+      state.stopping ||
+      state.checkingLibrary ||
+      !session
+    )
+      throw Error("Unavailable / Недоступно");
+    state.checkingLibrary = true;
+    window.setProgressBar(2);
+    try {
+      const { check } = await import("../server/backup");
+      return await check(home, session);
+    } finally {
+      state.checkingLibrary = false;
+      if (!window.isDestroyed()) window.setProgressBar(-1);
+    }
   });
   ipcMain.handle("storage:choose-library", async (e, transfer = false) => {
     if (

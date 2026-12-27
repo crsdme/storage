@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webFrame } from "electron";
 import type { DesktopBridge } from "../../packages/contracts";
 const desktop: DesktopBridge = {
   checkUpdate: () => ipcRenderer.invoke("storage:update", "check"),
@@ -9,6 +9,11 @@ const desktop: DesktopBridge = {
   chooseLibrary: (transfer) =>
     ipcRenderer.invoke("storage:choose-library", transfer),
   chooseWorkspace: (reset) => ipcRenderer.invoke("storage:workspace", reset),
+  chooseFileExportDir: (reset) =>
+    ipcRenderer.invoke("storage:file-export-dir", reset),
+  runFileExport: () => ipcRenderer.invoke("storage:file-export-run"),
+  createBackup: () => ipcRenderer.invoke("storage:backup"),
+  checkLibrary: () => ipcRenderer.invoke("storage:check-library"),
   resize: (side, width) => ipcRenderer.send("storage:resize", side, width),
   setLogin: (enabled) => ipcRenderer.invoke("storage:login", enabled),
   version: process.versions.electron,
@@ -19,6 +24,16 @@ const desktop: DesktopBridge = {
     ipcRenderer.on("storage:open-settings", listener);
     return () => ipcRenderer.removeListener("storage:open-settings", listener);
   },
+  onUpdateProgress: (cb) => {
+    const listener = (_e: unknown, percent: number | null) => cb(percent);
+    ipcRenderer.on("storage:update-progress", listener);
+    return () =>
+      ipcRenderer.removeListener("storage:update-progress", listener);
+  },
   openExternal: (href) => ipcRenderer.invoke("storage:open-external", href),
+  copyImage: (png) => ipcRenderer.invoke("storage:copy-image", png),
 };
 contextBridge.exposeInMainWorld("storageDesktop", desktop);
+ipcRenderer.on("storage:trim-memory", () => {
+  webFrame.clearCache();
+});

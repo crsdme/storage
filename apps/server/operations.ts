@@ -6,6 +6,7 @@ import type {
   Versions,
 } from "../../packages/contracts";
 import { randomUUID } from "node:crypto";
+import { fileLayout } from "./library-layouts";
 
 const missing = "Event not found. / Событие не найдено.";
 const conflict =
@@ -56,7 +57,9 @@ export async function reviewOperation(
     (e) =>
       !e.stale &&
       ((e.action === 50 && ["CLI", "MCP"].includes(e.author)) ||
-        (e.action === 49 && e.batchMove && e.operationId) ||
+        (e.action === 49 &&
+          (e.batchMove || e.batchFileMove) &&
+          e.operationId) ||
         (e.action === 51 && e.batchRemove && e.operationId)),
   );
   return { events, canUndo };
@@ -99,6 +102,48 @@ export async function undoOperation(
       [JSON.stringify(cards), time, operationId],
     );
     if (restored.rows.length !== events.length) throw Error(conflict);
+    return;
+  }
+  if (events[0].batchFileMove) {
+    const { rows: targets } = await tx.query<{
+      id: string;
+      data: Card;
+      previous: Card;
+    }>(
+      `select c.id, c.data, e.previous
+       from events e join cards c on c.id=(e.summary->>'id')::uuid
+       where e.seq=any($1::int[])`,
+      [ids],
+    );
+    if (targets.length !== events.length) throw Error(conflict);
+    const validFolders = new Set(
+      (await fileLayout(tx)).folders.map((folder) => folder.id),
+    );
+    const changes = targets.map(({ id, data, previous }) => {
+      const next: Card = {
+        ...previous,
+        files: previous.files.map((file) => {
+          if (!file.container || validFolders.has(file.container)) return file;
+          const cleaned = { ...file };
+          delete cleaned.container;
+          return cleaned;
+        }),
+      };
+      return { id, next, previous: data };
+    });
+    const { rows } = await tx.query(
+      `with changes as (
+         select * from jsonb_to_recordset($1::jsonb) as x(id uuid, next jsonb, previous jsonb)
+       ), changed as (
+         update cards c set data=x.next from changes x where c.id=x.id returning c.id
+       )
+       insert into events(summary,previous)
+       select jsonb_build_object('id',x.id,'name',x.previous->>'name','author','You','action',28,
+         'time',$2::bigint,'operationId',$3::text,'folder',x.next->>'folder'),x.previous
+       from changes x join changed using(id) returning seq`,
+      [JSON.stringify(changes), time, operationId],
+    );
+    if (rows.length !== events.length) throw Error(conflict);
     return;
   }
   const moving = events[0].batchMove;

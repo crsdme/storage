@@ -8,7 +8,6 @@ import {
   stat,
   unlink,
   readFile,
-  writeFile,
   rename,
   readdir,
 } from "node:fs/promises";
@@ -16,6 +15,19 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { z } from "zod";
+
+let sharpLoader: Promise<(typeof import("sharp"))["default"]> | undefined;
+function loadSharp() {
+  if (!sharpLoader) {
+    sharpLoader = import("sharp").then((mod) => {
+      const sharp = mod.default;
+      sharp.cache(false);
+      sharp.concurrency(1);
+      return sharp;
+    });
+  }
+  return sharpLoader;
+}
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const attachment = z.object({
@@ -81,33 +93,71 @@ export async function objects(home: string) {
     if ((await stat(path(f.hash))).size !== f.size)
       throw Error("Invalid object size");
   }
-  async function preview(h: string, gallery = false) {
+  const pendingPreviews = new Map<string, Promise<string>>();
+  const previewQueue: Array<() => void> = [];
+  let activePreviews = 0;
+  async function withPreviewSlot<T>(task: () => Promise<T>): Promise<T> {
+    if (activePreviews >= 2)
+      await new Promise<void>((resolve) => previewQueue.push(resolve));
+    activePreviews++;
+    try {
+      return await task();
+    } finally {
+      activePreviews--;
+      previewQueue.shift()?.();
+    }
+  }
+  async function previewPath(h: string, gallery = false) {
     const src = path(h),
       dest = join(cache, h + (gallery ? "-gallery.webp" : ".webp"));
     try {
-      return await readFile(dest);
+      await stat(dest);
+      return dest;
     } catch (e) {
       if (e.code !== "ENOENT") throw e;
     }
-    const sharp = (await import("sharp")).default;
-    const image = sharp(src, { limitInputPixels: 50000000 });
-    const meta = await image.metadata();
-    if (!["jpeg", "png", "webp", "gif", "avif", "heif"].includes(meta.format))
-      throw Error("No preview");
-    const data = await image
-      .autoOrient()
-      .resize(gallery ? 2560 : 640, gallery ? 1600 : 480, {
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 81 })
-      .toBuffer();
-    const tmp = join(staging, "storage-" + randomUUID() + ".part");
-    await writeFile(tmp, data);
-    await rename(tmp, dest);
-    return data;
+    const existing = pendingPreviews.get(dest);
+    if (existing) return existing;
+    const job = withPreviewSlot(async () => {
+      try {
+        await stat(dest);
+        return dest;
+      } catch (e) {
+        if (e.code !== "ENOENT") throw e;
+      }
+      const sharp = await loadSharp();
+      const image = sharp(src, { limitInputPixels: 50000000 });
+      const meta = await image.metadata();
+      if (!["jpeg", "png", "webp", "gif", "avif", "heif"].includes(meta.format))
+        throw Error("No preview");
+      const tmp = join(staging, "storage-" + randomUUID() + ".part");
+      try {
+        await image
+          .autoOrient()
+          .resize(gallery ? 2560 : 640, gallery ? 1600 : 480, {
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 81 })
+          .toFile(tmp);
+        await rename(tmp, dest);
+      } catch (e) {
+        await unlink(tmp).catch((err) => {
+          if (err.code !== "ENOENT") throw err;
+        });
+        throw e;
+      }
+      return dest;
+    }).finally(() => {
+      pendingPreviews.delete(dest);
+    });
+    pendingPreviews.set(dest, job);
+    return job;
   }
-  return { put, verify, path, preview };
+  async function preview(h: string, gallery = false) {
+    return readFile(await previewPath(h, gallery));
+  }
+  return { put, verify, path, preview, previewPath };
 }
 
 export async function migrate(

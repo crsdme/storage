@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type React from "react";
 import type {
   Attachment,
@@ -52,10 +53,10 @@ export function useCardMutations(ctx: {
   setDraft: React.Dispatch<React.SetStateAction<Card & { parent?: string }>>;
   setQuick: (v: string) => void;
   setQuickId: (id: Card["id"] | null) => void;
-  showTrash: (open: boolean) => void;
 }) {
   const { db, lang, ru, t } = ctx;
   const { items, events } = db;
+  const submitting = useRef(false);
 
   async function commit(x: Card) {
     if (live) return ctx.change("put", { item: x });
@@ -122,7 +123,6 @@ export function useCardMutations(ctx: {
       )
         throw Error(t[57]);
     }
-    ctx.showTrash(false);
     ctx.reveal(folder);
     ctx.go(folder);
     ctx.setSelectedId(entry.id);
@@ -202,79 +202,84 @@ export function useCardMutations(ctx: {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ctx.draft.name.trim() || ctx.busy) return;
-    if (ctx.modal === "folder") {
-      if (
-        !(await ctx.saveFolder(
-          ctx.original,
-          ctx.draft.name.trim(),
-          ctx.draft.parent,
-          ctx.draft.body.trim(),
-        ))
-      )
-        return;
-    } else {
-      const x = {
-        ...ctx.draft,
-        tags: normalizeTags(ctx.draft.tags ?? []),
-        name: ctx.draft.name.trim(),
-        steps: (ctx.draft.steps || [])
-          .filter((s) => s.name.trim())
-          .map((s) => ({ ...s, name: s.name.trim() })),
-      };
-      if (!validTags(x.tags)) return ctx.setError(tagError[lang]);
-      if (live && items.find((y) => y.id === x.id)?.time !== x.time) {
-        ctx.setError(
-          lang === "en"
-            ? "Card changed. Copy your draft and reopen it."
-            : "Карточка изменилась. Скопируйте черновик и откройте её заново.",
-        );
-        return;
-      }
-      ctx.setBusy(true);
-      try {
-        const uploaded = [];
-        for (const f of x.files) {
-          if (!f.local) {
-            uploaded.push(f);
-            continue;
+    if (!ctx.draft.name.trim() || ctx.busy || submitting.current) return;
+    submitting.current = true;
+    try {
+      if (ctx.modal === "folder") {
+        if (
+          !(await ctx.saveFolder(
+            ctx.original,
+            ctx.draft.name.trim(),
+            ctx.draft.parent,
+            ctx.draft.body.trim(),
+          ))
+        )
+          return;
+      } else {
+        const x = {
+          ...ctx.draft,
+          tags: normalizeTags(ctx.draft.tags ?? []),
+          name: ctx.draft.name.trim(),
+          steps: (ctx.draft.steps || [])
+            .filter((s) => s.name.trim())
+            .map((s) => ({ ...s, name: s.name.trim() })),
+        };
+        if (!validTags(x.tags)) return ctx.setError(tagError[lang]);
+        if (live && items.find((y) => y.id === x.id)?.time !== x.time) {
+          ctx.setError(
+            lang === "en"
+              ? "Card changed. Copy your draft and reopen it."
+              : "Карточка изменилась. Скопируйте черновик и откройте её заново.",
+          );
+          return;
+        }
+        ctx.setBusy(true);
+        try {
+          const uploaded = [];
+          for (const f of x.files) {
+            if (!f.local) {
+              uploaded.push(f);
+              continue;
+            }
+            const response = await fetch("/objects", {
+              method: "PUT",
+              headers: { Authorization: "Bearer " + token },
+              body: f.local,
+            });
+            if (!response.ok) throw Error(await response.text());
+            uploaded.push({
+              name: f.name,
+              container: f.container,
+              ...(await response.json()),
+            });
           }
-          const response = await fetch("/objects", {
-            method: "PUT",
-            headers: { Authorization: "Bearer " + token },
-            body: f.local,
-          });
-          if (!response.ok) throw Error(await response.text());
-          uploaded.push({
-            name: f.name,
-            container: f.container,
-            ...(await response.json()),
-          });
+          x.files = uploaded;
+          if (!(await commit(x))) return;
+          if (ctx.quickId === x.id) {
+            ctx.setQuick("");
+            ctx.setQuickId(null);
+          }
+        } catch (e) {
+          ctx.setError(e.message);
+          return;
+        } finally {
+          ctx.setBusy(false);
         }
-        x.files = uploaded;
-        if (!(await commit(x))) return;
-        if (ctx.quickId === x.id) {
-          ctx.setQuick("");
-          ctx.setQuickId(null);
-        }
-      } catch (e) {
-        ctx.setError(e.message);
-        return;
-      } finally {
-        ctx.setBusy(false);
+        if (
+          (!items.some((y) => y.id === x.id) &&
+            !ctx.calendar &&
+            !ctx.organizing) ||
+          !ctx.matches(x, ctx.view) ||
+          ctx.searching
+        )
+          ctx.go(x.folder);
+        ctx.setFilter(9);
+        ctx.setSelectedId(x.id);
       }
-      if (
-        (!items.some((y) => y.id === x.id) &&
-          !ctx.calendar &&
-          !ctx.organizing) ||
-        !ctx.matches(x, ctx.view) ||
-        ctx.searching
-      )
-        ctx.go(x.folder);
-      ctx.setFilter(9);
-      ctx.setSelectedId(x.id);
+      ctx.setModal("");
+    } finally {
+      submitting.current = false;
     }
-    ctx.setModal("");
   }
 
   async function moveCard(card: Card, key: string) {

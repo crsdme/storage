@@ -276,7 +276,7 @@ article {
   margin-block: 4px;
   align-items: center;
 }
-.steps input[type="checkbox"] {
+input[type="checkbox"]:not([role="switch"]) {
   appearance: none;
   display: grid;
   place-items: center;
@@ -290,22 +290,32 @@ article {
   flex: none;
   cursor: pointer;
 }
-.steps input[type="checkbox"]:hover,
-.steps input[type="checkbox"]:focus-visible {
+input[type="checkbox"]:not([role="switch"]):hover:not(:disabled),
+input[type="checkbox"]:not([role="switch"]):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.steps input[type="checkbox"]:checked {
+input[type="checkbox"]:not([role="switch"]):checked {
   background: #396bea;
   border-color: #5986f6;
 }
-.steps input[type="checkbox"]:checked::after {
+input[type="checkbox"]:not([role="switch"]):checked::after {
   content: "";
   width: 5px;
   height: 9px;
   border: solid white;
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
+}
+input[type="checkbox"]:not([role="switch"]):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.row > .taskCheck {
+  margin: 0 6.5px;
+}
+.detail header .taskCheck {
+  margin-right: 3px;
 }
 .steps span {
   overflow-wrap: anywhere;
@@ -336,21 +346,34 @@ article {
   appearance: none;
   position: relative;
   background: #36363a;
+  border: 1px solid #55555d;
   cursor: pointer;
   width: 33px;
   height: 19px;
-  border: 0;
   border-radius: 12px;
   margin: 0;
   padding: 0;
+  flex: none;
+  transition: background 0.14s, border-color 0.14s;
+}
+.form input[role="switch"]:hover:not(:disabled),
+.form input[role="switch"]:focus-visible,
+.settingToggle:hover input[role="switch"]:not(:disabled) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.form input[role="switch"]:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .form input[role="switch"]::after {
   content: "";
   position: absolute;
-  left: 3px;
-  top: 3px;
+  left: 2px;
+  top: 2px;
   width: 13px;
   height: 13px;
   background: white;
   border-radius: 50%;
+  transition: left 0.14s;
 }

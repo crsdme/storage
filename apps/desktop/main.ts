@@ -14,6 +14,7 @@ import { home, connect, call } from "../../packages/client";
 import { selectLibrary } from "../../packages/client/location";
 import type { Session } from "../../packages/contracts";
 import { registerDesktopIpc, type DesktopState } from "./ipc";
+import { installDownloadedUpdate } from "./updates";
 
 const profile = createHash("sha256")
   .update(home.toLowerCase())
@@ -21,12 +22,14 @@ const profile = createHash("sha256")
   .slice(0, 16);
 app.setName("Storage");
 app.setAppUserModelId("Storage.Desktop");
+app.commandLine.appendSwitch("disable-http-cache");
 app.setPath("userData", join(app.getPath("appData"), "Storage", profile));
 const layout = join(app.getPath("userData"), "window.json");
 let win: BrowserWindow | undefined,
   tray: Tray | undefined,
   backend: Session | undefined;
 let quitting = false;
+const headless = process.env.STORAGE_HEADLESS === "1";
 const state: DesktopState = {
   widths: {},
   stopping: false,
@@ -36,6 +39,10 @@ const state: DesktopState = {
 
 function show() {
   if (!win || quitting) return;
+  if (headless) {
+    win.showInactive();
+    return;
+  }
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
@@ -120,6 +127,14 @@ async function start() {
   });
   const window = (win = new BrowserWindow({
     show: false,
+    ...(headless
+      ? {
+          x: -32000,
+          y: -32000,
+          skipTaskbar: true,
+          paintWhenInitiallyHidden: true,
+        }
+      : {}),
     width: bounds.width,
     height: bounds.height,
     minWidth: 840,
@@ -129,7 +144,7 @@ async function start() {
     title: "Storage",
     autoHideMenuBar: true,
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#000000", symbolColor: "#d8d8dc", height: 40 },
+    titleBarOverlay: { color: "#00000000", symbolColor: "#d8d8dc", height: 40 },
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
       nodeIntegration: false,
@@ -145,7 +160,23 @@ async function start() {
   window.webContents.on("will-attach-webview", (event) =>
     event.preventDefault(),
   );
-  registerDesktopIpc(window, script, state, remember, refreshTray);
+  window.webContents.on("context-menu", (_event, params) => {
+    if (params.mediaType !== "image") return;
+    Menu.buildFromTemplate([
+      {
+        label: state.ru ? "Копировать изображение" : "Copy image",
+        click: () => window.webContents.copyImageAt(params.x, params.y),
+      },
+    ]).popup({ window });
+  });
+  registerDesktopIpc(
+    window,
+    script,
+    state,
+    remember,
+    refreshTray,
+    () => backend,
+  );
   window.on("close", (e) => {
     remember();
     if (!quitting) {
@@ -153,19 +184,31 @@ async function start() {
       window.hide();
     }
   });
+  window.on("hide", () => {
+    if (!window.isDestroyed())
+      window.webContents.send("storage:trim-memory");
+    void session.defaultSession.clearCache().catch(() => {});
+  });
   window.on("closed", () => {
     win = undefined;
   });
-  tray = new Tray(icon.resize({ width: 24, height: 24 }));
-  tray.setToolTip("Storage");
-  tray.on("click", show);
-  refreshTray();
-  if (bounds.maximized) window.maximize();
+  if (!headless) {
+    tray = new Tray(icon.resize({ width: 24, height: 24 }));
+    tray.setToolTip("Storage");
+    tray.on("click", show);
+    refreshTray();
+  }
+  if (bounds.maximized && !headless) window.maximize();
   await window.loadURL(origin + "/");
   if (!process.argv.includes("--hidden")) show();
 }
 function finishQuit() {
-  if (state.installer) app.relaunch({ execPath: state.installer, args: [] });
+  if (state.installUpdate) {
+    quitting = true;
+    tray?.destroy();
+    installDownloadedUpdate();
+    return;
+  }
   if (state.nextLibrary) {
     try {
       selectLibrary(state.nextLibrary.path);
@@ -204,7 +247,7 @@ app.on("before-quit", (e) => {
   ) {
     e.preventDefault();
     state.nextLibrary = undefined;
-    state.installer = undefined;
+    state.installUpdate = undefined;
     show();
     return;
   }
@@ -241,7 +284,7 @@ app.on("before-quit", (e) => {
         state.stopping = false;
         win?.setProgressBar(-1);
         state.nextLibrary = undefined;
-        state.installer = undefined;
+        state.installUpdate = undefined;
         win?.setEnabled(true);
         show();
         dialog.showErrorBox(

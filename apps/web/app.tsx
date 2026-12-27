@@ -21,6 +21,7 @@ import { SidebarNav } from "./components/sidebar-nav";
 import { WorkspaceHeader } from "./components/workspace-header";
 import { AppPopup } from "./components/app-popup";
 import { WorkspaceBody } from "./features/workspace-body";
+import { TrashView } from "./features/trash/trash-view";
 import { AppModals } from "./features/app-modals";
 import { CardDetailsSlot } from "./features/cards/card-details-slot";
 
@@ -103,6 +104,7 @@ function AppShell() {
         view={c.view}
         searching={derived.searching}
         items={db.items}
+        pendingProposals={db.pendingProposals}
         matches={derived.matches}
         searches={c.searches}
         savedLabel={m.savedSearches}
@@ -111,7 +113,6 @@ function AppShell() {
         favorites={c.favorites}
         folders={db.folders}
         collapsed={c.collapsed}
-        moreLabel={m.moreActions}
         drag={c.drag}
         searchLabel={derived.searchLabel}
         pathLabel={derived.pathLabel}
@@ -124,7 +125,6 @@ function AppShell() {
         onClearSearch={() => c.setQ("")}
         onNewCard={() => c.edit()}
         onGo={c.go}
-        onOpenTrash={() => c.showTrash(true)}
         onOpenSavedSearch={c.openSavedSearch}
         onRemoveSavedSearch={c.saveQuery}
         onOpenFavorite={(key) => {
@@ -166,7 +166,7 @@ function AppShell() {
           reminderLabel={m.reminders}
           shortcuts={c.shortcuts}
           pastCount={derived.past.length}
-          activity={derived.activity}
+          activity={derived.activity || derived.trash}
           modal={c.modal}
           hasSelected={!!c.selected}
           hasRows={!!derived.rows.length}
@@ -199,7 +199,7 @@ function AppShell() {
             selectedId={c.selectedId}
             filter={c.filter}
             grid={c.grid}
-            showGrid={c.grid && !derived.activity}
+            showGrid={c.grid && !derived.activity && !derived.trash}
             prefs={c.prefs}
             searching={derived.searching}
             filtersOpen={c.filtersOpen}
@@ -216,6 +216,8 @@ function AppShell() {
             calendar={derived.calendar}
             selectedDay={c.selectedDay}
             activity={derived.activity}
+            trash={derived.trash}
+            trashView={<TrashView />}
             showingDuplicates={derived.showingDuplicates}
             duplicates={derived.duplicates}
             rows={derived.rows}
@@ -252,6 +254,8 @@ function AppShell() {
             onSelect={c.setSelectedId}
             onAsk={c.ask}
             onCommit={mutations.commit}
+            onMoveFiles={bulk.moveFiles}
+            onTrashFiles={bulk.trashFiles}
             onConfigureFileLayout={async (layout) => {
               if (live) c.applyRemote(await api("fileLayout", layout));
               else if (
@@ -354,7 +358,7 @@ function AppShell() {
             c.setModal("settings");
           }}
           openSavedSearch={c.openSavedSearch}
-          openTrash={() => c.showTrash(true)}
+          openTrash={() => c.go("trash")}
           selectCard={c.setSelectedId}
           moveSelected={bulk.moveSelected}
           askRemove={bulk.askRemove}
@@ -379,7 +383,6 @@ function AppShell() {
         modal={c.modal}
         busy={c.busy}
         confirmation={c.confirmation}
-        trashOpen={c.trashOpen}
         reviewSeq={c.reviewSeq}
         folderDeletion={c.folderDeletion}
         folderDeletionIssue={folderActions.folderDeletionIssue}
@@ -406,7 +409,6 @@ function AppShell() {
         folderName={derived.name}
         reminderTime={derived.reminderTime}
         ask={c.ask}
-        showTrash={c.showTrash}
         reviewEvent={c.reviewEvent}
         setFolderDeletion={c.setFolderDeletion}
         setModal={c.setModal}
@@ -425,7 +427,6 @@ function AppShell() {
         applyRemote={c.applyRemote}
         change={c.change}
         save={c.save}
-        restoreCard={mutations.restoreCard}
         deleteFolder={folderActions.deleteFolder}
         commit={mutations.commit}
         attach={mutations.attach}

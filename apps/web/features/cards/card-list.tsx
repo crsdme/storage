@@ -3,7 +3,6 @@ import {
   Bell,
   Bot,
   CalendarDays,
-  CheckCircle2,
   FolderOpen,
   Paperclip,
   Pencil,
@@ -35,14 +34,20 @@ export function CardMark({
   doneTitle: string;
   onToggleDone: () => void;
 }) {
-  const Icon = card.done ? CheckCircle2 : types[card.type];
-  return card.type === 31 ? (
-    <button title={doneTitle} onClick={onToggleDone}>
-      <Icon className={card.done ? "blue" : ""} />
-    </button>
-  ) : (
-    <Icon className={"type" + card.type} />
-  );
+  if (card.type === 31) {
+    return (
+      <input
+        type="checkbox"
+        className="taskCheck"
+        checked={card.done}
+        title={doneTitle}
+        aria-label={doneTitle}
+        onChange={onToggleDone}
+      />
+    );
+  }
+  const Icon = types[card.type];
+  return <Icon className={"type" + card.type} />;
 }
 
 export function CardStar({
@@ -212,11 +217,17 @@ export function CardListView({
                 {t[label]} <small>{arr.length}</small>
               </h4>
               <div className={showGrid ? "grid" : ""}>
-                {arr.map((x) => (
+                {arr.map((x) => {
+                  const groupIds = arr.map((item) => item.id);
+                  return (
                   <div
                     key={x.id}
+                    data-card-id={String(x.id)}
                     {...(!selection.picked.has(x.id) &&
-                      drag.source({ kind: "card", card: x }))}
+                      drag.source({ kind: "card", card: x, groupKey: label }))}
+                    {...(!searching &&
+                      !selection.picked.size &&
+                      drag.cardTarget(x, view, label, groupIds))}
                     onContextMenu={(e) =>
                       !writing &&
                       !busy &&
@@ -292,7 +303,8 @@ export function CardListView({
                       onToggleStar={() => onCommit({ ...x, star: !x.star })}
                     />
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ),

@@ -1,0 +1,35 @@
+appId: Storage.Desktop
+productName: Storage
+asar: false
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - "!dist/bin/**/*"
+  - "!dist/icon.ico"
+extraResources:
+  - from: dist/bin
+    to: bin
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: dist/icon.ico
+  verifyUpdateCodeSignature: false
+  artifactName: Storage-${version}-win-${arch}-Setup.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Storage
+  deleteAppDataOnUninstall: false
+  include: scripts/installer.nsh
+publish:
+  provider: github
+  owner: crsdme
+  repo: storage
+  releaseType: release

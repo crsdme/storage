@@ -34,12 +34,11 @@ export async function serve() {
     origin: string;
   let transfers = 0,
     requests = 0;
-  const html = readFileSync(
-    new URL("./web/index.html", import.meta.url),
-    "utf8",
-  );
+  const indexFile = new URL("./web/index.html", import.meta.url);
   const hashes = Array.from(
-    html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi),
+    readFileSync(indexFile, "utf8").matchAll(
+      /<script\b[^>]*>([\s\S]*?)<\/script>/gi,
+    ),
     (m) =>
       "'sha256-" +
       createHash("sha256")
@@ -65,8 +64,12 @@ export async function serve() {
       )
         return res.writeHead(403).end();
       if (req.method === "GET" && req.url === "/") {
-        res.writeHead(200, { "Content-Type": "text/html;charset=utf-8" });
-        return res.end(html);
+        const { size } = await stat(indexFile);
+        res.writeHead(200, {
+          "Content-Type": "text/html;charset=utf-8",
+          "Content-Length": size,
+        });
+        return await pipeline(createReadStream(indexFile), res);
       }
       const agent = req.headers.authorization === "Bearer " + agentKey;
       const ui = req.headers.authorization === "Bearer " + key;
@@ -102,12 +105,16 @@ export async function serve() {
         if (ui && req.method === "GET" && req.url?.startsWith("/preview/")) {
           const path = req.url.slice("/preview/".length);
           const gallery = path.startsWith("gallery/");
-          const data = await lib.store.preview(
+          const dest = await lib.store.previewPath(
             gallery ? path.slice("gallery/".length) : path,
             gallery,
           );
-          res.writeHead(200, { "Content-Type": "image/webp" });
-          return res.end(data);
+          const { size } = await stat(dest);
+          res.writeHead(200, {
+            "Content-Type": "image/webp",
+            "Content-Length": size,
+          });
+          return await pipeline(createReadStream(dest), res);
         }
       } catch (e) {
         if (!res.headersSent) res.writeHead(400).end(e.message);
@@ -166,7 +173,13 @@ export async function serve() {
           return res.end("{}");
         }
         if ((ui && op === "download") || (agent && op === "exportFile")) {
-          const file = agent ? await lib.run("exportFile", arg) : arg;
+          const file = agent
+            ? await lib.run(
+                "exportFile",
+                arg,
+                actor === "MCP" ? "MCP" : "CLI",
+              )
+            : arg;
           lib.store.path(file.hash);
           const url = "/download/" + randomUUID();
           downloads.set(url, {
@@ -180,18 +193,22 @@ export async function serve() {
         if (
           !(
             agent
-              ? tools.concat("ping", "import", "findFiles", "fileFolders")
+              ? tools.concat("ping", "import", "attach", "findFiles", "fileFolders")
               : [
                   "sync",
                   "put",
                   "remove",
                   "trash",
+                  "fileTrash",
                   "restoreCard",
+                  "restoreFile",
                   "folder",
                   "updateFolder",
                   "deleteFolder",
                   "moveCards",
                   "removeCards",
+                  "moveFiles",
+                  "trashFiles",
                   "undo",
                   "language",
                   "previous",
@@ -201,6 +218,13 @@ export async function serve() {
                   "preference",
                   "boardLayout",
                   "fileLayout",
+                  "agentAccess",
+                  "proposals",
+                  "decisions",
+                  "approveProposal",
+                  "rejectProposal",
+                  "folderOrder",
+                  "cardOrder",
                   "searches",
                   "shortcuts",
                   "search",

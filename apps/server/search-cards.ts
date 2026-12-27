@@ -20,9 +20,16 @@ export const searchFilters = z
     message: "Invalid date range. / Некорректный диапазон дат.",
   });
 
-function scopeFor(params: unknown[], filters?: SearchFilters, kind?: number) {
+function scopeFor(
+  params: unknown[],
+  filters?: SearchFilters,
+  kind?: number,
+  allowedFolders?: string[] | null,
+) {
   const bind = (value: unknown) => "$" + params.push(value);
   const conditions: string[] = [];
+  if (allowedFolders)
+    conditions.push(`data->>'folder' = any(${bind(allowedFolders)}::text[])`);
   if (filters?.folder === "inbox") conditions.push("data->>'folder'='inbox'");
   else if (filters?.folder) {
     conditions.push(`data->>'folder' in (
@@ -61,7 +68,9 @@ export async function findCards(
   tx: Transaction,
   arg: Record<string, unknown>,
   advanced: boolean,
+  allowedFolders?: string[] | null,
 ) {
+  if (allowedFolders && !allowedFolders.length) return [];
   const term = z
     .string()
     .max(250)
@@ -83,7 +92,7 @@ export async function findCards(
 
   if (!term) {
     const params = [limit] as unknown[];
-    const scope = scopeFor(params, filters, kind);
+    const scope = scopeFor(params, filters, kind, allowedFolders);
     return (
       await tx.query(
         projection +
@@ -100,7 +109,7 @@ export async function findCards(
     limit,
     "%" + term.replace(/[!%_]/g, "!$&") + "%",
   ];
-  const scope = scopeFor(params, filters, kind);
+  const scope = scopeFor(params, filters, kind, allowedFolders);
   const hits = await tx.query(
     projection +
       `
@@ -116,7 +125,7 @@ export async function findCards(
   if (hits.rows.length) return hits.rows;
   // Use fuzzy matching only when there are no literal or full-text hits.
   const fuzzyParams: unknown[] = [term, limit];
-  const fuzzyScope = scopeFor(fuzzyParams, filters, kind);
+  const fuzzyScope = scopeFor(fuzzyParams, filters, kind, allowedFolders);
   return (
     await tx.query(
       projection +

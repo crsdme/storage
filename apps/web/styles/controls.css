@@ -1,8 +1,9 @@
 .form input[role="switch"]:checked {
   background: #396bea;
+  border-color: #5986f6;
 }
 .form input[role="switch"]:checked::after {
-  left: 17px;
+  left: 16px;
 }
 .agenda section {
   margin: 0;
@@ -219,6 +220,16 @@
   padding-right: calc(
     100vw - env(titlebar-area-width, calc(100vw - 142px)) + 12px
   );
+}
+.desktop .attachmentGallery[open] {
+  padding-top: env(titlebar-area-height, 40px);
+}
+.desktop .attachmentGallery[open]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(titlebar-area-height, 40px);
+  -webkit-app-region: drag;
 }
 .desktop header button,
 .desktop header .actions {

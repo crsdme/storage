@@ -7,6 +7,14 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { searchFilters, searchKind } from "./search-cards";
 import { all } from "./library-schema";
+import { readAgentAccess, setAgentAccess } from "./agent-access";
+import { countPendingProposals } from "./agent-proposals";
+import {
+  readCardOrder,
+  readFolderOrder,
+  setCardOrder,
+  setFolderOrder,
+} from "./library-order";
 
 export async function fileLayout(tx: Transaction): Promise<FileLayout> {
   const [row] = await all(
@@ -67,6 +75,10 @@ export async function snapshot(tx: Transaction, rev: number, base?: number) {
     language,
     boardLayout: await boardLayout(tx),
     fileLayout: await fileLayout(tx),
+    agentAccess: await readAgentAccess(tx),
+    pendingProposals: await countPendingProposals(tx),
+    folderOrder: await readFolderOrder(tx),
+    cardOrder: await readCardOrder(tx),
     searches: JSON.parse(
       (await all(tx, "select value from preferences where key='searches'"))[0]
         ?.value || "[]",
@@ -115,6 +127,9 @@ export async function runPreferenceOp(
   arg: Record<string, any>,
   rev: number,
 ) {
+  if (op === "agentAccess") return setAgentAccess(tx, arg);
+  if (op === "folderOrder") return setFolderOrder(tx, arg);
+  if (op === "cardOrder") return setCardOrder(tx, arg);
   if (op === "shortcuts") {
     const shortcuts = parseShortcuts(arg.shortcuts);
     if (!shortcuts)

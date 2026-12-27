@@ -193,13 +193,6 @@ dialog {
 .commandsButton {
   margin-left: auto;
 }
-.folder .more {
-  opacity: 0;
-  padding: 3px 6px;
-}
-.folder:is(:hover, :focus-within) .more {
-  opacity: 1;
-}
 .folder button:first-child {
   overflow: hidden;
 }
