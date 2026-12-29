@@ -1,43 +1,16 @@
 import type { Transaction } from "@electric-sql/pglite";
 import { z } from "zod";
 import {
+  cardPropsSchema,
   defaultLibrarySchema,
-  labelColors,
-  propertyTypes,
+  entityTypeIdSchema,
+  propertyDefSchema,
+  propertyValueSchema,
   type LibrarySchema,
 } from "../../packages/contracts";
 import { all } from "./library-schema";
 
-export const propertyValueSchema = z.union([
-  z.string().max(4000),
-  z.number().finite(),
-  z.boolean(),
-  z.array(z.string().max(120)).max(100),
-  z.null(),
-]);
-
-export const entityTypeIdSchema = z.string().trim().min(1).max(64);
-
-export const cardPropsSchema = z
-  .record(z.string().trim().min(1).max(64), propertyValueSchema)
-  .refine((r) => Object.keys(r).length <= 100, {
-    message: "Too many properties on a card. / Слишком много свойств у карточки.",
-  });
-
-const selectOptionSchema = z.object({
-  id: z.string().trim().min(1).max(64),
-  label: z.string().trim().min(1).max(80),
-  color: z.enum(labelColors).optional(),
-});
-
-const propertyDefSchema = z.object({
-  id: z.string().trim().min(1).max(64),
-  name: z.string().trim().min(1).max(80),
-  type: z.enum(propertyTypes),
-  options: z.array(selectOptionSchema).max(60).optional(),
-  multiple: z.boolean().optional(),
-  defaultValue: propertyValueSchema.optional(),
-});
+export { cardPropsSchema, entityTypeIdSchema, propertyValueSchema };
 
 const entityTypeDefSchema = z.object({
   id: entityTypeIdSchema,

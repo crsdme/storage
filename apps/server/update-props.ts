@@ -1,18 +1,9 @@
 import type { Transaction } from "@electric-sql/pglite";
-import { z } from "zod";
+import { updatePropsInputSchema } from "../../packages/contracts";
 import { resolveAgentWriteMode } from "./agent-access";
-import { all, id } from "./library-schema";
-import { cardPropsSchema, entityTypeIdSchema } from "./schema";
+import { all } from "./library-schema";
 
-const updatePropsArg = z.object({
-  id,
-  entityType: entityTypeIdSchema.optional(),
-  props: cardPropsSchema.optional(),
-  model: z.string().trim().min(1).max(96).optional(),
-  reason: z.string().trim().min(1).max(500).optional(),
-  requestId: id.optional(),
-  operationId: id.toLowerCase().optional(),
-});
+const updatePropsArg = updatePropsInputSchema;
 
 export async function prepareUpdateProps(
   tx: Transaction,
