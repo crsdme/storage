@@ -1,6 +1,6 @@
 import { type BrowserWindow, dialog, ipcMain } from "electron";
 import { home } from "../../packages/client";
-import type { Session } from "../../packages/contracts";
+import { IPC, type Session } from "../../packages/contracts";
 import {
   isAutoBackupDue,
   readAutoBackupConfig,
@@ -17,7 +17,7 @@ export function registerAutoBackupIpc(
   state: DesktopState,
   getSession: () => Session | undefined,
 ) {
-  ipcMain.handle("storage:auto-backup-dir", async (e, reset: unknown) => {
+  ipcMain.handle(IPC.autoBackupDir, async (e, reset: unknown) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
       throw Error("Unavailable / Недоступно");
     if (reset === true) return saveAutoBackupConfig(home, { dir: null, enabled: false });
@@ -33,7 +33,7 @@ export function registerAutoBackupIpc(
     return saveAutoBackupConfig(home, { dir: picked.filePaths[0] });
   });
 
-  ipcMain.handle("storage:auto-backup-set", async (e, payload: unknown) => {
+  ipcMain.handle(IPC.autoBackupSet, async (e, payload: unknown) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
       throw Error("Unavailable / Недоступно");
     if (!payload || typeof payload !== "object")
@@ -52,7 +52,7 @@ export function registerAutoBackupIpc(
     });
   });
 
-  ipcMain.handle("storage:auto-backup-run", async (e) => {
+  ipcMain.handle(IPC.autoBackupRun, async (e) => {
     if (
       e.senderFrame !== window.webContents.mainFrame ||
       state.stopping ||

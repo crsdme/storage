@@ -6,6 +6,7 @@ import type { SidebarConfig } from "./sidebar";
 export * from "./schema";
 export * from "./views";
 export * from "./sidebar";
+export * from "./ipc";
 
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";

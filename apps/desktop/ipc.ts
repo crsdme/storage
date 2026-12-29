@@ -20,6 +20,7 @@ import {
 } from "../server/file-export";
 import { readAutoBackupConfig } from "../server/auto-backup";
 import { registerAutoBackupIpc } from "./auto-backup-scheduler";
+import { IPC } from "../../packages/contracts";
 import { registerSidebarIpc } from "./sidebar-ipc";
 import { mcpConfig } from "../mcp/config";
 import { downloadUpdate, updateStatus } from "./updates";
@@ -69,7 +70,7 @@ export function registerDesktopIpc(
     name: "Storage.Desktop",
   };
   registerSidebarIpc(window);
-  ipcMain.handle("storage:open-external", async (event, href: unknown) => {
+  ipcMain.handle(IPC.openExternal, async (event, href: unknown) => {
     if (
       event.senderFrame !== window.webContents.mainFrame ||
       typeof href !== "string"
@@ -80,11 +81,11 @@ export function registerDesktopIpc(
       throw Error("Invalid link. / Недопустимая ссылка.");
     await shell.openExternal(url.href);
   });
-  ipcMain.on("storage:copy-text", (event, text: unknown) => {
+  ipcMain.on(IPC.copyText, (event, text: unknown) => {
     if (event.senderFrame !== window.webContents.mainFrame) return;
     if (typeof text === "string" && text.length) clipboard.writeText(text);
   });
-  ipcMain.handle("storage:copy-image", async (event, data: unknown) => {
+  ipcMain.handle(IPC.copyImage, async (event, data: unknown) => {
     if (event.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");
     if (
@@ -103,7 +104,7 @@ export function registerDesktopIpc(
       }),
     ]);
   });
-  ipcMain.handle("storage:update", async (e, action, version) => {
+  ipcMain.handle(IPC.update, async (e, action, version) => {
     if (
       e.senderFrame !== window.webContents.mainFrame ||
       state.stopping ||
@@ -121,7 +122,7 @@ export function registerDesktopIpc(
       window.setProgressBar(
         pct === null ? -1 : Math.max(0, Math.min(1, pct / 100)),
       );
-      window.webContents.send("storage:update-progress", pct);
+      window.webContents.send(IPC.updateProgress, pct);
     };
     try {
       sendProgress(0);
@@ -134,7 +135,7 @@ export function registerDesktopIpc(
     state.installUpdate = true;
     app.quit();
   });
-  ipcMain.on("storage:notify", (e, title: unknown, body: unknown) => {
+  ipcMain.on(IPC.notify, (e, title: unknown, body: unknown) => {
     if (e.senderFrame !== window.webContents.mainFrame) return;
     if (!Notification.isSupported()) return;
     const t = String(title ?? "").slice(0, 160);
@@ -150,7 +151,7 @@ export function registerDesktopIpc(
     });
     n.show();
   });
-  ipcMain.handle("storage:settings", async (e) => {
+  ipcMain.handle(IPC.settings, async (e) => {
     if (e.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");
     return {
@@ -167,7 +168,7 @@ export function registerDesktopIpc(
       quickCapture: quickCapture?.status(),
     };
   });
-  ipcMain.handle("storage:quick-capture", async (e, payload: unknown) => {
+  ipcMain.handle(IPC.quickCapture, async (e, payload: unknown) => {
     if (e.senderFrame !== window.webContents.mainFrame || !quickCapture)
       throw Error("Unavailable / Недоступно");
     if (typeof payload === "boolean") return quickCapture.setEnabled(payload);
@@ -182,7 +183,7 @@ export function registerDesktopIpc(
     }
     throw Error("Unavailable / Недоступно");
   });
-  ipcMain.handle("storage:workspace", async (e, reset) => {
+  ipcMain.handle(IPC.workspace, async (e, reset) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
       throw Error("Unavailable / Недоступно");
     if (reset === true) await saveWorkspace(null);
@@ -195,7 +196,7 @@ export function registerDesktopIpc(
     }
     return savedWorkspace();
   });
-  ipcMain.handle("storage:file-export-dir", async (e, reset) => {
+  ipcMain.handle(IPC.fileExportDir, async (e, reset) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
       throw Error("Unavailable / Недоступно");
     if (reset === true) return saveFileExportDir(home, null);
@@ -208,7 +209,7 @@ export function registerDesktopIpc(
     if (!result.canceled) await saveFileExportDir(home, result.filePaths[0]);
     return savedFileExportDir(home);
   });
-  ipcMain.handle("storage:inbox-dir", async (e) => {
+  ipcMain.handle(IPC.inboxDir, async (e) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
       throw Error("Unavailable / Недоступно");
     const result = await dialog.showOpenDialog(window, {
@@ -219,7 +220,7 @@ export function registerDesktopIpc(
     });
     return result.canceled ? null : result.filePaths[0];
   });
-  ipcMain.handle("storage:file-export-run", async (e) => {
+  ipcMain.handle(IPC.fileExportRun, async (e) => {
     const session = getSession();
     if (
       e.senderFrame !== window.webContents.mainFrame ||
@@ -242,7 +243,7 @@ export function registerDesktopIpc(
       if (!window.isDestroyed()) window.setProgressBar(-1);
     }
   });
-  ipcMain.handle("storage:backup", async (e) => {
+  ipcMain.handle(IPC.backup, async (e) => {
     const session = getSession();
     if (
       e.senderFrame !== window.webContents.mainFrame ||
@@ -269,7 +270,7 @@ export function registerDesktopIpc(
       if (!window.isDestroyed()) window.setProgressBar(-1);
     }
   });
-  ipcMain.handle("storage:check-library", async (e) => {
+  ipcMain.handle(IPC.checkLibrary, async (e) => {
     const session = getSession();
     if (
       e.senderFrame !== window.webContents.mainFrame ||
@@ -288,7 +289,7 @@ export function registerDesktopIpc(
       if (!window.isDestroyed()) window.setProgressBar(-1);
     }
   });
-  ipcMain.handle("storage:choose-library", async (e, transfer = false) => {
+  ipcMain.handle(IPC.chooseLibrary, async (e, transfer = false) => {
     if (
       e.senderFrame !== window.webContents.mainFrame ||
       process.env.STORAGE_HOME ||
@@ -338,7 +339,7 @@ export function registerDesktopIpc(
     state.nextLibrary = { path, transfer };
     app.quit();
   });
-  ipcMain.handle("storage:login", (e, enabled) => {
+  ipcMain.handle(IPC.login, (e, enabled) => {
     if (
       e.senderFrame !== window.webContents.mainFrame ||
       !app.isPackaged ||
@@ -349,7 +350,7 @@ export function registerDesktopIpc(
     return app.getLoginItemSettings(loginOptions).openAtLogin;
   });
   ipcMain.on(
-    "storage:resize",
+    IPC.resize,
     (e, side: keyof PanelWidths, value: number | null) => {
       if (
         e.senderFrame !== window.webContents.mainFrame ||
@@ -367,14 +368,14 @@ export function registerDesktopIpc(
       remember();
     },
   );
-  ipcMain.on("storage:editing", (e, value) => {
+  ipcMain.on(IPC.editing, (e, value) => {
     if (
       e.senderFrame === window.webContents.mainFrame &&
       typeof value === "boolean"
     )
       state.dirty = value;
   });
-  ipcMain.on("storage:language", (e, value) => {
+  ipcMain.on(IPC.language, (e, value) => {
     if (e.senderFrame === window.webContents.mainFrame) {
       state.ru = value === "ru";
       refreshTray();

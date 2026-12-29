@@ -16,6 +16,7 @@ import type { Session } from "../../packages/contracts";
 import { registerDesktopIpc, type DesktopState } from "./ipc";
 import { installDownloadedUpdate } from "./updates";
 import { createQuickCapture } from "./quick-capture";
+import { IPC } from "../../packages/contracts";
 import { createSnapWindow } from "./snap-window";
 import { startAutoBackupScheduler } from "./auto-backup-scheduler";
 
@@ -57,7 +58,7 @@ function triggerQuickCapture() {
   if (quitting) return;
   if (headless) {
     show();
-    win?.webContents.send("storage:quick-capture");
+    win?.webContents.send(IPC.quickCapture);
     return;
   }
   snap?.toggle();
@@ -76,7 +77,7 @@ function refreshTray() {
         label: state.ru ? "Настройки" : "Settings",
         click: () => {
           show();
-          win?.webContents.send("storage:open-settings");
+          win?.webContents.send(IPC.openSettings);
         },
       },
       { type: "separator" },
@@ -220,7 +221,7 @@ async function start() {
     (draft) => {
       show();
       if ((draft?.text || draft?.files?.length) && !window.isDestroyed()) {
-        window.webContents.send("storage:quick-capture", draft);
+        window.webContents.send(IPC.quickCapture, draft);
       }
     },
   );
@@ -244,7 +245,7 @@ async function start() {
   });
   window.on("hide", () => {
     if (!window.isDestroyed())
-      window.webContents.send("storage:trim-memory");
+      window.webContents.send(IPC.trimMemory);
     void session.defaultSession.clearCache().catch(() => {});
   });
   window.on("closed", () => {

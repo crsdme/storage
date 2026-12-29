@@ -1,9 +1,10 @@
 import { type BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { existsSync } from "node:fs";
 import { isAbsolute, normalize } from "node:path";
+import { IPC } from "../../packages/contracts";
 
 export function registerSidebarIpc(window: BrowserWindow) {
-  ipcMain.handle("storage:open-path", async (event, target: unknown) => {
+  ipcMain.handle(IPC.openPath, async (event, target: unknown) => {
     if (
       event.senderFrame !== window.webContents.mainFrame ||
       typeof target !== "string"
@@ -19,7 +20,7 @@ export function registerSidebarIpc(window: BrowserWindow) {
     if (err) throw Error(err);
   });
 
-  ipcMain.handle("storage:choose-local-path", async (event, kind: unknown) => {
+  ipcMain.handle(IPC.chooseLocalPath, async (event, kind: unknown) => {
     if (event.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");
     const isFile = kind === "file";
