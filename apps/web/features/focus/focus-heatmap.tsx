@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useMemo, useState } from "react";
 import { CheckCircle2, PlusCircle } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
@@ -80,13 +81,13 @@ export function FocusHeatmap({
   return (
     <section className="focusCard focusHeatmapCard">
       <div className="focusCardHead">
-        <h3>{ru ? "Активность за год" : "Yearly activity"}</h3>
+        <h3>{msg(ru).focusYearlyActivity}</h3>
         <div className="focusLegend" aria-hidden="true">
-          <span>{ru ? "Меньше" : "Less"}</span>
+          <span>{msg(ru).focusLess}</span>
           {[0, 1, 2, 3, 4].map((lvl) => (
             <i key={lvl} className={`focusCell lvl${lvl}`} />
           ))}
-          <span>{ru ? "Больше" : "More"}</span>
+          <span>{msg(ru).focusMore}</span>
         </div>
       </div>
       <div className="focusHeatScroll">
@@ -98,7 +99,7 @@ export function FocusHeatmap({
         <div
           className="focusHeatGrid"
           role="grid"
-          aria-label={ru ? "Тепловая карта фокуса" : "Focus heatmap"}
+          aria-label={msg(ru).focusFocusHeatmap}
         >
           {columns.map((col, ci) => (
             <div className="focusHeatCol" key={ci}>
@@ -131,14 +132,10 @@ export function FocusHeatmap({
             <>
               <b>{formatDuration(activeSummary.minutes, ru)}</b>
               {" · "}
-              {ru
-                ? `${activeSummary.count} сес.`
-                : `${activeSummary.count} ${activeSummary.count === 1 ? "session" : "sessions"}`}
+              {t(ru, "focusSessionsShort", { count: activeSummary.count })}
             </>
-          ) : ru ? (
-            "Нет сессий"
           ) : (
-            "No sessions"
+            msg(ru).focusNoSessions
           )}
         </span>
       </div>

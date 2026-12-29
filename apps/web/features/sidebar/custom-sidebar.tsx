@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   Eye,
   Link2 as LinkIcon,
@@ -144,12 +145,12 @@ export function CustomSidebar({
       e.preventDefault();
       const hiddenBlocks = cfg.hiddenBlocks ?? [];
       setMenu({
-        title: ru ? "Настроить меню" : "Customize sidebar",
+        title: msg(ru).sidebarCustomizeSidebar,
         point: { left: e.clientX, top: e.clientY },
         actions: [
           {
             icon: MinusIcon,
-            label: ru ? "Добавить разделитель" : "Add separator",
+            label: msg(ru).sidebarAddSeparator,
             run: () => {
               setSepModal({ mode: "create" });
               setMenu(null);
@@ -157,7 +158,7 @@ export function CustomSidebar({
           },
           {
             icon: PlusIcon,
-            label: ru ? "Новая секция" : "New section",
+            label: msg(ru).sidebarNewSection,
             run: () => {
               setSectionModal({ mode: "create" });
               setMenu(null);
@@ -165,9 +166,7 @@ export function CustomSidebar({
           },
           {
             icon: LinkIcon,
-            label: ru
-              ? "Добавить ссылку (URL / папка)"
-              : "Add link (URL / folder)",
+            label: msg(ru).sidebarAddLinkUrlFolder,
             run: () => {
               setLinkModal({ mode: "create" });
               setMenu(null);
@@ -175,7 +174,7 @@ export function CustomSidebar({
           },
           ...hiddenBlocks.map((bk) => ({
             icon: Eye,
-            label: `${ru ? "Показать" : "Show"}: ${defaultBlockLabel(bk, ru)}`,
+            label: `${msg(ru).sidebarShow}: ${defaultBlockLabel(bk, ru)}`,
             run: () => {
               saveConfig({
                 ...cfg,

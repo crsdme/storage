@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useEffect, useState } from "react";
 import { Check, Code2, Copy, Eye, Music } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
@@ -132,13 +133,13 @@ export function AttachmentMediaPreview({
 
   if (state.status === "loading") {
     return (
-      <p role="status">{ru ? "Загрузка файла…" : "Loading file…"}</p>
+      <p role="status">{msg(ru).filesLoadingFile}</p>
     );
   }
   if (state.status === "error") {
     return (
       <p role="status">
-        {ru ? "Не удалось открыть файл." : "Could not open the file."}
+        {msg(ru).filesCouldNotOpenThe}
       </p>
     );
   }
@@ -182,12 +183,8 @@ export function AttachmentMediaPreview({
             >
               {rawMode ? <Eye /> : <Code2 />}
               {rawMode
-                ? ru
-                  ? "Просмотр"
-                  : "Preview"
-                : ru
-                  ? "Исходник"
-                  : "Source"}
+                ? msg(ru).filesPreview
+                : msg(ru).filesSource}
             </button>
           )}
           <button
@@ -204,18 +201,12 @@ export function AttachmentMediaPreview({
           >
             {copied ? <Check /> : <Copy />}
             {copied
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать"
-                : "Copy"}
+              ? msg(ru).cardsCopied
+              : msg(ru).filesCopy}
           </button>
           {state.truncated && (
             <small>
-              {ru
-                ? "Показаны первые 512 КБ"
-                : "Showing first 512 KB"}
+              {msg(ru).filesShowingFirst512Kb}
             </small>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { FolderOpen, Globe, X } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -53,23 +54,15 @@ export function SectionEditorModal({
         aria-modal
         aria-label={
           initial
-            ? ru
-              ? "Редактировать секцию"
-              : "Edit section"
-            : ru
-              ? "Новая секция"
-              : "New section"
+            ? msg(ru).sidebarEditSection
+            : msg(ru).sidebarNewSection
         }
       >
         <header>
           <b>
             {initial
-              ? ru
-                ? "Редактировать секцию"
-                : "Edit section"
-              : ru
-                ? "Новая секция"
-                : "New section"}
+              ? msg(ru).sidebarEditSection
+              : msg(ru).sidebarNewSection}
           </b>
           <button type="button" onClick={dismiss}>
             <X />
@@ -89,7 +82,7 @@ export function SectionEditorModal({
             className="smartListNameInput"
             maxLength={80}
             value={name}
-            placeholder={ru ? "Название секции (например: Проекты)" : "Section name (e.g. Projects)"}
+            placeholder={msg(ru).sidebarSectionNameEG}
             onChange={(e) => setName(e.target.value)}
           />
           <ListMetaPicker
@@ -101,10 +94,10 @@ export function SectionEditorModal({
           />
           <div className="actions">
             <button type="button" onClick={dismiss}>
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
             <button type="submit" className="primary" disabled={!name.trim()}>
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
           </div>
         </form>
@@ -175,23 +168,15 @@ export function LinkEditorModal({
         aria-modal
         aria-label={
           initial
-            ? ru
-              ? "Редактировать ссылку"
-              : "Edit link"
-            : ru
-              ? "Новая ссылка"
-              : "New link"
+            ? msg(ru).sidebarEditLink
+            : msg(ru).sidebarNewLink
         }
       >
         <header>
           <b>
             {initial
-              ? ru
-                ? "Редактировать ссылку"
-                : "Edit link"
-              : ru
-                ? "Новая ссылка"
-                : "New link"}
+              ? msg(ru).sidebarEditLink
+              : msg(ru).sidebarNewLink}
           </b>
           <button type="button" onClick={dismiss}>
             <X />
@@ -224,7 +209,7 @@ export function LinkEditorModal({
               }}
             >
               <Globe />
-              {ru ? "Веб-ссылка" : "Web URL"}
+              {msg(ru).sidebarWebUrl}
             </button>
             <button
               type="button"
@@ -237,7 +222,7 @@ export function LinkEditorModal({
               }}
             >
               <FolderOpen />
-              {ru ? "Папка / файл" : "Local folder / file"}
+              {msg(ru).sidebarLocalFolderFile}
             </button>
           </div>
           <input
@@ -247,12 +232,8 @@ export function LinkEditorModal({
             value={label}
             placeholder={
               kind === "url"
-                ? ru
-                  ? "Название (например: GitHub)"
-                  : "Label (e.g. GitHub)"
-                : ru
-                  ? "Название (например: Рабочий проект)"
-                  : "Label (e.g. Work project)"
+                ? msg(ru).sidebarLabelEGGithub
+                : msg(ru).sidebarLabelEGWork
             }
             onChange={(e) => setLabel(e.target.value)}
           />
@@ -271,14 +252,14 @@ export function LinkEditorModal({
                   className="sidebarBrowseBtn"
                   onClick={() => void browse("folder")}
                 >
-                  {ru ? "Папка" : "Folder"}
+                  {msg(ru).sidebarFolder}
                 </button>
                 <button
                   type="button"
                   className="sidebarBrowseBtn"
                   onClick={() => void browse("file")}
                 >
-                  {ru ? "Файл" : "File"}
+                  {msg(ru).file}
                 </button>
               </>
             )}
@@ -292,10 +273,10 @@ export function LinkEditorModal({
           />
           <div className="actions">
             <button type="button" onClick={dismiss}>
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
             <button type="submit" className="primary" disabled={!valid}>
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
           </div>
         </form>
@@ -346,17 +327,13 @@ export function SeparatorEditorModal({
         className="folderModalDialog"
         role="dialog"
         aria-modal
-        aria-label={ru ? "Разделитель" : "Separator"}
+        aria-label={msg(ru).sidebarSeparator}
       >
         <header>
           <b>
             {initialLabel !== undefined
-              ? ru
-                ? "Редактировать разделитель"
-                : "Edit separator"
-              : ru
-                ? "Новый разделитель"
-                : "New separator"}
+              ? msg(ru).sidebarEditSeparator
+              : msg(ru).sidebarNewSeparator}
           </b>
           <button type="button" onClick={dismiss}>
             <X />
@@ -376,18 +353,16 @@ export function SeparatorEditorModal({
             maxLength={80}
             value={label}
             placeholder={
-              ru
-                ? "Заголовок (или оставь пустым для линии)"
-                : "Label (or leave empty for a line)"
+              msg(ru).sidebarLabelOrLeaveEmpty
             }
             onChange={(e) => setLabel(e.target.value)}
           />
           <div className="actions">
             <button type="button" onClick={dismiss}>
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
             <button type="submit" className="primary">
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
           </div>
         </form>

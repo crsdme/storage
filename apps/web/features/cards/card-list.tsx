@@ -26,6 +26,7 @@ import { ColorDot } from "../../components/color-label";
 import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
+import { msg, cardTypeLabel, groupLabel, type Messages } from "../../locales";
 import type { PopupState } from "../../components/app-popup";
 
 export function CardListView({
@@ -36,7 +37,7 @@ export function CardListView({
   prefs,
   lang,
   ru,
-  t,
+  m,
   searching,
   current,
   view,
@@ -66,7 +67,7 @@ export function CardListView({
   prefs: Preferences;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   searching: boolean;
   current: unknown;
   view: string;
@@ -104,7 +105,7 @@ export function CardListView({
   function rowInfo(x: Card) {
     const fields: React.ReactNode[] = [];
     if (visibleField(x, "folder"))
-      fields.push(searching || !current ? folderName(x.folder) : t[x.type]);
+      fields.push(searching || !current ? folderName(x.folder) : cardTypeLabel(lang, x.type));
     if (visibleField(x, "author") && x.author !== "You")
       fields.push(
         <>
@@ -130,7 +131,7 @@ export function CardListView({
       fields.push(
         <>
           <CalendarDays />
-          {x.due === day() ? t[1] : date(x.due + "T12:00")}
+          {x.due === day() ? m.today : date(x.due + "T12:00")}
         </>,
       );
     if (visibleField(x, "reminder") && x.remind && !x.done)
@@ -222,7 +223,7 @@ export function CardListView({
       >
         <CardMark
           card={x}
-          doneTitle={t[55]}
+          doneTitle={m.done}
           onToggleDone={() => {
             setJustToggled((prev) => new Set(prev).add(x.id));
             onCommit({ ...x, done: !x.done });
@@ -266,8 +267,8 @@ export function CardListView({
         {x.pin && (
           <button
             className="pinButton pinned"
-            title={t[46]}
-            aria-label={t[46]}
+            title={m.unpin}
+            aria-label={m.unpin}
             onClick={() => onCommit({ ...x, pin: false })}
           >
             <Pin />
@@ -275,7 +276,7 @@ export function CardListView({
         )}
         <CardStar
           card={x}
-          starTitle={t[2]}
+          starTitle={m.important}
           onToggleStar={() => onCommit({ ...x, star: !x.star })}
         />
       </div>
@@ -291,7 +292,7 @@ export function CardListView({
         <section key={label}>
           <h4>
             {label === 11 && <Pin />}
-            {t[label]} <small>{total}</small>
+            {groupLabel(lang, label)} <small>{total}</small>
           </h4>
           <div className={showGrid ? "grid" : ""}>
             {slice.map((x) => renderRow(x, label, groupIds))}
@@ -302,7 +303,7 @@ export function CardListView({
         <details className="completedSection" key={view + "-done"}>
           <summary>
             <CheckCircle2 />
-            {ru ? "Завершённые" : "Completed"} <small>{completedCards.length}</small>
+            {msg(ru).viewsCompleted} <small>{completedCards.length}</small>
           </summary>
           <div className={showGrid ? "grid" : ""}>
             {completedCards.map((x) =>
@@ -319,19 +320,13 @@ export function CardListView({
         (!!current || ["inbox", "files"].includes(view)) ? (
           <div className="capture">
             <FolderOpen />
-            <h2>
-              {lang === "en" ? "Drop files here" : "Перетащите файлы сюда"}
-            </h2>
-            <p>
-              {lang === "en"
-                ? "Keep related files together in one card, or start with a note."
-                : "Объедините файлы в одной карточке или начните с заметки."}
-            </p>
+            <h2>{m.dropFilesHere}</h2>
+            <p>{m.dropFilesHint}</p>
             <button
               onClick={() => document.getElementById("import-picker")?.click()}
             >
               <Paperclip />
-              {t[54]}
+              {m.chooseFiles}
             </button>
             <input
               hidden
@@ -347,10 +342,8 @@ export function CardListView({
         ) : (
           <p>
             {showingDuplicates && filter === 9
-              ? ru
-                ? "Точных дубликатов вложений нет"
-                : "No exact duplicate attachments"
-              : t[29]}
+              ? msg(ru).cardsNoExactDuplicateAttachments
+              : m.empty}
           </p>
         ))}
     </>

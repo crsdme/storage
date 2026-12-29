@@ -3,7 +3,7 @@ import { FileText, Paperclip, RotateCcw, Trash2 } from "lucide-react";
 import type { FileTrashEntry, TrashEntry } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { api, live } from "../../lib/api";
-import { getMessages } from "../../locales";
+import { getIntlLocale, msg, getMessages } from "../../locales";
 import { formatFileSize, hasKnownSize } from "../files/file-view-controls";
 
 type TrashTab = "all" | "cards" | "files";
@@ -15,9 +15,7 @@ export function TrashView() {
   const path = (key: string) =>
     derived.validDestination(key)
       ? derived.pathLabel(key)
-      : ru
-        ? "Папка удалена → Входящие"
-        : "Folder deleted → Inbox";
+      : msg(ru).filesFolderDeletedInbox;
   const restore = mutations.restoreCard;
   const restoreFile = bulk.restoreFile;
   const [rows, setRows] = useState<TrashEntry[]>();
@@ -27,7 +25,7 @@ export function TrashView() {
   const [tab, setTab] = useState<TrashTab>("all");
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState("");
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
 
   useEffect(() => {
     let active = true;
@@ -106,7 +104,7 @@ export function TrashView() {
             aria-pressed={tab === "all"}
             onClick={() => setTab("all")}
           >
-            {ru ? "Все" : "All"} <small>{total}</small>
+            {msg(ru).all} <small>{total}</small>
           </button>
           <button
             type="button"
@@ -133,19 +131,15 @@ export function TrashView() {
       {loaded && total === 0 && (
         <div className="trashEmpty">
           <Trash2 size={28} />
-          <p>{ru ? "Корзина пуста" : "Trash is empty"}</p>
+          <p>{msg(ru).filesTrashIsEmpty}</p>
         </div>
       )}
       {loaded && total > 0 && !showCards && !showFiles && (
         <div className="trashEmpty">
           <p>
             {tab === "cards"
-              ? ru
-                ? "Удалённых карточек нет"
-                : "No deleted cards"
-              : ru
-                ? "Удалённых файлов нет"
-                : "No deleted files"}
+              ? msg(ru).filesNoDeletedCards
+              : msg(ru).filesNoDeletedFiles}
           </p>
         </div>
       )}
@@ -164,9 +158,9 @@ export function TrashView() {
                   <strong>{row.name}</strong>
                   <small>
                     {path(row.folder)} ·{" "}
-                    {new Date(row.time).toLocaleDateString(ru ? "ru" : "en")}
+                    {new Date(row.time).toLocaleDateString(getIntlLocale(ru))}
                     {row.attachments > 0
-                      ? ` · ${ru ? "Вложений" : "Attachments"} ${row.attachments}`
+                      ? ` · ${msg(ru).filesAttachments} ${row.attachments}`
                       : ""}
                   </small>
                 </div>
@@ -176,7 +170,7 @@ export function TrashView() {
                   onClick={() => run(() => restore(row))}
                 >
                   <RotateCcw size={14} />
-                  {ru ? "Восстановить" : "Restore"}
+                  {msg(ru).filesRestore}
                 </button>
               </div>
             ))}
@@ -196,7 +190,7 @@ export function TrashView() {
                 })
               }
             >
-              {ru ? "Показать ещё" : "Show more"}
+              {msg(ru).viewsShowMore}
             </button>
           )}
         </section>
@@ -219,7 +213,7 @@ export function TrashView() {
                     {hasKnownSize(row.size)
                       ? ` · ${formatFileSize(row.size, ru)}`
                       : ""}{" "}
-                    · {new Date(row.time).toLocaleDateString(ru ? "ru" : "en")}
+                    · {new Date(row.time).toLocaleDateString(getIntlLocale(ru))}
                   </small>
                 </div>
                 <button
@@ -228,7 +222,7 @@ export function TrashView() {
                   onClick={() => run(() => restoreFile(row))}
                 >
                   <RotateCcw size={14} />
-                  {ru ? "Восстановить" : "Restore"}
+                  {msg(ru).filesRestore}
                 </button>
               </div>
             ))}
@@ -248,7 +242,7 @@ export function TrashView() {
                 })
               }
             >
-              {ru ? "Показать ещё" : "Show more"}
+              {msg(ru).viewsShowMore}
             </button>
           )}
         </section>

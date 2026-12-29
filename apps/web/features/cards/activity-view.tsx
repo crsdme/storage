@@ -1,6 +1,7 @@
 import { History, Undo2 } from "lucide-react";
 import type { Card, Language, Snapshot } from "../../../../packages/contracts";
 import { activityRows } from "../../components/operation-dialog";
+import { msg, eventActionLabel, type Messages } from "../../locales";
 import { AgentProposals } from "./agent-proposals";
 
 export function ActivityView({
@@ -11,7 +12,7 @@ export function ActivityView({
   live,
   lang,
   ru,
-  t,
+  m,
   author,
   when,
   validView,
@@ -27,7 +28,7 @@ export function ActivityView({
   live: boolean;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   author: (name: string) => string;
   when: (time?: number) => string;
   validView: (key: string) => boolean;
@@ -71,39 +72,27 @@ export function ActivityView({
                 {author(y.author)}
                 {y.model ? " · " + y.model : ""} ·{" "}
                 {y.restored && y.action === 50
-                  ? ru
-                    ? "Восстановлено"
-                    : "Restored"
+                  ? msg(ru).restored
                   : y.batchMove || y.batchFileMove
-                    ? ru
-                      ? "Перемещено"
-                      : "Moved"
-                    : t[y.action]}{" "}
+                    ? msg(ru).cardsMoved
+                    : eventActionLabel(lang, y.action)}{" "}
                 · {when(y.time)}
               </small>
             </button>
             {live && !y.folderEvent && y.seq && (
               <button onClick={() => onReviewEvent(y.seq!)}>
                 {y.operationId
-                  ? ru
-                    ? "Операция"
-                    : "Operation"
-                  : ru
-                    ? "Версии"
-                    : "Versions"}
+                  ? msg(ru).cardsOperation
+                  : msg(ru).cardsVersions}
               </button>
             )}
             {!y.folderEvent && y.recoverable && !y.operationId && y.seq && (
               <button
-                title={
-                  lang === "en"
-                    ? "Open previous version as a new card"
-                    : "Открыть предыдущую версию как новую карточку"
-                }
+                title={m.recoverCopyTooltip}
                 onClick={() => onRecoverCopy(y.seq!)}
               >
                 <History />
-                {lang === "en" ? "Recover copy" : "Вернуть копию"}
+                {m.recoverCopy}
               </button>
             )}
             {i === 0 &&
@@ -113,7 +102,7 @@ export function ActivityView({
               hasUndo && (
               <button onClick={onUndo}>
                 <Undo2 />
-                {t[28]}
+                {m.undo}
               </button>
             )}
           </div>

@@ -9,8 +9,8 @@ import {
 } from "../../../packages/contracts/search";
 import { defaults as defaultShortcuts } from "../../../packages/contracts/shortcuts";
 import { emptyDraft, live } from "../lib/api";
-import { day, words } from "../lib/data";
-import { getMessages } from "../locales";
+import { day } from "../lib/data";
+import { msg, getMessages } from "../locales";
 import { useLibrarySync } from "../hooks/use-library-sync";
 import { useDerivedView } from "../hooks/use-derived-view";
 import { useFolderActions } from "../hooks/use-folder-actions";
@@ -59,7 +59,6 @@ export function useAppController(initial: Snapshot) {
     setErrorState(msg);
     if (msg) showToast(msg, undefined, undefined, undefined, "error");
   };
-  const t = words[lang];
   const m = getMessages(lang);
   const sync = useLibrarySync(initial, lang, m.saveFailed, setError);
   const { db, indexRev, inboxInfo, deliveryError, applyRemote, change, save } =
@@ -135,7 +134,7 @@ export function useAppController(initial: Snapshot) {
     db,
     indexRev,
     lang,
-    t,
+    m,
     view,
     q,
     searchFilters,
@@ -201,7 +200,7 @@ export function useAppController(initial: Snapshot) {
   const folderActions = useFolderActions({
     db,
     ru: derived.ru,
-    t,
+    m,
     busy,
     writing,
     originalNotes,
@@ -221,7 +220,7 @@ export function useAppController(initial: Snapshot) {
   });
   const focusRecordRef = useRef<((prev: Card | undefined, next: Card) => void) | undefined>(undefined);
   const mutations = useCardMutations({
-    db, lang, ru: derived.ru, t, busy, modal, draft, original, inboxInfo,
+    db, lang, ru: derived.ru, m, busy, modal, draft, original, inboxInfo,
     container, quickId, calendar: derived.calendar, organizing,
     searching: derived.searching, view, validDestination: derived.validDestination,
     matches: derived.matches, reveal, go, saveFolder: folderActions.saveFolder,
@@ -232,7 +231,7 @@ export function useAppController(initial: Snapshot) {
   const bulk = useBulkActions({
     db,
     ru: derived.ru,
-    t,
+    m,
     busy,
     selection,
     validDestination: derived.validDestination,
@@ -366,7 +365,7 @@ export function useAppController(initial: Snapshot) {
 
   const focusTimer = useFocusTimer({
     db, ru: derived.ru, notificationsEnabled: prefs.notifications, applyRemote, save,
-    onToast: (title, body) => showToast(title, body, () => go("focus"), derived.ru ? "Открыть" : "Open", "timer"),
+    onToast: (title, body) => showToast(title, body, () => go("focus"), msg(derived.ru).filesOpen, "timer"),
   });
   useEffect(() => { focusRecordRef.current = focusTimer.recordCardChange; }, [focusTimer.recordCardChange]);
 
@@ -376,7 +375,7 @@ export function useAppController(initial: Snapshot) {
   });
 
   return {
-    desktop, prefs, lang, setLang, error, setError, t, m, db, inboxInfo, today, focusTimer,
+    desktop, prefs, lang, setLang, error, setError, m, db, inboxInfo, today, focusTimer,
     tasksMode, setTasksMode, toast, dismissToast, copyIds, copyAiContext,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
     setFolderDeletion, reviewSeq, reviewEvent,

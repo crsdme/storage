@@ -1,3 +1,4 @@
+import { msg } from "./locales";
 import type React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -74,7 +75,7 @@ if (live) {
 
 function AppShell() {
   const c = useLibrary();
-  const { derived, m, t, db, mutations, folderActions, bulk } = c;
+  const { derived, m, db, mutations, folderActions, bulk } = c;
 
   return (
     <main
@@ -100,7 +101,7 @@ function AppShell() {
         desktop={c.desktop}
         ru={derived.ru}
         lang={c.lang}
-        t={t}
+        m={m}
         q={c.q}
         inputRef={c.input}
         shortcuts={c.shortcuts}
@@ -174,7 +175,7 @@ function AppShell() {
       <div className="workspace" hidden={c.modal === "settings"}>
         <WorkspaceHeader
           side={c.side}
-          t={t}
+          m={m}
           crumb={derived.name(derived.current?.[2]) || "Storage"}
           title={derived.title}
           activity={derived.activity || derived.trash}
@@ -195,7 +196,7 @@ function AppShell() {
             db={db}
             lang={c.lang}
             ru={derived.ru}
-            t={t}
+            m={m}
             live={live}
             title={derived.title}
             view={c.view}
@@ -228,8 +229,8 @@ function AppShell() {
             focusView={<FocusView focus={c.focusTimer} cards={db.items} onOpenCard={c.openRelated} lang={c.lang} ru={derived.ru} />}
             tasksModeBar={c.view === "tasks" && !derived.searching ? (
               <div className="fileModes">
-                <button type="button" aria-pressed={c.tasksMode === "all"} onClick={() => c.setTasksMode("all")}>{derived.ru ? "Все задачи" : "All tasks"}</button>
-                <button type="button" aria-pressed={c.tasksMode === "unsorted"} onClick={() => c.setTasksMode("unsorted")}>{derived.ru ? "Нерассортированные" : "Unsorted"}{derived.unsortedTasksCount > 0 ? ` (${derived.unsortedTasksCount})` : ""}</button>
+                <button type="button" aria-pressed={c.tasksMode === "all"} onClick={() => c.setTasksMode("all")}>{msg(derived.ru).allTasks}</button>
+                <button type="button" aria-pressed={c.tasksMode === "unsorted"} onClick={() => c.setTasksMode("unsorted")}>{msg(derived.ru).unsorted}{derived.unsortedTasksCount > 0 ? ` (${derived.unsortedTasksCount})` : ""}</button>
               </div>
             ) : null}
             trashView={<TrashView />}
@@ -338,7 +339,7 @@ function AppShell() {
         <AppPopup
           popup={c.popup}
           ru={derived.ru}
-          t={t}
+          m={m}
           moreLabel={m.moreActions}
           paletteLabel={m.commandsPalette}
           filterLabel={m.searchFilters}
@@ -399,7 +400,7 @@ function AppShell() {
         db={db}
         lang={c.lang}
         ru={derived.ru}
-        t={t}
+        m={m}
         modal={c.modal}
         busy={c.busy}
         confirmation={c.confirmation}

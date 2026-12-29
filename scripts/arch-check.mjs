@@ -13,6 +13,12 @@ const ALLOWED_WEB_ROOT = new Set([
   "style.css",
   "workspace.css",
 ]);
+const ALLOWED_CYRILLIC_FILES = new Set([
+  "apps/web/lib/quick-parse.ts",
+  "apps/web/lib/similarity.ts",
+  "apps/web/features/board/board-columns.tsx",
+  "apps/web/features/settings/settings-panel.tsx",
+]);
 
 const errors = [];
 
@@ -61,6 +67,27 @@ for (const file of files) {
     errors.push(
       `${rel}: ${lines} lines exceeds limit of ${limit}. Split into focused modules.`,
     );
+  }
+
+  if (rel.startsWith("apps/web/") && !rel.startsWith("apps/web/locales/")) {
+    if (/\bwords\s*\[/.test(text)) {
+      errors.push(`${rel}: legacy words[] indexing is forbidden; use apps/web/locales.`);
+    }
+    if (/\bru\s*\?/.test(text) || /\blang\s*===\s*["'](?:ru|en)["']\s*\?/.test(text)) {
+      errors.push(
+        `${rel}: inline i18n ternaries (ru ? ... / lang === "ru" ?) are forbidden; add keys to apps/web/locales/{en,ru}/*.ts and use msg()/t().`,
+      );
+    }
+    if (!ALLOWED_CYRILLIC_FILES.has(rel)) {
+      const hasCyrillicString = text
+        .split(/\r?\n/)
+        .some((line) => !/^\s*\/\//.test(line) && /[А-Яа-яЁё]/.test(line));
+      if (hasCyrillicString) {
+        errors.push(
+          `${rel}: hardcoded Cyrillic strings outside apps/web/locales/ are forbidden; move translations to locales/{en,ru}/*.ts.`,
+        );
+      }
+    }
   }
 
   for (const imp of importsOf(file, text)) {

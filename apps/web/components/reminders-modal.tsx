@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React from "react";
 import { X } from "lucide-react";
 import type { Card } from "../../../packages/contracts";
@@ -24,29 +25,23 @@ export function RemindersView(p: Props) {
     <div className="form agenda">
       {p.deliveryError && (
         <p role="alert">
-          {ru
-            ? "Windows не приняла уведомление. Попробуем снова."
-            : "Windows notification failed. Storage will retry."}
+          {msg(ru).cardsWindowsNotificationFailedStorage}
         </p>
       )}
       {!p.notificationsEnabled && (
         <small>
-          {ru
-            ? "Уведомления Windows выключены"
-            : "Windows notifications are off"}
+          {msg(ru).cardsWindowsNotificationsAreOff}
         </small>
       )}
       {p.alarms.length === 0 && (
         <p>
-          {ru
-            ? "Напоминаний пока нет. Укажите дату и время в карточке."
-            : "No reminders yet. Set a date and time when editing a card."}
+          {msg(ru).cardsNoRemindersYetSet}
         </p>
       )}
       {(
         [
-          [ru ? "Прошедшие" : "Earlier", p.past.slice().reverse()],
-          [ru ? "Предстоящие" : "Upcoming", p.upcoming],
+          [msg(ru).cardsEarlier, p.past.slice().reverse()],
+          [msg(ru).cardsUpcoming, p.upcoming],
         ] as [string, AlarmCard[]][]
       ).map(
         ([label, group]) =>
@@ -67,7 +62,7 @@ export function RemindersView(p: Props) {
                     </small>
                   </button>
                   <button
-                    title={ru ? "Снять напоминание" : "Clear reminder"}
+                    title={msg(ru).cardsClearReminder}
                     onClick={() => p.onClear(item)}
                   >
                     <X />

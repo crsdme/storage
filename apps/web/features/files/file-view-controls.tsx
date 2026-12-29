@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, LayoutGrid, List } from "lucide-react";
 import type { FileLayout } from "../../../../packages/contracts";
-import { getMessages } from "../../locales";
+import { getIntlLocale, msg, getMessages } from "../../locales";
 import type { FileEntry } from "./file-folder-tiles";
 
 export type FileViewMode = "grid" | "list";
@@ -48,13 +48,13 @@ export function hasKnownSize(size: number | undefined): size is number {
 }
 
 export function formatFileSize(size: number | undefined, ru: boolean): string {
-  if (!hasKnownSize(size)) return getMessages(ru ? "ru" : "en").fileSizeUnknown;
-  if (size < 1024) return `${size} ${ru ? "Б" : "B"}`;
+  if (!hasKnownSize(size)) return getMessages(ru).fileSizeUnknown;
+  if (size < 1024) return `${size} ${msg(ru).filesB}`;
   if (size < 1048576)
-    return `${Math.max(1, Math.round(size / 1024))} ${ru ? "КБ" : "KB"}`;
+    return `${Math.max(1, Math.round(size / 1024))} ${msg(ru).filesKb}`;
   if (size < 1073741824)
-    return `${(size / 1048576).toFixed(1)} ${ru ? "МБ" : "MB"}`;
-  return `${(size / 1073741824).toFixed(1)} ${ru ? "ГБ" : "GB"}`;
+    return `${(size / 1048576).toFixed(1)} ${msg(ru).filesMb}`;
+  return `${(size / 1073741824).toFixed(1)} ${msg(ru).filesGb}`;
 }
 
 export function sortFileFolders(
@@ -63,7 +63,7 @@ export function sortFileFolders(
   dir: FileSortDir,
   ru: boolean,
 ): FileLayout["folders"][number][] {
-  const locale = ru ? "ru" : "en";
+  const locale = getIntlLocale(ru);
   const sign = sort === "name" && dir === "desc" ? -1 : 1;
   return [...folders].sort((a, b) => {
     const cmp = a.name.localeCompare(b.name, locale, {
@@ -81,7 +81,7 @@ export function sortFileEntries(
   dir: FileSortDir,
   ru: boolean,
 ): FileEntry[] {
-  const locale = ru ? "ru" : "en";
+  const locale = getIntlLocale(ru);
   const sign = dir === "desc" ? -1 : 1;
   const compareNames = (a: FileEntry, b: FileEntry) => {
     const byFile = a.file.name.localeCompare(b.file.name, locale, {
@@ -131,7 +131,7 @@ export function FileViewControls({
   disabled: boolean;
   onChange: (next: FileViewPrefs) => void;
 }) {
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
   const dirLabel = prefs.dir === "asc" ? m.fileSortAsc : m.fileSortDesc;
   const DirIcon = prefs.dir === "asc" ? ArrowUp : ArrowDown;
 

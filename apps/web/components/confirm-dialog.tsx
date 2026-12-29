@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 
@@ -54,7 +55,7 @@ export function ConfirmDialog({
       {error && <p role="alert">{error}</p>}
       <footer>
         <button disabled={busy} onClick={close}>
-          {ru ? "Отмена" : "Cancel"}
+          {msg(ru).cancel}
         </button>
         <button className="confirmAction" disabled={busy} onClick={accept}>
           {request.trash && <Trash2 />}

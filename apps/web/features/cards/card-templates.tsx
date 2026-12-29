@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   BookOpen,
   Bug,
@@ -35,71 +36,53 @@ export function CardTemplates({
     {
       id: "daily",
       icon: CalendarCheck,
-      name: ru ? "План дня" : "Daily plan",
+      name: msg(ru).cardsDailyPlan,
       type: 31,
       tags: ["daily"],
       dueToday: true,
-      body: ru
-        ? "## Главный фокус\n- \n\n## Заметки\n\n## Итоги дня\n"
-        : "## Main focus\n- \n\n## Notes\n\n## End-of-day review\n",
-      steps: ru
-        ? ["Определить 3 главные задачи", "Проверить входящие", "Подвести итоги"]
-        : ["Pick top 3 priorities", "Clear inbox", "Wrap up and review"],
+      body: msg(ru).cardsMainFocusNotesEnd,
+      steps: msg(ru).tplDailySteps.split("\n"),
     },
     {
       id: "meeting",
       icon: Users,
-      name: ru ? "Встреча" : "Meeting",
+      name: msg(ru).cardsMeeting,
       type: 31,
       tags: ["meeting"],
-      body: ru
-        ? "## Участники\n- \n\n## Повестка\n- \n\n## Решения\n- "
-        : "## Participants\n- \n\n## Agenda\n- \n\n## Decisions\n- ",
-      steps: ru
-        ? ["Подготовить повестку", "Зафиксировать договорённости", "Разослать итоги"]
-        : ["Prepare the agenda", "Capture action items", "Share meeting notes"],
+      body: msg(ru).cardsParticipantsAgendaDecisions,
+      steps: msg(ru).tplMeetingSteps.split("\n"),
     },
     {
       id: "bug",
       icon: Bug,
-      name: ru ? "Баг" : "Bug fix",
+      name: msg(ru).cardsBugFix,
       type: 31,
       tags: ["bug"],
-      body: ru
-        ? "## Как воспроизвести\n1. \n\n## Ожидаемый результат\n\n## Фактический результат\n"
-        : "## Steps to reproduce\n1. \n\n## Expected result\n\n## Actual result\n",
-      steps: ru
-        ? ["Воспроизвести ошибку", "Исправить", "Проверить исправление"]
-        : ["Reproduce the issue", "Fix the issue", "Verify the fix"],
+      body: msg(ru).cardsStepsToReproduce1,
+      steps: msg(ru).tplBugSteps.split("\n"),
     },
     {
       id: "idea",
       icon: Lightbulb,
-      name: ru ? "Фича / Идея" : "Feature spec",
+      name: msg(ru).cardsFeatureSpec,
       type: 31,
       tags: ["idea"],
-      body: ru
-        ? "## Проблема\n\n## Решение\n\n## Критерии готовности\n- "
-        : "## Problem\n\n## Proposed solution\n\n## Acceptance criteria\n- ",
-      steps: ru
-        ? ["Продумать сценарии", "Реализовать", "Протестировать"]
-        : ["Outline user flow", "Implement", "Test"],
+      body: msg(ru).cardsProblemProposedSolutionAcceptance,
+      steps: msg(ru).tplFeatureSteps.split("\n"),
     },
     {
       id: "note",
       icon: BookOpen,
-      name: ru ? "Конспект" : "Study note",
+      name: msg(ru).cardsStudyNote,
       type: 32,
       tags: ["notes"],
-      body: ru
-        ? "## Ключевые мысли\n- \n\n## Вопросы\n- \n\n## Источники\n- "
-        : "## Key takeaways\n- \n\n## Open questions\n- \n\n## References\n- ",
+      body: msg(ru).cardsKeyTakeawaysOpenQuestions,
     },
   ];
 
   return (
-    <div className="templateChips" role="group" aria-label={ru ? "Шаблоны" : "Templates"}>
-      <span className="templateChipsLabel">{ru ? "Шаблон:" : "Template:"}</span>
+    <div className="templateChips" role="group" aria-label={msg(ru).cardsTemplates}>
+      <span className="templateChipsLabel">{msg(ru).cardsTemplate}</span>
       {templates.map((tpl) => {
         const Icon = tpl.icon;
         return (

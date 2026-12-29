@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import {
   CheckSquare,
   Code,
@@ -59,21 +60,21 @@ function slashCommands(ru: boolean): Suggestion[] {
   return [
     {
       id: "todo",
-      label: ru ? "Чеклист" : "Checklist",
+      label: msg(ru).cardsChecklist,
       hint: "/todo",
       icon: CheckSquare,
       insert: "- [ ] ",
     },
     {
       id: "h2",
-      label: ru ? "Заголовок" : "Heading",
+      label: msg(ru).cardsHeading,
       hint: "/h2",
       icon: Heading2,
       insert: "## ",
     },
     {
       id: "code",
-      label: ru ? "Блок кода" : "Code block",
+      label: msg(ru).cardsCodeBlock,
       hint: "/code",
       icon: Code,
       insert: "```\n\n```",
@@ -81,23 +82,21 @@ function slashCommands(ru: boolean): Suggestion[] {
     },
     {
       id: "table",
-      label: ru ? "Таблица" : "Table",
+      label: msg(ru).cardsTable,
       hint: "/table",
       icon: Table,
-      insert: ru
-        ? "| Колонка 1 | Колонка 2 |\n| --- | --- |\n|  |  |"
-        : "| Column 1 | Column 2 |\n| --- | --- |\n|  |  |",
+      insert: msg(ru).cardsColumn1Column2,
     },
     {
       id: "callout",
-      label: ru ? "Выноска" : "Callout",
+      label: msg(ru).cardsCallout,
       hint: "/callout",
       icon: MessageSquareQuote,
       insert: "> [!NOTE]\n> ",
     },
     {
       id: "divider",
-      label: ru ? "Разделитель" : "Divider",
+      label: msg(ru).cardsDivider,
       hint: "/hr",
       icon: Minus,
       insert: "\n---\n",

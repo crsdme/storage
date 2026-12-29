@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { Check, X } from "lucide-react";
 import {
   labelColors,
@@ -31,8 +32,8 @@ export function ColorPicker({
 }: Props & {
   change: (color: LabelColor | null) => void;
 }) {
-  const label = ru ? "Цвет метки" : "Label color";
-  const clear = ru ? "Без метки" : "No label";
+  const label = msg(ru).cardsLabelColor;
+  const clear = msg(ru).cardsNoLabel;
   return (
     <div className="prop">
       <span>{label}</span>

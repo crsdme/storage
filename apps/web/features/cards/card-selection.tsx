@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Copy, FolderInput, ListChecks, Trash2, X } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
@@ -64,7 +65,7 @@ export function SelectionButton({
   disabled: boolean;
   toggle: () => void;
 }) {
-  const label = lang === "ru" ? "Выделить карточки" : "Select cards";
+  const label = msg(lang).selectCards;
   return (
     <button
       title={label}
@@ -95,25 +96,25 @@ export function SelectionBar({
   clear: () => void;
 }) {
   const ru = lang === "ru";
-  const clearLabel = ru ? "Снять выделение" : "Clear selection";
+  const clearLabel = msg(ru).cardsClearSelection;
   return (
     <div
       className="selectionBar"
       role="group"
-      aria-label={ru ? "Выбранные карточки" : "Selected cards"}
+      aria-label={msg(ru).cardsSelectedCards}
     >
       <span role="status">
-        {ru ? `Выбрано: ${count}` : `Selected: ${count}`}
+        {t(ru, "selectedCount", { count })}
       </span>
       {copyIds && (
         <button disabled={!count || busy} onClick={copyIds}>
           <Copy />
-          {ru ? "Копировать ID" : "Copy IDs"}
+          {msg(ru).cardsCopyIds}
         </button>
       )}
       <button disabled={!count || busy} onClick={move}>
         <FolderInput />
-        {ru ? "Переместить выбранное" : "Move selected"}
+        {msg(ru).cardsMoveSelected}
       </button>
       <button
         className="removeSelected"
@@ -121,7 +122,7 @@ export function SelectionBar({
         onClick={remove}
       >
         <Trash2 />
-        {ru ? "Удалить выбранное" : "Delete selected"}
+        {msg(ru).deleteSelected}
       </button>
       <button title={clearLabel} disabled={busy} onClick={clear}>
         <X />

@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { ChevronDown, ChevronRight, History, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { Activity, Card } from "../../../../packages/contracts";
@@ -10,38 +11,38 @@ type DiffRow = {
 };
 
 function statusText(card: Card, ru: boolean) {
-  if (card.type !== 31) return ru ? "Заметка" : "Note";
-  if (card.done) return ru ? "Готово" : "Done";
-  if (card.inProgress) return ru ? "В работе" : "In progress";
-  return ru ? "К выполнению" : "To do";
+  if (card.type !== 31) return msg(ru).note;
+  if (card.done) return msg(ru).done;
+  if (card.inProgress) return msg(ru).viewsInProgress;
+  return msg(ru).viewsToDo;
 }
 
 function buildDiff(prev: Card, current: Card, ru: boolean): DiffRow[] {
   const rows: DiffRow[] = [];
   if (prev.name !== current.name) {
     rows.push({
-      label: ru ? "Заголовок" : "Title",
+      label: msg(ru).cardsTitle,
       before: prev.name,
       after: current.name,
     });
   }
   if ((prev.body || "") !== (current.body || "")) {
     rows.push({
-      label: ru ? "Описание" : "Description",
+      label: msg(ru).description,
       before: (prev.body || "").slice(0, 180) || "—",
       after: (current.body || "").slice(0, 180) || "—",
     });
   }
   if (statusText(prev, ru) !== statusText(current, ru)) {
     rows.push({
-      label: ru ? "Статус" : "Status",
+      label: msg(ru).viewsStatus,
       before: statusText(prev, ru),
       after: statusText(current, ru),
     });
   }
   if ((prev.due || "") !== (current.due || "")) {
     rows.push({
-      label: ru ? "Срок" : "Due",
+      label: msg(ru).viewsDue,
       before: prev.due || "—",
       after: current.due || "—",
     });
@@ -50,7 +51,7 @@ function buildDiff(prev: Card, current: Card, ru: boolean): DiffRow[] {
   const curTags = (current.tags ?? []).join(", ");
   if (prevTags !== curTags) {
     rows.push({
-      label: ru ? "Теги" : "Tags",
+      label: msg(ru).cardsTags,
       before: prevTags || "—",
       after: curTags || "—",
     });
@@ -59,14 +60,14 @@ function buildDiff(prev: Card, current: Card, ru: boolean): DiffRow[] {
   const curSteps = (current.steps ?? []).length;
   if (prevSteps !== curSteps) {
     rows.push({
-      label: ru ? "Шаги" : "Steps",
+      label: msg(ru).cardsSteps,
       before: String(prevSteps),
       after: String(curSteps),
     });
   }
   if (prev.files.length !== current.files.length) {
     rows.push({
-      label: ru ? "Вложения" : "Attachments",
+      label: msg(ru).attachments,
       before: String(prev.files.length),
       after: String(current.files.length),
     });
@@ -117,9 +118,7 @@ export function CardHistory({
       setCache((c) => ({ ...c, [seq]: prev }));
     } catch {
       onError(
-        ru
-          ? "Не удалось загрузить предыдущую версию."
-          : "Could not load the previous version.",
+        msg(ru).cardsCouldNotLoadThe,
       );
       setExpandedSeq(null);
     } finally {
@@ -138,9 +137,7 @@ export function CardHistory({
         {open ? <ChevronDown /> : <ChevronRight />}
         <History />
         <span>
-          {ru
-            ? `История версий (${versions.length})`
-            : `Version history (${versions.length})`}
+          {t(ru, "versionHistoryCount", { count: versions.length })}
         </span>
       </button>
       {open && (
@@ -157,7 +154,7 @@ export function CardHistory({
                   onClick={() => void toggleVersion(ev.seq)}
                 >
                   <span className="cardHistoryWho">
-                    {ev.author === "You" ? (ru ? "Вы" : "You") : ev.author}
+                    {ev.author === "You" ? (msg(ru).you) : ev.author}
                   </span>
                   <span className="cardHistoryTime">
                     {ev.time ? when(ev.time) : ""}
@@ -166,7 +163,7 @@ export function CardHistory({
                 {isExpanded && (
                   <div className="cardHistoryDiff">
                     {loadingSeq === ev.seq ? (
-                      <small>{ru ? "Загрузка…" : "Loading…"}</small>
+                      <small>{msg(ru).cardsLoading}</small>
                     ) : prev ? (
                       <>
                         {diffs.length ? (
@@ -179,9 +176,7 @@ export function CardHistory({
                           ))
                         ) : (
                           <small>
-                            {ru
-                              ? "Совпадает с текущей версией"
-                              : "Matches current version"}
+                            {msg(ru).cardsMatchesCurrentVersion}
                           </small>
                         )}
                         <button
@@ -196,9 +191,7 @@ export function CardHistory({
                           }
                         >
                           <RotateCcw />
-                          {ru
-                            ? "Восстановить эту версию"
-                            : "Restore this version"}
+                          {msg(ru).cardsRestoreThisVersion}
                         </button>
                       </>
                     ) : null}

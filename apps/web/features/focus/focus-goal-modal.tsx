@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useEffect, useState } from "react";
 import { Save, X } from "lucide-react";
 import type { FocusData } from "../../../../packages/contracts";
@@ -6,14 +7,13 @@ import { Choice } from "../../components/inputs";
 const GOAL_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
 
 function goalLabel(mins: number, ru: boolean) {
-  if (mins < 60) return ru ? `${mins} мин` : `${mins} minutes`;
+  if (mins < 60) return t(ru, "focusMinutesFull", { mins });
   const h = mins / 60;
   if (Number.isInteger(h)) {
-    return ru
-      ? `${h} ${h === 1 ? "час" : h < 5 ? "часа" : "часов"}`
-      : `${h} ${h === 1 ? "hour" : "hours"}`;
+    const key = h === 1 ? "focusHourOne" : h < 5 ? "focusHourFew" : "focusHourMany";
+    return t(ru, key, { h });
   }
-  return ru ? `${h} часа` : `${h} hours`;
+  return t(ru, "focusHoursFrac", { h });
 }
 
 export function FocusGoalModal({
@@ -75,14 +75,14 @@ export function FocusGoalModal({
         className="focusGoalDialog"
         role="dialog"
         aria-modal="true"
-        aria-label={ru ? "Изменить дневную цель" : "Edit your daily goal"}
+        aria-label={msg(ru).focusEditYourDailyGoal}
       >
         <div className="focusGoalModalBody">
-          <h2>{ru ? "Изменить дневную цель" : "Edit your daily goal"}</h2>
+          <h2>{msg(ru).focusEditYourDailyGoal}</h2>
           <div className="focusGoalField">
-            <span>{ru ? "Дневная цель" : "Daily goal"}</span>
+            <span>{msg(ru).focusDailyGoal}</span>
             <Choice
-              label={ru ? "Дневная цель" : "Daily goal"}
+              label={msg(ru).focusDailyGoal}
               value={String(goal)}
               options={goalChoices}
               change={(v) => setGoal(Number(v))}
@@ -90,15 +90,11 @@ export function FocusGoalModal({
           </div>
           <div className="focusGoalField">
             <span>
-              {ru
-                ? "Сбрасывать дневной прогресс в"
-                : "Clear daily progress at"}
+              {msg(ru).focusClearDailyProgressAt}
             </span>
             <Choice
               label={
-                ru
-                  ? "Сбрасывать дневной прогресс в"
-                  : "Clear daily progress at"
+                msg(ru).focusClearDailyProgressAt
               }
               value={String(resetHour)}
               options={hourChoices}
@@ -112,9 +108,7 @@ export function FocusGoalModal({
               onChange={(e) => setIncludeWeekends(e.target.checked)}
             />
             <span>
-              {ru
-                ? "Учитывать выходные в серии дней"
-                : "Include weekends in streaks"}
+              {msg(ru).focusIncludeWeekendsInStreaks}
             </span>
           </label>
           <div className="focusGoalActions">
@@ -131,11 +125,11 @@ export function FocusGoalModal({
               }}
             >
               <Save />
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
             <button type="button" onClick={onClose}>
               <X />
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
           </div>
         </div>

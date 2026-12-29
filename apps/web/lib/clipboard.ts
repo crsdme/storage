@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import type { Card } from "../../../packages/contracts";
 import { formatCardContextForAi } from "./ai-context";
 
@@ -25,19 +26,13 @@ export function createCopyActions(opts: {
   return {
     copyIds(ids: Card["id"][]) {
       const text = ids.map(String).join(", ");
-      const title = opts.ru
-        ? ids.length > 1
-          ? "ID скопированы"
-          : "ID скопирован"
-        : ids.length > 1
-          ? "IDs copied"
-          : "ID copied";
+      const title = ids.length > 1 ? msg(opts.ru).idsCopied : msg(opts.ru).idCopied;
       copyTextWithFeedback(
         text,
         () => opts.showToast(title, text),
         () =>
           opts.setError(
-            opts.ru ? "Не удалось скопировать ID." : "Could not copy ID.",
+            msg(opts.ru).couldNotCopyId,
           ),
       );
     },
@@ -47,17 +42,13 @@ export function createCopyActions(opts: {
         opts.pathLabel(card.folder),
         opts.items,
       );
-      const title = opts.ru
-        ? "Контекст для AI скопирован"
-        : "AI context copied";
+      const title = msg(opts.ru).aiContextCopied;
       copyTextWithFeedback(
         text,
         () => opts.showToast(title, card.name),
         () =>
           opts.setError(
-            opts.ru
-              ? "Не удалось скопировать контекст."
-              : "Could not copy context.",
+            msg(opts.ru).couldNotCopyContext,
           ),
       );
     },

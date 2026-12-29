@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { msg } from "../../locales";
+import { useState } from "react";
 import { ChevronRight, GitFork, Link2, X } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
 import { collectBacklinks, collectOutgoingLinks } from "../../lib/wiki-links";
@@ -32,27 +33,25 @@ export function LinkEditor({
             .includes(term),
       )
     : [];
-  const label = ru ? "Добавить ссылку на карточку" : "Link a card";
+  const label = msg(ru).cardsLinkACard;
   return (
     <details className="cardLinks">
       <summary>
         <ChevronRight className="disclosureChevron" />
         <Link2 />
-        <span>{ru ? "Ссылки на карточки" : "Card links"}</span>
+        <span>{msg(ru).cardsCardLinks}</span>
         <small className="countPill">{ids.length}</small>
       </summary>
       {ids.map((id) => {
         const target = cards.find((item) => item.id === id);
         const title = target
           ? target.name + " · " + pathLabel(target.folder)
-          : ru
-            ? "Карточка недоступна"
-            : "Card unavailable";
+          : msg(ru).cardsCardUnavailable;
         return (
           <button
             type="button"
             key={id}
-            aria-label={(ru ? "Убрать ссылку" : "Remove link") + " · " + title}
+            aria-label={(msg(ru).cardsRemoveLink) + " · " + title}
             onClick={() => change(ids.filter((key) => key !== id))}
           >
             <span>{title}</span>
@@ -71,7 +70,7 @@ export function LinkEditor({
         }}
       />
       {term && !options.length && (
-        <small>{ru ? "Нет совпадений" : "No matches"}</small>
+        <small>{msg(ru).viewsNoMatches}</small>
       )}
       <div className="linkResults">
         {options.map((item) => (
@@ -125,14 +124,14 @@ function LinkGraph({
       <summary>
         <ChevronRight className="disclosureChevron" />
         <GitFork />
-        <span>{ru ? "Граф связей" : "Link graph"}</span>
+        <span>{msg(ru).cardsLinkGraph}</span>
         <small className="countPill">{incoming.length + outgoing.length}</small>
       </summary>
       <svg
         className="linkGraph"
         viewBox={`0 0 340 ${height}`}
         role="img"
-        aria-label={ru ? "Граф связей карточки" : "Card link graph"}
+        aria-label={msg(ru).cardsCardLinkGraph}
       >
         {left.map((item, idx) => {
           const y = yPos(idx, left.length);
@@ -224,13 +223,13 @@ export function CardLinks({
     <div className="cardLinks">
       {!!outgoing.length && (
         <section>
-          <h4>{ru ? "Ссылки на карточки" : "Card links"}</h4>
+          <h4>{msg(ru).cardsCardLinks}</h4>
           {outgoing.map((entry) =>
             entry.card ? (
               link(entry.card, entry.via, entry.key)
             ) : (
               <small key={entry.key}>
-                {ru ? "Карточка недоступна" : "Card unavailable"}
+                {msg(ru).cardsCardUnavailable}
               </small>
             ),
           )}
@@ -238,7 +237,7 @@ export function CardLinks({
       )}
       {!!incoming.length && (
         <section>
-          <h4>{ru ? "Обратные ссылки" : "Backlinks"}</h4>
+          <h4>{msg(ru).cardsBacklinks}</h4>
           {incoming.map((entry) => link(entry.card, entry.via))}
         </section>
       )}

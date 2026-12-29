@@ -1,21 +1,22 @@
+import { msg, type MessageKey } from "../locales";
 import type { Card, LabelColor } from "../../../packages/contracts";
 
-export const colorPalette = {
-  red: ["#ff7979", "Red", "Красный"],
-  yellow: ["#f4c453", "Yellow", "Жёлтый"],
-  green: ["#53ce96", "Green", "Зелёный"],
-  blue: ["#76a8ff", "Blue", "Синий"],
-  purple: ["#ba92ff", "Purple", "Фиолетовый"],
-} as const;
+export const colorPalette: Record<LabelColor, readonly [string, MessageKey]> = {
+  red: ["#ff7979", "colorRed"],
+  yellow: ["#f4c453", "colorYellow"],
+  green: ["#53ce96", "colorGreen"],
+  blue: ["#76a8ff", "colorBlue"],
+  purple: ["#ba92ff", "colorPurple"],
+};
 
 export function colorName(color: LabelColor, ru: boolean) {
-  return colorPalette[color][ru ? 2 : 1];
+  return msg(ru)[colorPalette[color][1]];
 }
 
 export function repeatName(value: NonNullable<Card["repeat"]>, ru: boolean) {
   return {
-    daily: ru ? "Ежедневно" : "Daily",
-    weekly: ru ? "Еженедельно" : "Weekly",
-    monthly: ru ? "Ежемесячно" : "Monthly",
+    daily: msg(ru).daily,
+    weekly: msg(ru).weekly,
+    monthly: msg(ru).monthly,
   }[value];
 }

@@ -1,7 +1,8 @@
+import { msg } from "../locales";
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
-import { words } from "../lib/data";
+import { getMessages } from "../lib/data";
 
 import {
   defaults,
@@ -57,15 +58,15 @@ export function ShortcutSettings({
   const [recording, record] = useState<Command | null>(null);
   const [error, setError] = useState("");
   const ru = lang === "ru";
-  const t = words[lang];
+  const m = getMessages(lang);
   const labels: Record<Command, string> = {
     commands: paletteLabel,
-    search: t[30],
-    newCard: t[35],
-    sidebar: t[61],
-    settings: t[7],
-    expandQuick: ru ? "Открыть быстрый ввод в редакторе" : "Expand quick entry",
-    saveEditor: ru ? "Сохранить карточку или папку" : "Save card or folder",
+    search: m.searchAllFolders,
+    newCard: m.newItem,
+    sidebar: m.toggleSidebar,
+    settings: m.settings,
+    expandQuick: msg(ru).viewsExpandQuickEntry,
+    saveEditor: msg(ru).viewsSaveCardOrFolder,
   };
   return (
     <div className="shortcuts">
@@ -96,15 +97,11 @@ export function ShortcutSettings({
               const binding = fromEvent(event.nativeEvent);
               if (!allowed(binding)) {
                 setError(
-                  ru
-                    ? "Выберите Ctrl или Ctrl+Shift с буквой, Enter или запятой. Сочетания для правки текста зарезервированы."
-                    : "Use Ctrl or Ctrl+Shift with a letter, Enter or comma. Text editing shortcuts are reserved.",
+                  msg(ru).viewsUseCtrlOrCtrl,
                 );
               } else if (conflicts(shortcuts, command, binding)) {
                 setError(
-                  ru
-                    ? "Это сочетание уже используется."
-                    : "This shortcut is already in use.",
+                  msg(ru).viewsThisShortcutIsAlready,
                 );
               } else {
                 update({ ...shortcuts, [command]: binding });
@@ -115,20 +112,18 @@ export function ShortcutSettings({
           >
             <kbd>
               {recording === command
-                ? ru
-                  ? "Нажмите сочетание…"
-                  : "Press a shortcut…"
+                ? msg(ru).viewsPressAShortcut
                 : shortcutLabel(shortcuts[command])}
             </kbd>
           </button>
         </div>
       ))}
       <div>
-        <span>{ru ? "Сохранить быстрый ввод" : "Save quick entry"}</span>
+        <span>{msg(ru).viewsSaveQuickEntry}</span>
         <kbd>Enter</kbd>
       </div>
       <div>
-        <span>{t[44]}</span>
+        <span>{m.close}</span>
         <kbd>Esc</kbd>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -142,9 +137,7 @@ export function ShortcutSettings({
           }}
         >
           <RotateCcw size={14} />
-          {ru
-            ? "Восстановить сочетания по умолчанию"
-            : "Restore default shortcuts"}
+          {msg(ru).viewsRestoreDefaultShortcuts}
         </button>
       </div>
     </div>

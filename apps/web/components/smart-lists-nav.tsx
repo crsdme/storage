@@ -1,3 +1,4 @@
+import { msg, type MessageKey } from "../locales";
 import * as Popover from "@radix-ui/react-popover";
 import { Bookmark, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -10,38 +11,33 @@ import {
   type SmartListMeta,
 } from "../lib/ui-state";
 import { Actions, type Point } from "./commands";
+import type { Messages } from "../locales";
 import { ListIconGlyph, ListMetaPicker } from "./list-meta-picker";
 
 type Preset = {
-  labelRu: string;
-  labelEn: string;
+  labelKey: MessageKey;
   search: SavedSearch;
 };
 
 const SMART_PRESETS: Preset[] = [
   {
-    labelRu: "Неразобранные (Входящие)",
-    labelEn: "Unsorted (Inbox)",
+    labelKey: "smartPresetUnsorted",
     search: { query: "", filter: 9, grid: false, filters: { folder: "inbox" } },
   },
   {
-    labelRu: "Все задачи",
-    labelEn: "All tasks",
+    labelKey: "smartPresetAllTasks",
     search: { query: "", filter: 31, grid: false },
   },
   {
-    labelRu: "Все заметки",
-    labelEn: "All notes",
+    labelKey: "smartPresetAllNotes",
     search: { query: "", filter: 32, grid: false },
   },
   {
-    labelRu: "С изображениями",
-    labelEn: "With images",
+    labelKey: "smartPresetImages",
     search: { query: "", filter: 9, grid: false, filters: { fileType: "image" } },
   },
   {
-    labelRu: "С PDF документами",
-    labelEn: "With PDFs",
+    labelKey: "smartPresetPdfs",
     search: { query: "", filter: 9, grid: false, filters: { fileType: "pdf" } },
   },
 ];
@@ -52,7 +48,7 @@ function smartKey(s: SavedSearch) {
 
 export function SmartListsNav({
   ru,
-  t,
+  m,
   searches,
   savedIndex,
   unpinLabel,
@@ -63,7 +59,7 @@ export function SmartListsNav({
   onHeaderContextMenu,
 }: {
   ru: boolean;
-  t: readonly string[];
+  m: Messages;
   searches: SavedSearch[];
   savedIndex: number;
   unpinLabel: string;
@@ -124,13 +120,13 @@ export function SmartListsNav({
   return (
     <>
       <h4 onContextMenu={onHeaderContextMenu}>
-        {ru ? "Умные списки" : "Smart lists"}
+        {msg(ru).sidebarSmartLists}
         {onAddPreset && (
           <Popover.Root open={open} onOpenChange={setOpen}>
             <Popover.Trigger asChild>
               <button
                 type="button"
-                title={ru ? "Добавить умный список" : "Add smart list"}
+                title={msg(ru).sidebarAddSmartList}
               >
                 <Plus />
               </button>
@@ -145,7 +141,7 @@ export function SmartListsNav({
                 <div className="folderPickerList">
                   {SMART_PRESETS.map((preset) => (
                     <button
-                      key={preset.labelEn}
+                      key={preset.labelKey}
                       type="button"
                       className="folderPickerItem"
                       onClick={() => {
@@ -154,7 +150,7 @@ export function SmartListsNav({
                       }}
                     >
                       <Bookmark />
-                      <span>{ru ? preset.labelRu : preset.labelEn}</span>
+                      <span>{m[preset.labelKey]}</span>
                     </button>
                   ))}
                 </div>
@@ -198,7 +194,11 @@ export function SmartListsNav({
                 fallback={Search}
               />
               <span>{label}</span>
-              {s.filter !== 9 && !meta.name && <small>{t[s.filter]}</small>}
+              {s.filter !== 9 && !meta.name && (
+                <small>
+                  {s.filter === 31 ? m.task : s.filter === 32 ? m.note : s.filter === 33 ? m.file : m.all}
+                </small>
+              )}
             </button>
           </div>
         );
@@ -212,7 +212,7 @@ export function SmartListsNav({
           actions={[
             {
               icon: Pencil,
-              label: ru ? "Редактировать список" : "Edit list",
+              label: msg(ru).sidebarEditList,
               run: () => {
                 const current = metaMap[menu.key] ?? {};
                 setClosing(false);
@@ -256,10 +256,10 @@ export function SmartListsNav({
               className="folderModalDialog"
               role="dialog"
               aria-modal
-              aria-label={ru ? "Редактировать умный список" : "Edit smart list"}
+              aria-label={msg(ru).sidebarEditSmartList}
             >
               <header>
-                <b>{ru ? "Редактировать умный список" : "Edit smart list"}</b>
+                <b>{msg(ru).sidebarEditSmartList}</b>
                 <button type="button" onClick={closeEditor}>
                   <X />
                 </button>
@@ -294,10 +294,10 @@ export function SmartListsNav({
                 />
                 <div className="actions">
                   <button type="button" onClick={closeEditor}>
-                    {ru ? "Отмена" : "Cancel"}
+                    {msg(ru).cancel}
                   </button>
                   <button type="submit" className="primary">
-                    {ru ? "Сохранить" : "Save"}
+                    {msg(ru).save}
                   </button>
                 </div>
               </form>

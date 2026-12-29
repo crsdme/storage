@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { AlignLeft, ExternalLink } from "lucide-react";
 import React, { useRef } from "react";
 import type {
@@ -73,7 +74,7 @@ export function CardProperties({
           : typeof values[prop.id] === "string"
             ? (values[prop.id] as string)
             : "";
-      const options = folderOptions ?? [["inbox", ru ? "Входящие" : "Inbox"]];
+      const options = folderOptions ?? [["inbox", msg(ru).inbox]];
       return (
         <Choice
           folder
@@ -198,7 +199,7 @@ export function CardProperties({
         <TextPropInput
           type="text"
           value={typeof raw === "string" ? raw : ""}
-          placeholder={ru ? "Пусто" : "Empty"}
+          placeholder={msg(ru).cardsEmpty}
           immediate={immediate}
           onSave={(v) => setPropValue(prop.id, v)}
         />
@@ -243,7 +244,7 @@ export function CardProperties({
               href={url}
               target="_blank"
               rel="noreferrer"
-              title={ru ? "Открыть ссылку" : "Open link"}
+              title={msg(ru).cardsOpenLink}
             >
               <ExternalLink />
             </a>

@@ -1,3 +1,4 @@
+import { msg, t, type MessageKey } from "../../locales";
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -14,19 +15,19 @@ import { Choice } from "../../components/inputs";
 import { ListMetaPicker } from "../../components/list-meta-picker";
 import { resolveListIcon } from "../../lib/list-appearance";
 
-const TYPE_LABELS: Record<PropertyType, [string, string]> = {
-  text: ["Text", "Текст"],
-  number: ["Number", "Число"],
-  checkbox: ["Checkbox", "Флажок"],
-  select: ["Select", "Выбор"],
-  multi_select: ["Multi-select", "Мультивыбор"],
-  date: ["Date", "Дата"],
-  url: ["URL", "Ссылка"],
-  relation: ["Relation", "Связь"],
-  list: ["List", "Список"],
-  files: ["Files", "Файлы"],
-  color: ["Color", "Цвет"],
-  reminder: ["Reminder", "Напоминание"],
+const TYPE_LABELS: Record<PropertyType, MessageKey> = {
+  text: "propTypeText",
+  number: "propTypeNumber",
+  checkbox: "propTypeCheckbox",
+  select: "propTypeSelect",
+  multi_select: "propTypeMultiSelect",
+  date: "propTypeDate",
+  url: "propTypeUrl",
+  relation: "propTypeRelation",
+  list: "propTypeList",
+  files: "propTypeFiles",
+  color: "propTypeColor",
+  reminder: "propTypeReminder",
 };
 
 function makeId(prefix: string) {
@@ -64,7 +65,7 @@ export function SettingsSchema({
 
   const typeOptions: [string, string][] = propertyTypes.map((pt) => [
     pt,
-    ru ? TYPE_LABELS[pt][1] : TYPE_LABELS[pt][0],
+    msg(ru)[TYPE_LABELS[pt]],
   ]);
 
   function updateActive(patch: Partial<EntityTypeDefinition>) {
@@ -81,10 +82,10 @@ export function SettingsSchema({
     const id = makeId("type");
     const next: EntityTypeDefinition = {
       id,
-      name: ru ? "Новый тип" : "New type",
+      name: msg(ru).settingsNewType,
       icon: "sparkles",
       properties: [
-        { id: "tags", name: ru ? "Теги" : "Tags", type: "multi_select", options: [] },
+        { id: "tags", name: msg(ru).cardsTags, type: "multi_select", options: [] },
       ],
     };
     setDraft((prev) => ({ ...prev, entityTypes: [...prev.entityTypes, next] }));
@@ -102,7 +103,7 @@ export function SettingsSchema({
     if (!active) return;
     const nextProp: PropertyDefinition = {
       id: makeId("prop"),
-      name: ru ? "Новое поле" : "New property",
+      name: msg(ru).settingsNewProperty,
       type: "text",
     };
     updateActive({ properties: [...active.properties, nextProp] });
@@ -170,7 +171,7 @@ export function SettingsSchema({
         saveDemo({ ...db, schema: next });
         setDraft(next);
       }
-      setNotice({ text: ru ? "Схема сущностей сохранена" : "Entity schema saved" });
+      setNotice({ text: msg(ru).settingsEntitySchemaSaved });
     } catch (e) {
       setNotice({
         text: e instanceof Error ? e.message : String(e),
@@ -190,9 +191,7 @@ export function SettingsSchema({
   return (
     <div className="settingStack">
       <small>
-        {ru
-          ? "Встроенных жёстких сущностей нет — «Задача», «Заметка» и «Файл» являются пресетами, которые можно изменять, дополнять полями или удалять."
-          : "There are no hardcoded entity types — Task, Note, and File are presets you can edit, extend with properties, or remove."}
+        {msg(ru).settingsThereAreNoHardcoded}
       </small>
 
       <div className="schemaTypeTabs">
@@ -212,7 +211,7 @@ export function SettingsSchema({
         })}
         <button type="button" className="schemaTypeAdd" onClick={addEntityType}>
           <Plus />
-          {ru ? "Новый тип" : "New type"}
+          {msg(ru).settingsNewType}
         </button>
       </div>
 
@@ -220,7 +219,7 @@ export function SettingsSchema({
         <div className="settingCard schemaEditorCard">
           <div className="schemaTypeHeader">
             <input
-              aria-label={ru ? "Название типа" : "Type name"}
+              aria-label={msg(ru).settingsTypeName}
               value={active.name}
               maxLength={80}
               onChange={(e) => updateActive({ name: e.target.value })}
@@ -229,7 +228,7 @@ export function SettingsSchema({
               <button
                 type="button"
                 className="dangerBtn"
-                title={ru ? "Удалить тип" : "Delete type"}
+                title={msg(ru).settingsDeleteType}
                 onClick={removeActiveType}
               >
                 <Trash2 />
@@ -247,9 +246,7 @@ export function SettingsSchema({
 
           <label className="settingToggle">
             <span className="settingLabel">
-              {ru
-                ? "Показывать чекбокс в списке вместо иконки"
-                : "Show checkbox in list instead of icon"}
+              {msg(ru).settingsShowCheckboxInList}
             </span>
             <input
               type="checkbox"
@@ -260,10 +257,10 @@ export function SettingsSchema({
           </label>
 
           <div className="schemaPropsHead">
-            <h4>{ru ? "Поля (свойства)" : "Properties"}</h4>
+            <h4>{msg(ru).settingsProperties}</h4>
             <button type="button" onClick={addProperty}>
               <Plus />
-              {ru ? "Добавить поле" : "Add property"}
+              {msg(ru).settingsAddProperty}
             </button>
           </div>
 
@@ -272,13 +269,13 @@ export function SettingsSchema({
               <div className="schemaPropItem" key={prop.id}>
                 <div className="schemaPropRow">
                   <input
-                    aria-label={ru ? "Название поля" : "Property name"}
+                    aria-label={msg(ru).settingsPropertyName}
                     value={prop.name}
                     maxLength={80}
                     onChange={(e) => updateProp(prop.id, { name: e.target.value })}
                   />
                   <Choice
-                    label={ru ? "Тип поля" : "Property type"}
+                    label={msg(ru).settingsPropertyType}
                     value={prop.type}
                     options={typeOptions}
                     change={(v) => updateProp(prop.id, { type: v as PropertyType })}
@@ -288,7 +285,7 @@ export function SettingsSchema({
                     type="button"
                     className="schemaIconBtn"
                     disabled={idx === 0}
-                    title={ru ? "Выше" : "Move up"}
+                    title={msg(ru).viewsMoveUp}
                     onClick={() => moveProp(idx, -1)}
                   >
                     <ArrowUp />
@@ -297,7 +294,7 @@ export function SettingsSchema({
                     type="button"
                     className="schemaIconBtn"
                     disabled={idx === active.properties.length - 1}
-                    title={ru ? "Ниже" : "Move down"}
+                    title={msg(ru).viewsMoveDown}
                     onClick={() => moveProp(idx, 1)}
                   >
                     <ArrowDown />
@@ -305,7 +302,7 @@ export function SettingsSchema({
                   <button
                     type="button"
                     className="schemaIconBtn danger"
-                    title={ru ? "Удалить поле" : "Delete property"}
+                    title={msg(ru).settingsDeleteProperty}
                     onClick={() => removeProp(prop.id)}
                   >
                     <Trash2 />
@@ -315,11 +312,11 @@ export function SettingsSchema({
                 {prop.type === "files" && (
                   <div className="schemaOptionsRow">
                     <Choice
-                      label={ru ? "Количество файлов" : "File count"}
+                      label={msg(ru).settingsFileCount}
                       value={prop.multiple === false ? "single" : "multiple"}
                       options={[
-                        ["multiple", ru ? "Несколько файлов" : "Multiple files"],
-                        ["single", ru ? "Только 1 файл" : "Single file"],
+                        ["multiple", msg(ru).settingsMultipleFiles],
+                        ["single", msg(ru).settingsSingleFile],
                       ]}
                       change={(v) => updateProp(prop.id, { multiple: v === "multiple" })}
                     />
@@ -332,7 +329,7 @@ export function SettingsSchema({
                         {opt.label}
                         <button
                           type="button"
-                          aria-label={ru ? `Удалить ${opt.label}` : `Remove ${opt.label}`}
+                          aria-label={t(ru, "removeOptionLabel", { label: opt.label })}
                           onClick={() => removeOption(prop, opt.id)}
                         >
                           <X />
@@ -341,7 +338,7 @@ export function SettingsSchema({
                     ))}
                     <input
                       className="schemaOptionInput"
-                      placeholder={ru ? "+ Вариант (Enter)" : "+ Option (Enter)"}
+                      placeholder={msg(ru).settingsOptionEnter}
                       value={newOptionByProp[prop.id] ?? ""}
                       onChange={(e) =>
                         setNewOptionByProp((prev) => ({
@@ -372,16 +369,12 @@ export function SettingsSchema({
           onClick={() => void save()}
         >
           {saving
-            ? ru
-              ? "Сохранение…"
-              : "Saving…"
-            : ru
-              ? "Сохранить схему"
-              : "Save schema"}
+            ? msg(ru).settingsSaving
+            : msg(ru).settingsSaveSchema}
         </button>
         <button type="button" disabled={saving || busy} onClick={resetPresets}>
           <RotateCcw />
-          {ru ? "Сбросить к пресетам" : "Reset presets"}
+          {msg(ru).settingsResetPresets}
         </button>
         {notice && (
           <small role={notice.err ? "alert" : "status"}>{notice.text}</small>

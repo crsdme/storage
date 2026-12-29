@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -27,7 +28,7 @@ type ColumnSpec = {
 function columnsForProperty(prop: PropertyDefinition, ru: boolean): ColumnSpec[] {
   if (prop.type === "select") {
     return [
-      { id: "__empty__", label: ru ? "Без значения" : "No value", value: null },
+      { id: "__empty__", label: msg(ru).viewsNoValue, value: null },
       ...(prop.options ?? []).map((o) => ({
         id: o.id,
         label: o.label,
@@ -38,13 +39,13 @@ function columnsForProperty(prop: PropertyDefinition, ru: boolean): ColumnSpec[]
   }
   if (prop.type === "checkbox") {
     return [
-      { id: "false", label: ru ? "Активные" : "Open", value: false },
-      { id: "true", label: ru ? "Готово" : "Done", value: true },
+      { id: "false", label: msg(ru).viewsOpen, value: false },
+      { id: "true", label: msg(ru).done, value: true },
     ];
   }
   if (prop.type === "color") {
     return [
-      { id: "__empty__", label: ru ? "Без метки" : "No label", value: null },
+      { id: "__empty__", label: msg(ru).cardsNoLabel, value: null },
       ...labelColors.map((c) => ({
         id: c,
         label: colorName(c, ru),
@@ -111,9 +112,7 @@ export function MultiKanbanView({
   if (!activeProp) {
     return (
       <p className="kanbanEmptyHint">
-        {ru
-          ? "Добавьте поле типа Выбор, Флажок или Цвет в схему сущности, чтобы группировать карточки на канбане."
-          : "Add a Select, Checkbox, or Color property to your entity schema to group cards on a Kanban board."}
+        {msg(ru).viewsAddASelectCheckbox}
       </p>
     );
   }
@@ -198,7 +197,7 @@ export function MultiKanbanView({
               onClick={() => onNewInColumn(activeProp, col.value)}
             >
               <Plus />
-              {ru ? "Новая карточка" : "New card"}
+              {msg(ru).viewsNewCard}
             </button>
           )}
         </section>

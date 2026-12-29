@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
 import React, { useMemo } from "react";
 import type {
@@ -194,7 +195,7 @@ export function TableView({
           <tr>
             <th className="titleCol">
               <button type="button" onClick={() => onSort("title")}>
-                <span>{ru ? "Название" : "Title"}</span>
+                <span>{msg(ru).title}</span>
                 {view.sortBy === "title" &&
                   (view.sortDir === "desc" ? <ArrowDown /> : <ArrowUp />)}
               </button>
@@ -247,7 +248,7 @@ export function TableView({
         <tfoot>
           <tr>
             <td>
-              {ru ? "Всего" : "Count"}: <b>{cards.length}</b>
+              {msg(ru).viewsCount}: <b>{cards.length}</b>
             </td>
             {columns.map((col) => {
               if (col.type === "number") {
@@ -257,7 +258,7 @@ export function TableView({
                 }, 0);
                 return (
                   <td key={col.id}>
-                    {ru ? "Сумма" : "Sum"}: <b>{Number(sum.toFixed(2))}</b>
+                    {msg(ru).viewsSum}: <b>{Number(sum.toFixed(2))}</b>
                   </td>
                 );
               }

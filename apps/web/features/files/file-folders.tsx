@@ -1,3 +1,4 @@
+import { msg, t, toLang } from "../../locales";
 import { useRef, useState, type MouseEvent } from "react";
 import { Plus } from "lucide-react";
 import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
@@ -139,13 +140,9 @@ export function FileFolders({
   function requestRemoveFolder(folder: FileLayout["folders"][number]) {
     if (hasChildrenOf(folder.id)) return;
     ask({
-      title: ru
-        ? `Удалить папку «${folder.name}»?`
-        : `Delete folder “${folder.name}”?`,
-      message: ru
-        ? "Файлы останутся в карточках и появятся в корне «Моих файлов»."
-        : "Files stay on their cards and return to the top level of My files.",
-      action: ru ? "Удалить папку" : "Delete folder",
+      title: t(ru, "deleteFolderConfirm", { name: folder.name }),
+      message: msg(ru).filesFilesStayOnTheir,
+      action: msg(ru).filesDeleteFolder,
       trash: true,
       accept: async () => {
         await configure({
@@ -279,7 +276,7 @@ export function FileFolders({
         <div
           className="filePath"
           role="group"
-          aria-label={ru ? "Путь к папке" : "Folder path"}
+          aria-label={msg(ru).filesFolderPath}
         >
           {crumb("", root)}
           {path(current).map((f) => crumb(f.id, f.name))}
@@ -295,8 +292,8 @@ export function FileFolders({
             type="button"
             className="fileAddButton"
             disabled={lock}
-            aria-label={ru ? "Действия с папкой" : "Folder actions"}
-            title={ru ? "Новая папка / Добавить файлы" : "New folder / Add files"}
+            aria-label={msg(ru).filesFolderActions}
+            title={msg(ru).filesNewFolderAddFiles}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               setContextMenu({
@@ -343,9 +340,7 @@ export function FileFolders({
       {error && <small role="alert">{error}</small>}
       {!sortedEntries.length && !sortedChildren.length && (
         <p>
-          {ru
-            ? "Добавьте файлы или перетащите их из Проводника."
-            : "Add files or drop them here from Explorer."}
+          {msg(ru).filesAddFilesOrDrop}
         </p>
       )}
       {prefs.mode === "list" ? (
@@ -388,7 +383,7 @@ export function FileFolders({
       {gallery && (
         <AttachmentGallery
           {...gallery}
-          lang={ru ? "ru" : "en"}
+          lang={toLang(ru)}
           token={token}
           close={() => setGallery(null)}
         />

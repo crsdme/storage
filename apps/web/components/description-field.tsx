@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import type { Language } from "../../../packages/contracts";
 import { NotionEditor } from "./notion-editor";
 
@@ -11,9 +12,7 @@ export function DescriptionField({
   setBody: (body: string) => void;
 }) {
   const ru = lang === "ru";
-  const placeholder = ru
-    ? "Напишите текст, вставьте Markdown, ссылку или фото…"
-    : "Write text, paste Markdown, links, or images…";
+  const placeholder = msg(ru).cardsWriteTextPasteMarkdown;
 
   return (
     <NotionEditor

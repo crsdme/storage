@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   ExternalLink,
   FileText,
@@ -122,12 +123,12 @@ export function SidebarTopRow({
         onContextMenu={(e) => {
           e.preventDefault();
           onMenu({
-            title: label || (ru ? "Разделитель" : "Separator"),
+            title: label || (msg(ru).sidebarSeparator),
             point: { left: e.clientX, top: e.clientY },
             actions: [
               {
                 icon: Pencil,
-                label: ru ? "Редактировать разделитель" : "Edit separator",
+                label: msg(ru).sidebarEditSeparator,
                 run: () => {
                   onEditSeparator(item);
                   onMenu(null);
@@ -136,7 +137,7 @@ export function SidebarTopRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Удалить разделитель" : "Delete separator",
+                label: msg(ru).sidebarDeleteSeparator,
                 run: () => {
                   onRemoveFromTop(item);
                   onMenu(null);
@@ -156,7 +157,7 @@ export function SidebarTopRow({
     const i = views.indexOf(item.id);
     const Icon = isTrash ? Trash2 : icons[i];
     if (!Icon) return null;
-    const label = isTrash ? (ru ? "Корзина" : "Trash") : (labels[i] ?? item.id);
+    const label = isTrash ? (msg(ru).trash) : (labels[i] ?? item.id);
     const cls = [view === item.id && !searching ? "active" : "", baseCls]
       .filter(Boolean)
       .join(" ");
@@ -217,7 +218,7 @@ export function SidebarTopRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                label: msg(ru).sidebarRemoveFromTop,
                 run: () => {
                   onRemoveFromTop(item);
                   onMenu(null);
@@ -253,7 +254,7 @@ export function SidebarTopRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                label: msg(ru).sidebarRemoveFromTop,
                 run: () => {
                   onRemoveFromTop(item);
                   onMenu(null);
@@ -292,7 +293,7 @@ export function SidebarTopRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                label: msg(ru).sidebarRemoveFromTop,
                 run: () => {
                   onRemoveFromTop(item);
                   onMenu(null);
@@ -325,7 +326,7 @@ export function SidebarTopRow({
           actions: [
             {
               icon: Pencil,
-              label: ru ? "Редактировать ссылку" : "Edit link",
+              label: msg(ru).sidebarEditLink,
               run: () => {
                 onEditLink(link);
                 onMenu(null);
@@ -334,7 +335,7 @@ export function SidebarTopRow({
             {
               icon: Trash2,
               danger: true,
-              label: ru ? "Удалить ссылку" : "Delete link",
+              label: msg(ru).sidebarDeleteLink,
               run: () => {
                 onDeleteLink(link.id);
                 onMenu(null);

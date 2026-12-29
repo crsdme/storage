@@ -16,7 +16,6 @@ import {
   taskFields,
   type TaskField,
 } from "../../../../packages/contracts";
-import { words } from "../../lib/data";
 import type { useDesktop } from "../../components/desktop";
 import { Choice } from "../../components/inputs";
 import { ShortcutSettings } from "../../components/shortcuts";
@@ -26,7 +25,7 @@ import { SettingsAgents } from "./settings-agents";
 import { SettingsSnap } from "./settings-snap";
 import { SettingsSchema } from "./settings-schema";
 import { getHideSmartLists, getHideTodaySummary, setHideSmartLists, setHideTodaySummary } from "../../lib/ui-state";
-import { getMessages } from "../../locales";
+import { msg, getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
 export type SettingsPage =
@@ -94,18 +93,17 @@ export function SettingsPanel({
   const [loginError, setLoginError] = useState("");
   const [hideSmart, setHideSmart] = useState(getHideSmartLists);
   const [hideToday, setHideToday] = useState(getHideTodaySummary);
-  const t = words[lang];
   const m = getMessages(lang);
   const fields: Record<TaskField, [string, LucideIcon]> = {
-    description: [ru ? "Описание" : "Description", AlignLeft],
-    thumbnail: [ru ? "Миниатюра" : "Thumbnail", Image],
-    folder: [ru ? "Папка или тип" : "Folder or type", Folder],
-    author: [ru ? "Автор" : "Author", User],
-    progress: [ru ? "Прогресс шагов" : "Step progress", ListChecks],
-    attachments: [ru ? "Число вложений" : "Attachment count", Paperclip],
-    due: [ru ? "Срок" : "Due date", Calendar],
-    reminder: [ru ? "Напоминание" : "Reminder", Bell],
-    modified: [ru ? "Время изменения" : "Modified time", Clock],
+    description: [msg(ru).description, AlignLeft],
+    thumbnail: [msg(ru).settingsThumbnail, Image],
+    folder: [msg(ru).settingsFolderOrType, Folder],
+    author: [msg(ru).settingsAuthor, User],
+    progress: [msg(ru).settingsStepProgress, ListChecks],
+    attachments: [msg(ru).settingsAttachmentCount, Paperclip],
+    due: [msg(ru).dueDate, Calendar],
+    reminder: [msg(ru).reminder, Bell],
+    modified: [msg(ru).settingsModifiedTime, Clock],
   };
   const sectionIcons: Record<SidebarSection, LucideIcon> = {
     inbox: Inbox,
@@ -121,22 +119,22 @@ export function SettingsPanel({
     trash: Trash2,
   };
   const tabs = [
-    ["general", t[16], SlidersHorizontal],
-    ["entities", ru ? "Сущности" : "Entities", Layers],
-    ["look", ru ? "Вид" : "Appearance", Palette],
-    ["sidebar", ru ? "Боковая панель" : "Sidebar", PanelLeft],
-    ["storage", ru ? "Хранилище" : "Storage", HardDrive],
+    ["general", m.general, SlidersHorizontal],
+    ["entities", msg(ru).settingsEntities, Layers],
+    ["look", msg(ru).settingsAppearance, Palette],
+    ["sidebar", msg(ru).settingsSidebar, PanelLeft],
+    ["storage", msg(ru).settingsStorage, HardDrive],
     ["agents", m.agentsTab, Bot],
-    ["shortcuts", ru ? "Клавиши" : "Shortcuts", Keyboard],
+    ["shortcuts", msg(ru).settingsShortcuts, Keyboard],
   ] as const;
   const headings: Record<SettingsPage, string> = {
-    general: ru ? "Основные настройки" : "General settings",
-    entities: ru ? "Типы сущностей и поля" : "Entity types & properties",
-    look: ru ? "Внешний вид" : "Customize appearance",
-    sidebar: ru ? "Разделы боковой панели" : "Sidebar sections",
-    storage: ru ? "Локальная библиотека" : "Local library",
+    general: msg(ru).settingsGeneralSettings,
+    entities: msg(ru).settingsEntityTypesProperties,
+    look: msg(ru).settingsCustomizeAppearance,
+    sidebar: msg(ru).settingsSidebarSections,
+    storage: msg(ru).settingsLocalLibrary,
     agents: m.agentsHeading,
-    shortcuts: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
+    shortcuts: msg(ru).viewsKeyboardShortcuts,
   };
   function option(key: keyof Preferences, label: string) {
     return (
@@ -152,16 +150,16 @@ export function SettingsPanel({
     );
   }
   return (
-    <div className="surface settings" role="region" aria-label={t[7]}>
+    <div className="surface settings" role="region" aria-label={m.settings}>
       <header>
-        <b>{t[7]}</b>
-        <button title={t[44]} disabled={busy} onClick={close}>
+        <b>{m.settings}</b>
+        <button title={m.close} disabled={busy} onClick={close}>
           <ArrowLeft />
-          {ru ? "К библиотеке" : "Back to library"}
+          {msg(ru).backToLibrary}
         </button>
       </header>
       <div className="form">
-        <h1>{t[7]}</h1>
+        <h1>{m.settings}</h1>
         <div className="settingTabs">
           {tabs.map(([k, label, Icon]) => (
             <button
@@ -179,9 +177,7 @@ export function SettingsPanel({
           <>
             {desktop.settings?.packaged && (
               <label className="settingToggle">
-                {ru
-                  ? "Запускать с Windows в трее"
-                  : "Start in tray with Windows"}
+                {msg(ru).settingsStartInTrayWith}
                 <input
                   type="checkbox"
                   role="switch"
@@ -197,9 +193,9 @@ export function SettingsPanel({
             )}
             {loginError && <p role="alert">{loginError}</p>}
             <div className="prop">
-              <span>{t[15]}</span>
+              <span>{m.language}</span>
               <Choice
-                label={t[15]}
+                label={m.language}
                 value={lang}
                 options={[
                   ["en", "English"],
@@ -216,18 +212,14 @@ export function SettingsPanel({
                 </h4>
                 {option(
                   "notifications",
-                  ru ? "Уведомления Windows" : "Windows notifications",
+                  msg(ru).settingsWindowsNotifications,
                 )}
                 {option(
                   "privateAlerts",
-                  ru
-                    ? "Скрывать текст в уведомлениях"
-                    : "Hide titles in notifications",
+                  msg(ru).settingsHideTitlesInNotifications,
                 )}
                 <small>
-                  {ru
-                    ? "Закрытие окна сворачивает Storage в трей. Для напоминаний приложение должно работать."
-                    : "Closing the window keeps Storage in the tray. Keep Storage running to receive reminders."}
+                  {msg(ru).settingsClosingTheWindowKeeps}
                 </small>
               </>
             )}
@@ -242,9 +234,7 @@ export function SettingsPanel({
         ) : settingsPage === "sidebar" ? (
           <>
             <small>
-              {ru
-                ? "Скрытые разделы можно открыть через палитру команд."
-                : "Hidden sections are still available in the command palette."}
+              {msg(ru).settingsHiddenSectionsAreStill}
             </small>
             <div className="sidebarOptions">
               {sidebarSections.map((key, i) => {
@@ -266,7 +256,7 @@ export function SettingsPanel({
                 );
               })}
               <label className="settingToggle">
-                <span className="settingLabel"><Star size={15} />{ru ? "Умные списки" : "Smart lists"}</span>
+                <span className="settingLabel"><Star size={15} />{msg(ru).sidebarSmartLists}</span>
                 <input type="checkbox" role="switch" checked={!hideSmart} onChange={() => { setHideSmart(!hideSmart); setHideSmartLists(!hideSmart); }} />
               </label>
             </div>
@@ -304,40 +294,32 @@ export function SettingsPanel({
                     <i />
                   </span>
                   {graphite
-                    ? ru
-                      ? "Графит"
-                      : "Graphite"
-                    : ru
-                      ? "Чёрный"
-                      : "Black"}
+                    ? msg(ru).settingsGraphite
+                    : msg(ru).settingsBlack}
                   {prefs.graphite === graphite && <CheckCircle2 />}
                 </button>
               ))}
             </div>
             {window.storageDesktop && (
               <small>
-                {ru
-                  ? "Перетащите границу панели. Двойной щелчок вернёт исходную ширину."
-                  : "Drag a panel edge to resize. Double-click to reset."}
+                {msg(ru).settingsDragAPanelEdge}
               </small>
             )}
 
-            {option("motionless", ru ? "Уменьшить движение" : "Reduce motion")}
-            {option("compact", ru ? "Компактные строки" : "Compact rows")}
+            {option("motionless", msg(ru).settingsReduceMotion)}
+            {option("compact", msg(ru).settingsCompactRows)}
             {option(
               "counts",
-              ru ? "Счётчики в боковой панели" : "Sidebar counts",
+              msg(ru).settingsSidebarCounts,
             )}
             {option(
               "folderTaskBadges",
-              ru
-                ? "Число невыполненных задач на папках"
-                : "Open tasks badge on folders",
+              msg(ru).settingsOpenTasksBadgeOn,
             )}
-            {option("wide", ru ? "Использовать всю ширину" : "Use full width")}
+            {option("wide", msg(ru).settingsUseFullWidth)}
             <label className="settingToggle">
               <span className="settingLabel">
-                {ru ? "Сводка дня во вкладке «Сегодня»" : "Today summary card"}
+                {msg(ru).settingsTodaySummaryCard}
               </span>
               <input
                 type="checkbox"
@@ -349,11 +331,9 @@ export function SettingsPanel({
                 }}
               />
             </label>
-            <h4>{ru ? "Список задач" : "Task list"}</h4>
+            <h4>{msg(ru).settingsTaskList}</h4>
             <small>
-              {ru
-                ? "В открытой задаче все данные остаются видны."
-                : "The details panel always shows the full task."}
+              {msg(ru).settingsTheDetailsPanelAlways}
             </small>
             <div className="sidebarOptions">
               {taskFields.map((key) => {

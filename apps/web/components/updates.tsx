@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import { useEffect, useState } from "react";
 import { ArrowUpCircle, RefreshCw } from "lucide-react";
 import type { useDesktop } from "./desktop";
@@ -38,26 +39,16 @@ export function Updates({
 
   const statusText =
     progress !== null
-      ? ru
-        ? `Скачивание обновления… ${progress}%`
-        : `Downloading update… ${progress}%`
+      ? t(ru, "downloadingUpdateProgress", { progress })
       : checking
-        ? ru
-          ? "Проверка обновлений…"
-          : "Checking for updates…"
+        ? msg(ru).settingsCheckingForUpdates
         : release?.failed
-          ? ru
-            ? "Не удалось проверить пакет обновления."
-            : "Could not verify the update package."
+          ? msg(ru).settingsCouldNotVerifyThe
           : version
-            ? (ru ? "Доступна версия " : "Available version ") + version
+            ? (msg(ru).settingsAvailableVersion) + version
             : release?.offline
-              ? ru
-                ? "Нет подключения к GitHub или релизов пока нет."
-                : "Offline or no releases published yet."
-              : ru
-                ? "Установлена последняя версия."
-                : "You are up to date.";
+              ? msg(ru).settingsOfflineOrNoReleases
+              : msg(ru).settingsYouAreUpTo;
 
   return (
     <section className="settingCard">
@@ -93,19 +84,17 @@ export function Updates({
           >
             {progress !== null
               ? `${progress}%`
-              : `${ru ? "Установить" : "Install"} ${version}`}
+              : `${msg(ru).settingsInstall} ${version}`}
           </button>
         )}
         <button disabled={busy || checking} onClick={() => run(checkUpdate)}>
           <RefreshCw />
-          {ru ? "Проверить" : "Check"}
+          {msg(ru).settingsCheck}
         </button>
       </div>
       {error && (
         <small role="alert">
-          {ru
-            ? "Не удалось выполнить действие. Проверьте подключение или пакет обновления."
-            : "Action failed. Check your connection or update package."}
+          {msg(ru).settingsActionFailedCheckYour}
         </small>
       )}
     </section>

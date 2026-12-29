@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { RotateCcw } from "lucide-react";
 import type { Card, Language } from "../../../packages/contracts";
 import {
@@ -57,14 +58,14 @@ export function SearchFilterPanel({
 }) {
   const ru = lang === "ru";
   const labels = {
-    status: ru ? "Статус" : "Status",
-    folder: ru ? "Список" : "List",
-    author: ru ? "Кто создал" : "Created by",
-    tag: ru ? "Тег" : "Tag",
-    color: ru ? "Цвет метки" : "Label color",
-    fileType: ru ? "Тип вложения" : "Attachment type",
-    from: ru ? "Изменено с" : "Modified from",
-    to: ru ? "Изменено по" : "Modified through",
+    status: msg(ru).viewsStatus,
+    folder: msg(ru).fileViewList,
+    author: msg(ru).viewsCreatedBy,
+    tag: msg(ru).viewsTag,
+    color: msg(ru).cardsLabelColor,
+    fileType: msg(ru).viewsAttachmentType,
+    from: msg(ru).viewsModifiedFrom,
+    to: msg(ru).viewsModifiedThrough,
   };
   const update = (key: keyof SearchFilters, value: string) =>
     change({ ...filters, [key]: value || undefined });
@@ -76,10 +77,10 @@ export function SearchFilterPanel({
       id="search-filters"
       className="searchFilterPanel"
       role="region"
-      aria-label={ru ? "Фильтры поиска" : "Search filters"}
+      aria-label={msg(ru).searchFilters}
     >
       <div className="searchFilterHead">
-        <b>{ru ? "Фильтры" : "Filters"}</b>
+        <b>{msg(ru).viewsFilters}</b>
         {hasAny && (
           <button
             type="button"
@@ -90,21 +91,21 @@ export function SearchFilterPanel({
             }}
           >
             <RotateCcw />
-            {ru ? "Сбросить" : "Clear"}
+            {msg(ru).viewsClear}
           </button>
         )}
       </div>
       {onFilterChange && filter !== undefined && (
         <div className="searchFilterField">
-          <span>{ru ? "Тип" : "Type"}</span>
+          <span>{msg(ru).type}</span>
           <Choice
-            label={ru ? "Тип" : "Type"}
+            label={msg(ru).type}
             value={String(filter)}
             options={[
-              ["9", ru ? "Все" : "All"],
-              ["32", ru ? "Заметки" : "Notes"],
-              ["31", ru ? "Задачи" : "Tasks"],
-              ["33", ru ? "Файлы" : "Files"],
+              ["9", msg(ru).all],
+              ["32", msg(ru).notes],
+              ["31", msg(ru).tasks],
+              ["33", msg(ru).trashFilesSection],
             ]}
             change={(v) => onFilterChange(Number(v))}
             align="end"
@@ -116,28 +117,28 @@ export function SearchFilterPanel({
           [
             "status",
             [
-              ["open", ru ? "Активные" : "Open"],
-              ["done", ru ? "Завершённые" : "Completed"],
+              ["open", msg(ru).viewsOpen],
+              ["done", msg(ru).viewsCompleted],
             ] as [string, string][],
-            ru ? "Все статусы" : "All statuses",
+            msg(ru).viewsAllStatuses,
             "",
           ],
           [
             "folder",
             folders,
-            ru ? "Все списки" : "All lists",
-            ru ? "Удалённый список" : "Deleted list",
+            msg(ru).viewsAllLists,
+            msg(ru).viewsDeletedList,
           ],
           [
             "author",
             authors,
-            ru ? "Все авторы" : "All creators",
+            msg(ru).viewsAllCreators,
             filters.author || "",
           ],
           [
             "tag",
             tags.map((tag): [string, string] => [tag, "#" + tag]),
-            ru ? "Все теги" : "All tags",
+            msg(ru).viewsAllTags,
             "#" + filters.tag,
           ],
           [
@@ -146,13 +147,13 @@ export function SearchFilterPanel({
               key,
               colorName(key, ru),
             ]),
-            ru ? "Все цвета" : "All colors",
+            msg(ru).viewsAllColors,
             "",
           ],
           [
             "fileType",
             fileTypes,
-            ru ? "Все типы" : "All types",
+            msg(ru).viewsAllTypes,
             "." + filters.fileType,
           ],
         ] as const
@@ -187,9 +188,7 @@ export function SearchFilterPanel({
       ))}
       {invalidRange && (
         <small role="alert">
-          {ru
-            ? "Начальная дата должна быть не позже конечной."
-            : "The start date must be on or before the end date."}
+          {msg(ru).viewsTheStartDateMust}
         </small>
       )}
     </div>

@@ -1,5 +1,13 @@
 import type { Folder, Snapshot } from "../../../packages/contracts";
-export { words, locales, getMessages, type Messages } from "../locales";
+export {
+  locales,
+  getMessages,
+  getIntlLocale,
+  formatMessage,
+  t,
+  type Messages,
+  type MessageKey,
+} from "../locales";
 export const day = (offset = 0) => {
   let d = new Date();
   d.setDate(d.getDate() + offset);

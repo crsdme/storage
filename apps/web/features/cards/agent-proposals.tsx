@@ -72,8 +72,7 @@ export function AgentProposals({
   const opLabel = (op: AgentProposal["op"], kind?: "note" | "task") => {
     if (op === "attach") return m.agentProposalAttach;
     if (op === "import") return m.agentProposalImport;
-    if (op === "updateProps")
-      return lang === "ru" ? "Обновление свойств" : "Update properties";
+    if (op === "updateProps") return m.agentProposalUpdateProps;
     return kind === "task" ? m.agentProposalAddTask : m.agentProposalAddNote;
   };
 

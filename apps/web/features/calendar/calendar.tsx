@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import type { Card, Language } from "../../../../packages/contracts";
 import React from "react";
 import {
@@ -82,16 +83,16 @@ export function Calendar({
       <div className="monthBar">
         <h2>{format(selected, { month: "long", year: "numeric" })}</h2>
         <button onClick={() => select(today)}>
-          {ru ? "Сегодня" : "Today"}
+          {msg(ru).today}
         </button>
         <button
-          title={ru ? "Предыдущий месяц" : "Previous month"}
+          title={msg(ru).viewsPreviousMonth}
           onClick={() => shift(-1)}
         >
           <ChevronLeft />
         </button>
         <button
-          title={ru ? "Следующий месяц" : "Next month"}
+          title={msg(ru).viewsNextMonth}
           onClick={() => shift(1)}
         >
           <ChevronRight />
@@ -172,11 +173,11 @@ export function Calendar({
         </span>
         <small>
           <Circle className="blue" />
-          {ru ? "Срок" : "Due"}
+          {msg(ru).viewsDue}
         </small>
         <small>
           <Bell className="alarm" />
-          {ru ? "Напоминание" : "Reminder"}
+          {msg(ru).reminder}
         </small>
       </div>
     </section>

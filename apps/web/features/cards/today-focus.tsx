@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Pin, Sun } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
@@ -70,7 +71,7 @@ export function TodayFocus({
   });
 
   return (
-    <section className="todayFocus" aria-label={ru ? "Мой день" : "My Day"}>
+    <section className="todayFocus" aria-label={msg(ru).focusMyDay}>
       <div className="todayFocusHead">
         <div className="todayFocusDate">
           <Sun />
@@ -80,21 +81,21 @@ export function TodayFocus({
           {overdue.length > 0 && (
             <span className="todayStat overdue" data-today-stat="overdue">
               <AlertCircle />
-              {ru ? "Просрочено" : "Overdue"}: <b>{overdue.length}</b>
+              {msg(ru).overdue}: <b>{overdue.length}</b>
             </span>
           )}
           <span className="todayStat" data-today-stat="today">
-            {ru ? "На сегодня" : "Due today"}: <b>{dueToday.length}</b>
+            {msg(ru).focusDueToday}: <b>{dueToday.length}</b>
           </span>
           {pinned.length > 0 && (
             <span className="todayStat" data-today-stat="pinned">
               <Pin />
-              {ru ? "Закреплено" : "Pinned"}: <b>{pinned.length}</b>
+              {msg(ru).pinned}: <b>{pinned.length}</b>
             </span>
           )}
           <span className="todayStat done" data-today-stat="done">
             <CheckCircle2 />
-            {ru ? "Выполнено" : "Done"}: <b>{doneToday.length}</b>
+            {msg(ru).done2}: <b>{doneToday.length}</b>
           </span>
         </div>
       </div>
@@ -107,7 +108,7 @@ export function TodayFocus({
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={ru ? "Прогресс за сегодня" : "Today progress"}
+            aria-label={msg(ru).focusTodayProgress}
           >
             <div
               className="todayProgressFill"
@@ -124,7 +125,7 @@ export function TodayFocus({
         <div className="todaySubBlock">
           <h4>
             <Pin />
-            {ru ? "Закреплено в фокусе" : "Pinned focus"}{" "}
+            {msg(ru).focusPinnedFocus}{" "}
             <small>{pinned.length}</small>
           </h4>
           <div className="todayCompactList">
@@ -151,7 +152,7 @@ export function TodayFocus({
         <details className="todayDoneDetails">
           <summary>
             <CheckCircle2 />
-            {ru ? "Выполнено сегодня" : "Completed today"} ({doneToday.length})
+            {msg(ru).focusCompletedToday} ({doneToday.length})
           </summary>
           <div className="todayCompactList">
             {doneToday.map((item) => (

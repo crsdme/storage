@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
@@ -35,7 +36,7 @@ export function InlineTitle({
         <ColorDot color={card.color} ru={ru} />
         <input
           className="inlineTitleInput"
-          aria-label={ru ? "Заголовок карточки" : "Card title"}
+          aria-label={msg(ru).cardsCardTitle}
           autoFocus
           maxLength={512}
           value={value}
@@ -61,7 +62,7 @@ export function InlineTitle({
     <h2
       className="inlineTitle"
       tabIndex={0}
-      title={ru ? "Нажмите, чтобы изменить заголовок" : "Click to edit title"}
+      title={msg(ru).cardsClickToEditTitle}
       onClick={() => setEditing(true)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === "F2") {
@@ -112,9 +113,7 @@ export function InlineTags({
           <button
             type="button"
             className="inlineTagRemove"
-            aria-label={
-              ru ? `Удалить тег ${tag}` : `Remove tag ${tag}`
-            }
+            aria-label={t(ru, "removeTagName", { tag })}
             onClick={() => onChange(tags.filter((t) => t !== tag))}
           >
             <X />
@@ -124,10 +123,10 @@ export function InlineTags({
       {adding ? (
         <input
           className="inlineTagInput"
-          aria-label={ru ? "Новый тег" : "New tag"}
+          aria-label={msg(ru).cardsNewTag}
           autoFocus
           maxLength={64}
-          placeholder={ru ? "тег…" : "tag…"}
+          placeholder={msg(ru).cardsTag}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={submit}
@@ -147,8 +146,8 @@ export function InlineTags({
         <button
           type="button"
           className="inlineTagAdd"
-          title={ru ? "Добавить тег" : "Add tag"}
-          aria-label={ru ? "Добавить тег" : "Add tag"}
+          title={msg(ru).cardsAddTag}
+          aria-label={msg(ru).cardsAddTag}
           onClick={() => setAdding(true)}
         >
           <Plus />#
@@ -201,7 +200,7 @@ export function InlineDescription({
       <div className="inlineBodyEdit">
         <SmartTextarea
           className="inlineBodyInput"
-          aria-label={ru ? "Описание карточки" : "Card description"}
+          aria-label={msg(ru).cardsCardDescription}
           autoFocus
           rows={Math.min(12, Math.max(3, value.split("\n").length + 1))}
           maxLength={500000}
@@ -225,9 +224,7 @@ export function InlineDescription({
           }}
         />
         <small className="inlineBodyHint">
-          {ru
-            ? "Ctrl+Enter — сохранить · [[ссылка]] · #тег · /команда"
-            : "Ctrl+Enter to save · [[link]] · #tag · /command"}
+          {msg(ru).cardsCtrlEnterToSave}
         </small>
       </div>
     );
@@ -236,7 +233,7 @@ export function InlineDescription({
   return (
     <div
       className="inlineBodyView"
-      title={ru ? "Нажмите, чтобы изменить описание" : "Click to edit description"}
+      title={msg(ru).cardsClickToEditDescription}
       onClick={(e) => {
         if ((e.target as Element)?.closest("a, button, input")) return;
         setEditing(true);

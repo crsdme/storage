@@ -11,7 +11,7 @@ import { resolveFolderGallery } from "../files/file-folder-model";
 
 export function CardDetailsSlot() {
   const c = useLibrary();
-  const { selected, derived, mutations, t, m } = c;
+  const { selected, derived, mutations, m } = c;
   if (!selected || derived.activity || derived.trash || c.modal) return null;
   return (
     <CardDetails
@@ -33,7 +33,7 @@ export function CardDetailsSlot() {
       mark={
         <CardMark
           card={selected}
-          doneTitle={t[55]}
+          doneTitle={m.done}
           onToggleDone={() =>
             void mutations.commit({ ...selected, done: !selected.done })
           }
@@ -42,7 +42,7 @@ export function CardDetailsSlot() {
       star={
         <CardStar
           card={selected}
-          starTitle={t[2]}
+          starTitle={m.important}
           onToggleStar={() =>
             void mutations.commit({ ...selected, star: !selected.star })
           }
@@ -54,7 +54,7 @@ export function CardDetailsSlot() {
           editing={false}
           inline
           ru={derived.ru}
-          removeLabel={t[42]}
+          removeLabel={m.remove}
           onUpdate={(steps) => void mutations.commit({ ...selected, steps })}
         />
       }

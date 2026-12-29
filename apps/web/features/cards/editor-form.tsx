@@ -1,7 +1,8 @@
+import { msg } from "../../locales";
 import type React from "react";
 import { Circle, FileText, Image, List } from "lucide-react";
 import { Choice } from "../../components/inputs";
-import { words } from "../../lib/data";
+import { getMessages } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
 import { ListMetaPicker } from "../../components/list-meta-picker";
 import { getListMeta } from "../../lib/ui-state";
@@ -63,7 +64,7 @@ export function EditorForm({
   steps,
 }: Props) {
   const ru = lang === "ru",
-    t = words[lang];
+    m = getMessages(lang);
   const { db } = useLibrary();
   const entityTypes = getEntityTypes(db.schema, lang);
   const activeTypeId = resolveEntityTypeId(draft);
@@ -86,7 +87,7 @@ export function EditorForm({
         className="itemTitle"
         required
         autoFocus
-        placeholder={t[36]}
+        placeholder={m.title}
         value={draft.name}
         onChange={(e) => update({ ...draft, name: e.target.value })}
       />
@@ -132,9 +133,7 @@ export function EditorForm({
           />
           {missingDestination && (
             <small role="status">
-              {ru
-                ? "Исходная папка удалена. Для черновика выбрана папка «Входящие»."
-                : "The original folder was deleted. Inbox is selected for this draft."}
+              {msg(ru).cardsTheOriginalFolderWas}
             </small>
           )}
           {(draft.type === 31 || !!draft.steps?.length) && steps}
@@ -152,14 +151,14 @@ export function EditorForm({
           <div className="prop">
             <span>
               <List />
-              {t[77]}
+              {m.parentFolder}
             </span>
             <Choice
               folder
-              label={t[77]}
+              label={m.parentFolder}
               value={draft.parent || ""}
               options={[
-                ["", t[78]],
+                ["", m.none],
                 ...folders
                   .filter(
                     ([k]) => !original || !pathTo(k).includes(original[0]),
@@ -188,11 +187,9 @@ export function EditorForm({
       )}
       {!editingCard && (
         <textarea
-          aria-label={ru ? "Заметки списка" : "List notes"}
+          aria-label={msg(ru).cardsListNotes}
           placeholder={
-            ru
-              ? "Описание, решения и договорённости"
-              : "Description, decisions and agreements"
+            msg(ru).cardsDescriptionDecisionsAndAgreements
           }
           maxLength={8000}
           value={draft.body}
@@ -201,10 +198,10 @@ export function EditorForm({
       )}
       <div className="actions">
         <button disabled={busy} type="button" onClick={cancel}>
-          {t[26]}
+          {m.cancel}
         </button>
         <button disabled={busy || !draft.name.trim()} className="primary">
-          {busy ? "…" : t[25]}
+          {busy ? "…" : m.save}
         </button>
       </div>
     </form>

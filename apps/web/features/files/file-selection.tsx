@@ -231,7 +231,7 @@ export function buildFileTrashConfirm(
   ru: boolean,
   accept: () => Promise<void>,
 ): Confirmation {
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
   return {
     title: `${m.fileTrashTitle} (${count})`,
     message: m.fileTrashMessage,
@@ -256,7 +256,7 @@ export function FileMoveDialog({
   onClose: () => void;
   onSelect: (target: string) => void;
 }) {
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
   const destinations = options.filter(([id]) => id !== current);
   return (
     <Actions

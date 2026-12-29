@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React, { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -67,7 +68,7 @@ export function ListMetaPicker({
           className={tab === "icons" ? "active" : ""}
           onClick={() => setTab("icons")}
         >
-          {ru ? "Иконки" : "Icons"}
+          {msg(ru).sidebarIcons}
         </button>
         <button
           type="button"
@@ -76,14 +77,14 @@ export function ListMetaPicker({
           className={tab === "emoji" ? "active" : ""}
           onClick={() => setTab("emoji")}
         >
-          {ru ? "Эмодзи" : "Emoji"}
+          {msg(ru).sidebarEmoji}
         </button>
       </div>
       {tab === "icons" ? (
         <div
           className="listMetaGrid"
           role="group"
-          aria-label={ru ? "Иконка" : "Icon"}
+          aria-label={msg(ru).sidebarIcon}
         >
           {LIST_ICONS.map(({ id, icon: Icon, label }) => (
             <button
@@ -103,7 +104,7 @@ export function ListMetaPicker({
           <div
             className="listMetaGrid"
             role="group"
-            aria-label={ru ? "Эмодзи" : "Emoji"}
+            aria-label={msg(ru).sidebarEmoji}
           >
             {LIST_EMOJIS.map((em) => {
               const val = `emoji:${em}`;
@@ -128,7 +129,7 @@ export function ListMetaPicker({
             className="listMetaEmojiInput"
             maxLength={12}
             value={currentEmoji ?? ""}
-            placeholder={ru ? "Свой эмодзи…" : "Custom emoji…"}
+            placeholder={msg(ru).sidebarCustomEmoji}
             onChange={(e) => {
               const v = e.target.value.trim();
               onIcon(v ? `emoji:${v}` : "list");
@@ -139,13 +140,13 @@ export function ListMetaPicker({
       <div
         className="listMetaRow"
         role="group"
-        aria-label={ru ? "Цвет" : "Color"}
+        aria-label={msg(ru).sidebarColor}
       >
         {LIST_COLORS.map((hex) => (
           <button
             key={hex || "default"}
             type="button"
-            aria-label={hex || (ru ? "По умолчанию" : "Default")}
+            aria-label={hex || (msg(ru).sidebarDefault)}
             aria-pressed={color === hex}
             className={
               "listMetaColorBtn" +
@@ -161,7 +162,7 @@ export function ListMetaPicker({
             "listMetaColorBtn listMetaColorCustom" +
             (isCustomColor ? " active" : "")
           }
-          title={ru ? "Свой цвет" : "Custom color"}
+          title={msg(ru).sidebarCustomColor}
           style={isCustomColor ? { background: color } : undefined}
         >
           <input

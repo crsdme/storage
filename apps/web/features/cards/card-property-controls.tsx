@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   AlignLeft, ArrowUpRight, Bell, CalendarDays, CheckSquare, CircleChevronDown,
   Folder, Hash, Link2, List, Palette, Paperclip, X, type LucideIcon,
@@ -82,7 +83,7 @@ export function FilesPropControl({
           <span>{f.name}</span>
           <button
             type="button"
-            aria-label={ru ? "Убрать файл" : "Remove file"}
+            aria-label={msg(ru).cardsRemoveFile}
             onClick={() =>
               onUpdateCard({ ...card, files: files.filter((_, i) => i !== idx) })
             }
@@ -99,12 +100,8 @@ export function FilesPropControl({
         >
           <Paperclip />
           {single
-            ? ru
-              ? "Выбрать файл"
-              : "Add file"
-            : ru
-              ? "Добавить файлы"
-              : "Add files"}
+            ? msg(ru).cardsAddFile
+            : msg(ru).addFiles}
         </button>
       )}
     </div>
@@ -149,7 +146,7 @@ export function MultiSelectPropControl({
             )}
             <button
               type="button"
-              aria-label={ru ? "Убрать" : "Remove"}
+              aria-label={msg(ru).remove}
               onClick={() => onChange(selected.filter((x) => x !== id))}
             >
               <X />
@@ -162,7 +159,7 @@ export function MultiSelectPropControl({
           label={prop.name}
           value=""
           options={[
-            ["", ru ? "+ Выбрать" : "+ Select"],
+            ["", msg(ru).cardsSelect],
             ...available.map((o): [string, string] => [keyOf(o), o.label]),
           ]}
           change={(v) => v && onChange([...selected, v])}
@@ -170,7 +167,7 @@ export function MultiSelectPropControl({
       ) : (
         <input
           className="schemaOptionInput"
-          placeholder={ru ? "+ Значение (Enter)" : "+ Add (Enter)"}
+          placeholder={msg(ru).cardsAddEnter}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -208,7 +205,7 @@ export function RelationPropControl({
 }) {
   const byId = new Map((cards ?? []).map((c) => [String(c.id), c]));
   const choices: [string, string][] = [
-    ["", ru ? "+ Связать" : "+ Link card"],
+    ["", msg(ru).cardsLinkCard],
     ...(cards ?? [])
       .filter((c) => String(c.id) !== String(cardId) && !ids.includes(String(c.id)))
       .slice(0, 60)
@@ -229,7 +226,7 @@ export function RelationPropControl({
             </button>
             <button
               type="button"
-              aria-label={ru ? "Убрать" : "Remove"}
+              aria-label={msg(ru).remove}
               onClick={() => onChange(ids.filter((x) => x !== id))}
             >
               <X />

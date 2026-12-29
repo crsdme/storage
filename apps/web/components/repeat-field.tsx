@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import type { Card } from "../../../packages/contracts";
 import { intervals } from "../../../packages/contracts/repeat";
 import { Choice } from "./inputs";
@@ -15,7 +16,7 @@ export function RepeatField({
   update: (card: Card) => void;
   ru: boolean;
 }) {
-  const label = ru ? "Повтор" : "Repeat";
+  const label = msg(ru).cardsRepeat;
   return (
     <div className="prop">
       <span>{label}</span>
@@ -23,7 +24,7 @@ export function RepeatField({
         label={label}
         value={draft.repeat ?? ""}
         options={[
-          ["", ru ? "Без повтора" : "Never"],
+          ["", msg(ru).cardsNever],
           ...intervals.map((key): [string, string] => [
             key,
             repeatName(key, ru),

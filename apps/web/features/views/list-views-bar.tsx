@@ -1,3 +1,4 @@
+import { msg, type MessageKey } from "../../locales";
 import * as Popover from "@radix-ui/react-popover";
 import {
   Columns3,
@@ -28,11 +29,11 @@ const KIND_ICONS: Record<ListViewKind, LucideIcon> = {
   gallery: LayoutGrid,
 };
 
-const KIND_LABELS: Record<ListViewKind, [string, string]> = {
-  list: ["List", "Список"],
-  table: ["Table", "Таблица"],
-  board: ["Kanban", "Канбан"],
-  gallery: ["Gallery", "Галерея"],
+const KIND_LABELS: Record<ListViewKind, MessageKey> = {
+  list: "viewKindList",
+  table: "viewKindTable",
+  board: "viewKindBoard",
+  gallery: "viewKindGallery",
 };
 
 export function ListViewsBar({
@@ -65,7 +66,7 @@ export function ListViewsBar({
 
   function addView() {
     const id = `view_${Math.random().toString(36).slice(2, 8)}`;
-    const defaultLabel = ru ? KIND_LABELS[newKind][1] : KIND_LABELS[newKind][0];
+    const defaultLabel = msg(ru)[KIND_LABELS[newKind]];
     const next: ListViewDefinition = {
       id,
       name: newName.trim() || defaultLabel,
@@ -128,7 +129,7 @@ export function ListViewsBar({
             <button
               type="button"
               className="listViewAddBtn"
-              title={ru ? "Добавить вид" : "Add view"}
+              title={msg(ru).viewsAddView}
             >
               <Plus />
             </button>
@@ -137,7 +138,7 @@ export function ListViewsBar({
             <Popover.Content className="folderPickerMenu viewConfigMenu" align="start" sideOffset={6} collisionPadding={12}>
               <input
                 className="propInput addPropName"
-                placeholder={ru ? "Название вида…" : "View name…"}
+                placeholder={msg(ru).viewsViewName}
                 value={newName}
                 autoFocus
                 onChange={(e) => setNewName(e.target.value)}
@@ -157,12 +158,12 @@ export function ListViewsBar({
                     onClick={() => setNewKind(k)}
                   >
                     {React.createElement(KIND_ICONS[k])}
-                    <span>{ru ? KIND_LABELS[k][1] : KIND_LABELS[k][0]}</span>
+                    <span>{msg(ru)[KIND_LABELS[k]]}</span>
                   </button>
                 ))}
               </div>
               <button type="button" className="primary addPropSubmit" onClick={addView}>
-                {ru ? "Создать вид" : "Create view"}
+                {msg(ru).viewsCreateView}
               </button>
             </Popover.Content>
           </Popover.Portal>
@@ -176,7 +177,7 @@ export function ListViewsBar({
               <button
                 type="button"
                 className="listViewCfgBtn"
-                title={ru ? "Настройки вида" : "View settings"}
+                title={msg(ru).viewsViewSettings}
               >
                 <Settings2 />
               </button>
@@ -184,7 +185,7 @@ export function ListViewsBar({
             <Popover.Portal>
               <Popover.Content className="folderPickerMenu viewConfigMenu" align="end" sideOffset={6} collisionPadding={12}>
                 <label className="viewCfgField">
-                  <span>{ru ? "Название" : "Name"}</span>
+                  <span>{msg(ru).viewsName}</span>
                   <input
                     className="propInput addPropName"
                     value={active.name}
@@ -193,12 +194,12 @@ export function ListViewsBar({
                 </label>
 
                 <div className="viewCfgField">
-                  <span>{ru ? "Тип сущности" : "Entity type"}</span>
+                  <span>{msg(ru).viewsEntityType}</span>
                   <Choice
-                    label={ru ? "Тип сущности" : "Entity type"}
+                    label={msg(ru).viewsEntityType}
                     value={active.entityTypeId ?? ""}
                     options={[
-                      ["", ru ? "Все типы" : "All types"],
+                      ["", msg(ru).viewsAllTypes],
                       ...entityTypes.map((et): [string, string] => [et.id, et.name]),
                     ]}
                     change={(v) => updateActive({ entityTypeId: v || undefined })}
@@ -208,9 +209,9 @@ export function ListViewsBar({
 
                 {active.kind === "board" && groupProps.length > 0 && (
                   <div className="viewCfgField">
-                    <span>{ru ? "Группировка" : "Group by"}</span>
+                    <span>{msg(ru).viewsGroupBy}</span>
                     <Choice
-                      label={ru ? "Группировка" : "Group by"}
+                      label={msg(ru).viewsGroupBy}
                       value={active.groupBy ?? groupProps[0].id}
                       options={groupProps.map((p): [string, string] => [p.id, p.name])}
                       change={(v) => updateActive({ groupBy: v })}
@@ -220,14 +221,14 @@ export function ListViewsBar({
                 )}
 
                 <div className="viewCfgField">
-                  <span>{ru ? "Сортировка" : "Sort by"}</span>
+                  <span>{msg(ru).viewsSortBy}</span>
                   <Choice
-                    label={ru ? "Сортировка" : "Sort by"}
+                    label={msg(ru).viewsSortBy}
                     value={active.sortBy ?? ""}
                     options={[
-                      ["", ru ? "По умолчанию" : "Default"],
-                      ["title", ru ? "Название" : "Title"],
-                      ["updated", ru ? "Изменено" : "Updated"],
+                      ["", msg(ru).sidebarDefault],
+                      ["title", msg(ru).title],
+                      ["updated", msg(ru).viewsUpdated],
                       ...allProps.map((p): [string, string] => [p.id, p.name]),
                     ]}
                     change={(v) => updateActive({ sortBy: v || undefined })}
@@ -237,7 +238,7 @@ export function ListViewsBar({
 
                 {active.kind === "table" && allProps.length > 0 && (
                   <div className="viewCfgCols">
-                    <span>{ru ? "Колонки" : "Columns"}</span>
+                    <span>{msg(ru).viewsColumns}</span>
                     <div className="viewCfgColsList">
                       {allProps.map((p) => (
                         <label key={p.id} className="viewColCheck">
@@ -257,7 +258,7 @@ export function ListViewsBar({
                 {views.length > 1 && (
                   <button type="button" className="viewDeleteBtn" onClick={removeActive}>
                     <Trash2 />
-                    {ru ? "Удалить вид" : "Delete view"}
+                    {msg(ru).viewsDeleteView}
                   </button>
                 )}
               </Popover.Content>

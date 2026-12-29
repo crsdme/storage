@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useEffect, useMemo, useState } from "react";
 import type {
   Card,
@@ -16,13 +17,14 @@ import { localTime, onDate } from "../features/calendar/calendar";
 import { colorName } from "../components/color-label";
 import { duplicateAttachments } from "../lib/duplicates";
 import { compareCardOrder } from "../lib/order";
+import type { Messages } from "../locales";
 import { api, live } from "../lib/api";
 
 export function useDerivedView({
   db,
   indexRev,
   lang,
-  t,
+  m,
   view,
   q,
   searchFilters,
@@ -36,7 +38,7 @@ export function useDerivedView({
   db: Snapshot;
   indexRev: number;
   lang: Language;
-  t: Record<number, string>;
+  m: Messages;
   view: string;
   q: string;
   searchFilters: SearchFilters;
@@ -49,7 +51,7 @@ export function useDerivedView({
 }) {
   const { folders, items } = db;
   const ru = lang === "ru";
-  const author = (a: string) => (a === "You" ? t[34] : a);
+  const author = (a: string) => (a === "You" ? m.you : a);
   const folderIndex = useMemo(
     () => new Map(folders.map((f) => [f[0], f])),
     [folders],
@@ -61,22 +63,20 @@ export function useDerivedView({
   const validDestination = (key: string) =>
     key === "inbox" || folderIndex.has(key);
   const labels = [
-    t[0],
-    t[1],
-    t[2],
-    t[3],
-    ru ? "Доска" : "Board",
-    t[82],
-    ru ? "Фокус" : "Focus",
-    t[4],
-    ru ? "Дубликаты" : "Duplicates",
-    t[5],
+    m.inbox,
+    m.today,
+    m.important,
+    m.tasks,
+    msg(ru).board,
+    m.calendar,
+    msg(ru).focusFocus,
+    m.files,
+    msg(ru).duplicates,
+    m.activity,
   ];
   const name = (k = "") =>
     k === "trash"
-      ? ru
-        ? "Корзина"
-        : "Trash"
+      ? msg(ru).trash
       : folderIndex.get(k)?.[1] ||
         labels[sidebarViews.findIndex((v) => v === k)];
   const formatters = useMemo(
@@ -146,7 +146,7 @@ export function useDerivedView({
   const searchKey = JSON.stringify([query, filter, searchFilters]);
 
   const current = folders.find((f) => f[0] === view);
-  const title = searching ? t[63] : name(view);
+  const title = searching ? m.searchResults : name(view);
   const folder = current ? view : "inbox";
   const calendar = !searching && view === "calendar";
   const focusPage = !searching && view === "focus";
@@ -314,9 +314,7 @@ export function useDerivedView({
       f &&
         (validDestination(f)
           ? pathLabel(f)
-          : ru
-            ? "Удалённая папка"
-            : "Deleted folder"),
+          : msg(ru).deletedFolder),
       (from || to) && [from || "…", to || "…"].join(" – "),
       fileType && "." + fileType,
       creator && author(creator),
@@ -324,12 +322,8 @@ export function useDerivedView({
       search.filters?.color && colorName(search.filters.color, ru),
       search.filters?.status &&
         (search.filters.status === "done"
-          ? ru
-            ? "Завершённые"
-            : "Completed"
-          : ru
-            ? "Активные"
-            : "Open"),
+          ? msg(ru).viewsCompleted
+          : msg(ru).viewsOpen),
     ]
       .filter(Boolean)
       .join(" · ");

@@ -3,7 +3,7 @@ import { NotionEditor } from "../../components/notion-editor";
 import { repeatName } from "../../components/repeat-field";
 import { Pin, X, User, Clock3, Ellipsis, Pencil } from "lucide-react";
 import { Grip, type useDesktop } from "../../components/desktop";
-import { words } from "../../lib/data";
+import { msg, cardTypeLabel, getMessages } from "../../locales";
 import { useLibrary } from "../../contexts/library-context";
 import { findEntityType } from "../../lib/entity-types";
 import { CardProperties } from "./card-properties";
@@ -56,11 +56,11 @@ export function CardDetails({
   onMore,
 }: Props) {
   const ru = lang === "ru",
-    t = words[lang];
+    m = getMessages(lang);
   const { db } = useLibrary();
   const entityType = findEntityType(db.schema, x, lang);
   const folderOptions: [string, string][] = [
-    ["inbox", ru ? "Входящие" : "Inbox"],
+    ["inbox", msg(ru).inbox],
     ...db.folders.map(([id, name]): [string, string] => [id, name]),
   ];
   return (
@@ -69,23 +69,23 @@ export function CardDetails({
         <Grip
           side="right"
           resize={desktop.resize}
-          label={ru ? "Ширина карточки" : "Details width"}
+          label={msg(ru).cardsDetailsWidth}
         />
       )}
       <header>
         {mark}
-        {entityType?.name ?? t[x.type]}
+        {entityType?.name ?? cardTypeLabel(lang, x.type)}
         <div className="actions">
           {star}
           <button
             className={x.pin ? "pinActive" : ""}
             aria-pressed={!!x.pin}
-            title={t[x.pin ? 46 : 45]}
+            title={x.pin ? m.unpin : m.pin}
             onClick={onPin}
           >
             <Pin />
           </button>
-          <button title={t[44]} onClick={onClose}>
+          <button title={m.close} onClick={onClose}>
             <X />
           </button>
         </div>
@@ -110,9 +110,7 @@ export function CardDetails({
           key={String(x.id)}
           value={x.body}
           placeholder={
-            ru
-              ? "Напишите текст, вставьте Markdown, ссылку или фото…"
-              : "Write text, paste Markdown, links, or images…"
+            msg(ru).cardsWriteTextPasteMarkdown
           }
           onBlurSave={(body) => {
             if (body !== x.body)
@@ -123,12 +121,12 @@ export function CardDetails({
         {x.repeat && <small>{repeatName(x.repeat, ru)}</small>}
         {x.done && x.doneAt && (
           <small>
-            {ru ? "Выполнено" : "Completed"} · {reminderTime(x.doneAt)}
+            {msg(ru).cardsCompleted} · {reminderTime(x.doneAt)}
           </small>
         )}
         {x.files.length > 0 && (
           <>
-            <h4>{t[22]}</h4>
+            <h4>{m.attachments}</h4>
             {attachments}
           </>
         )}
@@ -137,18 +135,18 @@ export function CardDetails({
             [
               [
                 User,
-                20,
-                [x.author === "You" ? t[34] : x.author, x.model]
+                m.createdBy,
+                [x.author === "You" ? m.you : x.author, x.model]
                   .filter(Boolean)
                   .join(" · "),
               ],
-              [Clock3, 52, modified],
-            ] as [typeof User, number, string][]
+              [Clock3, m.modified, modified],
+            ] as [typeof User, string, string][]
           ).map(([Icon, k, v]) => (
             <div key={k}>
               <dt>
                 <Icon />
-                {t[k]}
+                {k}
               </dt>
               <dd>{v}</dd>
             </div>
@@ -161,7 +159,7 @@ export function CardDetails({
       <footer>
         <button className="editCard" onClick={onEdit}>
           <Pencil />
-          {t[62]}
+          {m.edit}
         </button>
         <button title={moreLabel} aria-haspopup="menu" onClick={onMore}>
           <Ellipsis />

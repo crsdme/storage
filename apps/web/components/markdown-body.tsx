@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { memo, useState, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import type { Card } from "../../../packages/contracts";
@@ -59,7 +60,7 @@ function MarkdownLink({
       </a>
       {failed && (
         <small role="status">
-          {ru ? "Не удалось открыть ссылку." : "Could not open the link."}
+          {msg(ru).cardsCouldNotOpenThe}
         </small>
       )}
     </>

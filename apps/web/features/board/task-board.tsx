@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import React, { useState } from "react";
 import { Columns3, GripVertical } from "lucide-react";
 import type { BoardLayout, Card } from "../../../../packages/contracts";
@@ -70,17 +71,13 @@ export function TaskBoard({
         onClick={() => edit(true)}
       >
         <Columns3 />
-        {ru ? "Колонки доски" : "Board columns"}
+        {msg(ru).viewsBoardColumns}
       </button>
       {!!hidden.length && (hiddenCount > 0 || showHidden) && (
         <button className="boardSettings" onClick={() => reveal(!showHidden)}>
           {showHidden
-            ? ru
-              ? "Скрыть убранные колонки"
-              : "Hide removed columns"
-            : ru
-              ? "Показать скрытые задачи"
-              : "Show hidden tasks"}{" "}
+            ? msg(ru).viewsHideRemovedColumns
+            : msg(ru).viewsShowHiddenTasks}{" "}
           ({hiddenCount})
         </button>
       )}
@@ -183,7 +180,7 @@ export function TaskBoard({
                     <Choice
                       align="start"
                       label={
-                        (ru ? "Статус задачи " : "Task status ") + card.name
+                        (msg(ru).viewsTaskStatus) + card.name
                       }
                       options={options}
                       value={key}

@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import type { DragEvent } from "react";
 import type {
   Search as SavedSearch,
@@ -14,9 +15,9 @@ export function sidebarItemKey(it: SidebarSectionItem) {
 }
 
 export function defaultBlockLabel(bk: SidebarDefaultBlock, ru: boolean) {
-  if (bk === "smart") return ru ? "Умные списки" : "Smart lists";
-  if (bk === "lists") return ru ? "Списки" : "Lists";
-  return ru ? "Избранные списки" : "Favorite lists";
+  if (bk === "smart") return msg(ru).sidebarSmartLists;
+  if (bk === "lists") return msg(ru).folders;
+  return msg(ru).sidebarFavoriteLists;
 }
 
 export function upsertSidebarSeparator(
@@ -77,9 +78,7 @@ export function openSidebarLink(
   if (link.kind === "path") {
     if (!window.storageDesktop?.openPath) {
       onError(
-        ru
-          ? "Открытие локальных путей доступно только в приложении."
-          : "Opening local paths is available in the desktop app.",
+        msg(ru).sidebarOpeningLocalPathsIs,
       );
       return;
     }

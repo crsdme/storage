@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -74,29 +75,27 @@ export function FocusView({
           {!active ? (
             <>
               <div className="focusTimerIntro">
-                <h3>{ru ? "Готовы сфокусироваться?" : "Get ready to focus"}</h3>
+                <h3>{msg(ru).focusGetReadyToFocus}</h3>
                 <p>
-                  {ru
-                    ? "Выберите длительность сессии. Для длинных сессий добавим короткие перерывы."
-                    : "Choose a session length. Longer sessions automatically include short breaks."}
+                  {msg(ru).focusChooseASessionLength}
                 </p>
               </div>
               <div className="focusStepper">
                 <div className="focusStepperVal">
                   <b>{minutes}</b>
-                  <span>{ru ? "мин" : "mins"}</span>
+                  <span>{msg(ru).focusMins}</span>
                 </div>
                 <div className="focusStepperBtns">
                   <button
                     type="button"
-                    aria-label={ru ? "Увеличить время" : "Increase minutes"}
+                    aria-label={msg(ru).focusIncreaseMinutes}
                     onClick={() => adjustMinutes(5)}
                   >
                     <ChevronUp />
                   </button>
                   <button
                     type="button"
-                    aria-label={ru ? "Уменьшить время" : "Decrease minutes"}
+                    aria-label={msg(ru).focusDecreaseMinutes}
                     onClick={() => adjustMinutes(-5)}
                   >
                     <ChevronDown />
@@ -112,18 +111,14 @@ export function FocusView({
                     onClick={() => setMinutes(p)}
                   >
                     {p}
-                    {ru ? "м" : "m"}
+                    {msg(ru).focusM}
                   </button>
                 ))}
               </div>
               <div className="focusBreakHint">
                 {breaks > 0
-                  ? ru
-                    ? `Перерывов: ${breaks} (по 5 мин)`
-                    : `You’ll have ${breaks} ${breaks === 1 ? "break" : "breaks"} (5 min each)`
-                  : ru
-                    ? "Без перерывов"
-                    : "No breaks"}
+                  ? t(ru, "focusBreaksSummary", { breaks })
+                  : msg(ru).focusNoBreaks}
               </div>
               <label className="focusSkipToggle">
                 <input
@@ -131,7 +126,7 @@ export function FocusView({
                   checked={skipBreaks}
                   onChange={(e) => setSkipBreaks(e.target.checked)}
                 />
-                <span>{ru ? "Пропускать перерывы" : "Skip breaks"}</span>
+                <span>{msg(ru).focusSkipBreaks}</span>
               </label>
               <button
                 type="button"
@@ -139,23 +134,17 @@ export function FocusView({
                 onClick={() => focus.start(minutes, skipBreaks)}
               >
                 <Play />
-                {ru ? "Начать фокус-сессию" : "Start focus session"}
+                {msg(ru).focusStartFocusSession}
               </button>
             </>
           ) : (
             <div className="focusRunning">
               <span className={"focusPhaseBadge" + (isBreak ? " isBreak" : "")}>
                 {timer.status === "paused"
-                  ? ru
-                    ? "Пауза"
-                    : "Paused"
+                  ? msg(ru).focusPaused
                   : isBreak
-                    ? ru
-                      ? "Перерыв"
-                      : "Break"
-                    : ru
-                      ? "Фокус"
-                      : "Focus"}
+                    ? msg(ru).focusBreak
+                    : msg(ru).focusFocus}
               </span>
               <div className="focusRingWrap">
                 <svg viewBox="0 0 160 160" className="focusRing">
@@ -181,8 +170,8 @@ export function FocusView({
               {(timer.completedTasks.length > 0 ||
                 timer.createdItems.length > 0) && (
                 <small className="focusSessionLive">
-                  {ru ? "Закрыто" : "Done"}: {timer.completedTasks.length} ·{" "}
-                  {ru ? "Создано" : "Created"}: {timer.createdItems.length}
+                  {msg(ru).focusDone}: {timer.completedTasks.length} ·{" "}
+                  {msg(ru).focusCreated}: {timer.createdItems.length}
                 </small>
               )}
               <div className="focusControls">
@@ -193,7 +182,7 @@ export function FocusView({
                     onClick={focus.pause}
                   >
                     <Pause />
-                    {ru ? "Пауза" : "Pause"}
+                    {msg(ru).focusPause}
                   </button>
                 ) : (
                   <button
@@ -202,24 +191,24 @@ export function FocusView({
                     onClick={focus.resume}
                   >
                     <Play />
-                    {ru ? "Продолжить" : "Resume"}
+                    {msg(ru).focusResume}
                   </button>
                 )}
                 {isBreak && (
                   <button type="button" onClick={focus.skipBreak}>
                     <FastForward />
-                    {ru ? "Пропустить" : "Skip break"}
+                    {msg(ru).focusSkipBreak}
                   </button>
                 )}
                 {elapsedFocusSec >= 60 && (
                   <button type="button" onClick={focus.finishEarly}>
                     <Square />
-                    {ru ? "Завершить и засчитать" : "Finish & log"}
+                    {msg(ru).focusFinishLog}
                   </button>
                 )}
                 <button
                   type="button"
-                  title={ru ? "Сбросить таймер" : "Reset timer"}
+                  title={msg(ru).focusResetTimer}
                   onClick={focus.reset}
                 >
                   <RotateCcw />
@@ -231,12 +220,12 @@ export function FocusView({
 
         <section className="focusCard focusProgressCard">
           <div className="focusCardHead">
-            <h3>{ru ? "Прогресс за день" : "Daily progress"}</h3>
+            <h3>{msg(ru).focusDailyProgress}</h3>
             <button
               type="button"
               className="focusGoalEditBtn"
-              title={ru ? "Изменить дневную цель" : "Edit daily goal"}
-              aria-label={ru ? "Изменить дневную цель" : "Edit daily goal"}
+              title={msg(ru).focusEditDailyGoal}
+              aria-label={msg(ru).focusEditDailyGoal}
               onClick={() => setEditingGoal(true)}
             >
               <Pencil />
@@ -244,9 +233,9 @@ export function FocusView({
           </div>
           <div className="focusProgressBody">
             <div className="focusStatCol">
-              <small>{ru ? "Вчера" : "Yesterday"}</small>
+              <small>{msg(ru).focusYesterday}</small>
               <b>{stats.yesterdayMinutes}</b>
-              <small>{ru ? "мин" : "minutes"}</small>
+              <small>{msg(ru).focusMinutes}</small>
             </div>
             <div className="focusRingWrap">
               <svg viewBox="0 0 160 160" className="focusRing">
@@ -261,19 +250,19 @@ export function FocusView({
                 />
               </svg>
               <div className="focusRingCenter">
-                <small>{ru ? "Цель" : "Daily goal"}</small>
+                <small>{msg(ru).focusDailyGoal2}</small>
                 <b>{formatDuration(data.dailyGoalMinutes, ru)}</b>
                 <small>{stats.goalPct}%</small>
               </div>
             </div>
             <div className="focusStatCol">
-              <small>{ru ? "Серия" : "Streak"}</small>
+              <small>{msg(ru).focusStreak}</small>
               <b>{stats.streak}</b>
-              <small>{ru ? "дн." : stats.streak === 1 ? "day" : "days"}</small>
+              <small>{stats.streak === 1 ? msg(ru).focusDayOne : msg(ru).focusDayMany}</small>
             </div>
           </div>
           <div className="focusCompletedFoot">
-            {ru ? "Выполнено сегодня:" : "Completed:"}{" "}
+            {msg(ru).focusCompleted}{" "}
             <b>{formatDuration(stats.todayMinutes, ru)}</b>
           </div>
         </section>

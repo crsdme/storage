@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useMemo, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Check, ChevronDown, Folder, Search } from "lucide-react";
@@ -43,7 +44,7 @@ export function FolderPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const tree = useMemo(() => buildTree(folders), [folders]);
-  const rootLabel = ru ? "Мои файлы (корень)" : "My files (root)";
+  const rootLabel = msg(ru).settingsMyFilesRoot;
   const selected = tree.find((n) => n.id === value);
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -84,7 +85,7 @@ export function FolderPicker({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ru ? "Поиск папки…" : "Search folders…"}
+              placeholder={msg(ru).settingsSearchFolders}
               autoFocus
             />
           </div>
@@ -118,7 +119,7 @@ export function FolderPicker({
             ))}
             {q && !filtered.length && !rootLabel.toLowerCase().includes(q) && (
               <small className="folderPickerEmpty">
-                {ru ? "Папки не найдены" : "No folders found"}
+                {msg(ru).settingsNoFoldersFound}
               </small>
             )}
           </div>

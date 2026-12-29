@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { words } from "../lib/data";
+import { getMessages } from "../lib/data";
 import type { Language } from "../../../packages/contracts";
 
 export function FolderDelete({
@@ -18,7 +18,7 @@ export function FolderDelete({
   remove: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const label = lang === "ru" ? "Удалить список" : "Delete list";
+  const label = getMessages(lang).deleteList;
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -40,7 +40,7 @@ export function FolderDelete({
       {issue && <p role="alert">{issue}</p>}
       <footer>
         <button autoFocus disabled={busy} onClick={close}>
-          {words[lang][26]}
+          {getMessages(lang).cancel}
         </button>
         <button disabled={busy || !!issue} onClick={remove}>
           {label}

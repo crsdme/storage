@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type {
@@ -22,13 +23,14 @@ import { EditorForm } from "./cards/editor-form";
 import { LinkEditor } from "./cards/card-links";
 import { CardSteps } from "../components/card-steps";
 import { CardAttachments } from "./cards/card-attachments";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "../hooks/use-library-sync";
 
 export function AppModals(props: {
   db: Snapshot;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   modal: string;
   busy: boolean;
   confirmation: Confirmation | null;
@@ -86,7 +88,7 @@ export function AppModals(props: {
   submit: (e: React.FormEvent) => Promise<void>;
   downloadAttachment: (file: Attachment) => Promise<void>;
 }) {
-  const { db, lang, ru, t, modal, busy, draft } = props;
+  const { db, lang, ru, m, modal, busy, draft } = props;
   const { folders, items } = db;
   const [shownModal, setShownModal] = useState(modal);
   const [closing, setClosing] = useState(false);
@@ -185,7 +187,7 @@ export function AppModals(props: {
       )}
       {modal === "settings" && (
         <SettingsPanel
-          sidebarLabels={[...props.labels, ru ? "Корзина" : "Trash"]}
+          sidebarLabels={[...props.labels, msg(ru).trash]}
           lang={lang}
           prefs={props.prefs}
           toggle={props.togglePref}
@@ -212,8 +214,8 @@ export function AppModals(props: {
           openInbox={() => api("openInbox").catch((e) => props.setError(e.message))}
           resetDemo={() =>
             props.ask({
-              title: t[40],
-              action: t[39],
+              title: m.resetDemoConfirm,
+              action: m.resetDemo,
               accept: () => {
                 props.save(seed());
                 props.resetNav();
@@ -250,7 +252,7 @@ export function AppModals(props: {
             className="sheetResizeGrip"
             role="separator"
             aria-orientation="vertical"
-            aria-label={ru ? "Изменить ширину панели" : "Resize panel"}
+            aria-label={msg(ru).resizePanel}
             onPointerDown={startResizeSheet}
             onDoubleClick={() => {
               setSheetWidth(null);
@@ -264,10 +266,10 @@ export function AppModals(props: {
           aria-modal={activeModal === "folder" ? true : undefined}
           aria-label={
             activeModal === "folder"
-              ? t[14]
+              ? m.newFolder
               : activeModal === "alarms"
                 ? props.reminderLabel
-                : t[35]
+                : m.newItem
           }
         >
           <header>
@@ -277,13 +279,13 @@ export function AppModals(props: {
                 : activeModal === "folder"
                   ? props.original
                     ? props.folderLabel
-                    : t[14]
+                    : m.newFolder
                   : items.some((y) => y.id === draft.id)
-                    ? t[62]
-                    : t[35]}
+                    ? m.edit
+                    : m.newItem}
             </b>
             <button
-              title={t[44]}
+              title={m.close}
               disabled={busy}
               onClick={() => props.setModal("")}
             >
@@ -344,7 +346,7 @@ export function AppModals(props: {
                   item={draft}
                   editing={true}
                   ru={ru}
-                  removeLabel={t[42]}
+                  removeLabel={m.remove}
                   onUpdate={(steps) => props.setDraft({ ...draft, steps })}
                 />
               }

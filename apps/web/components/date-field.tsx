@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
@@ -98,9 +99,7 @@ export function DateField({
       >
         {value
           ? formatted(base) + (alarm ? " · " + value.slice(11, 16) : "")
-          : russian
-            ? "Выбрать дату"
-            : "Choose date"}
+          : msg(russian).chooseDate}
         <ChevronDown />
       </Popover.Trigger>
       <Popover.Portal>
@@ -115,18 +114,14 @@ export function DateField({
             <div className="presets">
               {[0, 1, 7].map((n, i) => (
                 <button type="button" key={n} onClick={() => chooseDate(day(n))}>
-                  {
-                    (russian
-                      ? ["Сегодня", "Завтра", "+7 дней"]
-                      : ["Today", "Tomorrow", "+7 days"])[i]
-                  }
+                  {[msg(russian).today, msg(russian).tomorrow, msg(russian).plus7Days][i]}
                 </button>
               ))}
             </div>
             <div className="dateNav">
               <button
                 type="button"
-                aria-label={russian ? "Назад" : "Previous"}
+                aria-label={msg(russian).previous}
                 onClick={() => {
                   if (pickMode === "years") setYearBase((y) => y - 12);
                   else if (pickMode === "months")
@@ -153,7 +148,7 @@ export function DateField({
               </button>
               <button
                 type="button"
-                aria-label={russian ? "Вперёд" : "Next"}
+                aria-label={msg(russian).next}
                 onClick={() => {
                   if (pickMode === "years") setYearBase((y) => y + 12);
                   else if (pickMode === "months")
@@ -222,10 +217,10 @@ export function DateField({
             <div className="timeRail">
               <div className="timeRailHead">
                 <Clock3 />
-                <span>{russian ? "Время" : "Time"}</span>
+                <span>{msg(russian).time}</span>
               </div>
               <div className="timeCols">
-                <div className="timeRailList" role="listbox" aria-label={russian ? "Часы" : "Hours"}>
+                <div className="timeRailList" role="listbox" aria-label={msg(russian).hours}>
                   {HOURS.map((h) => (
                     <button
                       key={h}
@@ -239,7 +234,7 @@ export function DateField({
                     </button>
                   ))}
                 </div>
-                <div className="timeRailList" role="listbox" aria-label={russian ? "Минуты" : "Minutes"}>
+                <div className="timeRailList" role="listbox" aria-label={msg(russian).minutes}>
                   {MINUTES.map((m) => (
                     <button
                       key={m}
@@ -263,7 +258,7 @@ export function DateField({
                     setOpen(false);
                   }}
                 >
-                  {russian ? "Очистить" : "Clear"}
+                  {msg(russian).clear}
                 </button>
               )}
             </div>

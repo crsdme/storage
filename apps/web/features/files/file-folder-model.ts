@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
 import { getDefaultFileFolder } from "../../lib/ui-state";
 import { canPreview } from "./attachment-gallery";
@@ -27,7 +28,7 @@ export function buildFolderState(
   }
   const hasChildrenOf = (id: string) =>
     folders.some((f) => (f.parent ?? "") === id);
-  const root = ru ? "Мои файлы" : "My files";
+  const root = msg(ru).sidebarMyFiles;
   const options: [string, string][] = [];
   const counts = new Map(children.map((f) => [f.id, 0]));
   const branch = new Map<string, string>();
@@ -113,16 +114,12 @@ export function validateFolderDraft(
     )
   ) {
     return {
-      error: ru
-        ? "Выберите другое название папки."
-        : "Choose another folder name.",
+      error: msg(ru).sidebarChooseAnotherFolderName,
     };
   }
   if (layout.version !== draft.version) {
     return {
-      error: ru
-        ? "Список изменился. Откройте редактор заново."
-        : "Folder list changed. Reopen the editor.",
+      error: msg(ru).sidebarFolderListChangedReopen,
     };
   }
   const id = draft.id || crypto.randomUUID();

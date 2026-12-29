@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Card, Step } from "../../../packages/contracts";
@@ -48,7 +49,7 @@ export function CardSteps({
   return (
     <div className="steps">
       <h4>
-        {ru ? "Шаги" : "Steps"}{" "}
+        {msg(ru).cardsSteps}{" "}
         <small>
           {list.filter((s) => s.done).length}/{list.length}
         </small>
@@ -68,7 +69,7 @@ export function CardSteps({
                 autoFocus={!step.name}
                 maxLength={512}
                 value={step.name}
-                placeholder={ru ? "Шаг" : "Step"}
+                placeholder={msg(ru).cardsStep}
                 onChange={(e) => changeStep(i, { name: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -94,7 +95,7 @@ export function CardSteps({
             <input
               type="text"
               className="inlineStepInput"
-              aria-label={ru ? "Название шага" : "Step title"}
+              aria-label={msg(ru).cardsStepTitle}
               autoFocus
               maxLength={512}
               value={editValue}
@@ -117,9 +118,7 @@ export function CardSteps({
                 className={inline ? "inlineStepLabel" : undefined}
                 title={
                   inline
-                    ? ru
-                      ? "Нажмите, чтобы изменить шаг"
-                      : "Click to edit step"
+                    ? msg(ru).cardsClickToEditStep
                     : undefined
                 }
                 onClick={() => {
@@ -148,7 +147,7 @@ export function CardSteps({
       {editing && list.length < 100 && (
         <button type="button" onClick={add}>
           <Plus />
-          {ru ? "Добавить шаг" : "Add step"}
+          {msg(ru).cardsAddStep}
         </button>
       )}
       {!editing && inline && list.length < 100 && (
@@ -156,10 +155,10 @@ export function CardSteps({
           <input
             type="text"
             className="inlineStepAddInput"
-            aria-label={ru ? "Новый шаг" : "New step"}
+            aria-label={msg(ru).cardsNewStep}
             autoFocus
             maxLength={512}
-            placeholder={ru ? "Новый шаг…" : "New step…"}
+            placeholder={msg(ru).cardsNewStep2}
             value={newStep}
             onChange={(e) => setNewStep(e.target.value)}
             onBlur={commitNewStep}
@@ -182,7 +181,7 @@ export function CardSteps({
             onClick={() => setAdding(true)}
           >
             <Plus />
-            {ru ? "Добавить шаг" : "Add step"}
+            {msg(ru).cardsAddStep}
           </button>
         )
       )}

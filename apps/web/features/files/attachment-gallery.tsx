@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
@@ -142,12 +143,8 @@ export function AttachmentImage({
   return (
     <p role="status">
       {source === false
-        ? galleryLanguage === "ru"
-          ? "Не удалось открыть изображение."
-          : "Could not open the image."
-        : galleryLanguage === "ru"
-          ? "Загрузка изображения…"
-          : "Loading image…"}
+        ? msg(galleryLanguage).imageOpenFailed
+        : msg(galleryLanguage).imageLoading}
     </p>
   );
 }
@@ -234,7 +231,7 @@ export function AttachmentGallery({
     <dialog
       ref={dialog}
       className="attachmentGallery"
-      aria-label={ru ? "Галерея вложений" : "Attachment gallery"}
+      aria-label={msg(ru).filesAttachmentGallery}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -271,14 +268,12 @@ export function AttachmentGallery({
         <div className="galleryActions">
           {copyState === "copied" && (
             <span className="galleryStatus" role="status">
-              {ru ? "Скопировано" : "Copied"}
+              {msg(ru).cardsCopied}
             </span>
           )}
           {copyState === "error" && (
             <span className="galleryStatus galleryStatusError" role="alert">
-              {ru
-                ? "Не удалось скопировать изображение."
-                : "Could not copy the image."}
+              {msg(ru).filesCouldNotCopyThe}
             </span>
           )}
           {isImage && (
@@ -287,9 +282,9 @@ export function AttachmentGallery({
               className={copyState === "copied" ? "galleryCopied" : undefined}
               disabled={!ready || copyState === "copying"}
               onClick={() => void copyCurrentImage()}
-              aria-label={ru ? "Копировать изображение" : "Copy image"}
+              aria-label={msg(ru).filesCopyImage}
               title={
-                ru ? "Копировать изображение (Ctrl+C)" : "Copy image (Ctrl+C)"
+                msg(ru).filesCopyImageCtrlC
               }
             >
               {copyState === "copied" ? <Check /> : <Copy />}
@@ -299,7 +294,7 @@ export function AttachmentGallery({
             type="button"
             autoFocus
             onClick={close}
-            aria-label={ru ? "Закрыть галерею" : "Close gallery"}
+            aria-label={msg(ru).filesCloseGallery}
           >
             <X />
           </button>
@@ -332,7 +327,7 @@ export function AttachmentGallery({
           <>
             <button
               className="galleryPrevious"
-              aria-label={ru ? "Предыдущее изображение" : "Previous image"}
+              aria-label={msg(ru).filesPreviousImage}
               aria-disabled={index === 0}
               onClick={() => step(-1)}
             >
@@ -340,7 +335,7 @@ export function AttachmentGallery({
             </button>
             <button
               className="galleryNext"
-              aria-label={ru ? "Следующее изображение" : "Next image"}
+              aria-label={msg(ru).filesNextImage}
               aria-disabled={index === last}
               onClick={() => step(1)}
             >

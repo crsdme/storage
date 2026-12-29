@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   ExternalLink,
   FolderOpen,
@@ -44,7 +45,7 @@ export function PinnedCardsBlock({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <h4>{ru ? "Закреплённые" : "Pinned"}</h4>
+      <h4>{msg(ru).sidebarPinned}</h4>
       {cards.map((card) => (
         <div
           key={String(card.id)}
@@ -66,7 +67,7 @@ export function PinnedCardsBlock({
                 {
                   icon: PinOff,
                   danger: true,
-                  label: ru ? "Открепить" : "Unpin",
+                  label: msg(ru).unpin,
                   run: () => {
                     onUnpin(String(card.id));
                     onMenu(null);
@@ -109,11 +110,11 @@ export function StandaloneLinksBlock({
   return (
     <>
       <h4>
-        {ru ? "Ссылки" : "Links"}
+        {msg(ru).links}
         <button
           type="button"
           disabled={writing}
-          title={ru ? "Добавить URL или папку" : "Add URL or local folder"}
+          title={msg(ru).sidebarAddUrlOrLocal}
           onClick={onAddLink}
         >
           <Plus />
@@ -139,7 +140,7 @@ export function StandaloneLinksBlock({
               actions: [
                 {
                   icon: Pencil,
-                  label: ru ? "Редактировать ссылку" : "Edit link",
+                  label: msg(ru).sidebarEditLink,
                   run: () => {
                     onEditLink(link);
                     onMenu(null);
@@ -148,7 +149,7 @@ export function StandaloneLinksBlock({
                 {
                   icon: Trash2,
                   danger: true,
-                  label: ru ? "Удалить ссылку" : "Delete link",
+                  label: msg(ru).sidebarDeleteLink,
                   run: () => {
                     onDeleteLink(link.id);
                     onMenu(null);

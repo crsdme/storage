@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from "react";
+import { msg } from "../../locales";
+import { useMemo, useState } from "react";
 import type { Card, Language } from "../../../../packages/contracts";
 import { similarCards } from "../../lib/similarity";
 import { ChevronRight, Layers } from "lucide-react";
@@ -21,10 +22,12 @@ export function SimilarCards({
     () => (expanded ? similarCards(card, cards) : []),
     [expanded, card, cards],
   );
-  const ru = lang === "ru";
-  const reasons = ru
-    ? { title: "Название", body: "Описание", files: "Имена файлов" }
-    : { title: "Title", body: "Description", files: "File names" };
+  const m = msg(lang);
+  const reasons = {
+    title: m.title,
+    body: m.description,
+    files: m.similarFiles,
+  };
   return (
     <details
       className="similarCards"
@@ -32,12 +35,12 @@ export function SimilarCards({
     >
       <summary>
         <Layers aria-hidden />
-        {ru ? "Похожие материалы" : "Similar materials"}
+        {m.cardsSimilarMaterials}
         <ChevronRight aria-hidden />
       </summary>
       {expanded && !results.length && (
         <small>
-          {ru ? "Похожих материалов не найдено" : "No similar materials found"}
+          {m.cardsNoSimilarMaterialsFound}
         </small>
       )}
       {results.map(({ card: match, field }) => (

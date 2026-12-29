@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { ChevronRight, File, Folder, X } from "lucide-react";
 import type { MouseEvent, MutableRefObject } from "react";
 import type { Card, FileLayout } from "../../../../packages/contracts";
@@ -25,13 +26,12 @@ export type FolderDraft = {
 };
 
 function folderCountLabel(count: number, ru: boolean): string {
-  if (!ru) return count === 1 ? "1 file" : `${count} files`;
   const mod10 = count % 10;
   const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} файл`;
+  if (mod10 === 1 && mod100 !== 11) return t(ru, "fileCountOne", { count });
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
-    return `${count} файла`;
-  return `${count} файлов`;
+    return t(ru, "fileCountFew", { count });
+  return t(ru, "fileCountMany", { count });
 }
 
 export function FileFolderForm({
@@ -54,8 +54,8 @@ export function FileFolderForm({
   onCancel: () => void;
 }) {
   const title = editor.id
-    ? ru ? "Переименовать папку" : "Edit folder"
-    : ru ? "Новая папка" : "New folder";
+    ? msg(ru).sidebarEditFolder
+    : msg(ru).filesNewFolder;
   return (
     <div
       className="folderModalBackdrop"
@@ -71,7 +71,7 @@ export function FileFolderForm({
       >
         <header>
           <b>{title}</b>
-          <button type="button" disabled={busy} onClick={onCancel} aria-label={ru ? "Закрыть" : "Close"}>
+          <button type="button" disabled={busy} onClick={onCancel} aria-label={msg(ru).close}>
             <X />
           </button>
         </header>
@@ -91,16 +91,16 @@ export function FileFolderForm({
           <input
             className="itemTitle"
             autoFocus
-            aria-label={ru ? "Название папки файлов" : "File folder name"}
-            placeholder={ru ? "Название папки" : "Folder name"}
+            aria-label={msg(ru).sidebarFileFolderName}
+            placeholder={msg(ru).sidebarFolderName}
             maxLength={80}
             value={editor.name}
             onChange={(e) => onChange({ ...editor, name: e.target.value })}
           />
           <div className="prop">
-            <span>{ru ? "Родительская папка" : "Parent folder"}</span>
+            <span>{msg(ru).sidebarParentFolder}</span>
             <Choice
-              label={ru ? "Родительская папка" : "Parent folder"}
+              label={msg(ru).sidebarParentFolder}
               folder
               align="end"
               options={options}
@@ -110,10 +110,10 @@ export function FileFolderForm({
           </div>
           <div className="actions">
             <button type="button" disabled={busy} onClick={onCancel}>
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
             <button className="primary" disabled={lock || !editor.name.trim()}>
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
           </div>
         </form>

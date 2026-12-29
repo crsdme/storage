@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Bell,
@@ -31,6 +32,7 @@ import { ListIconGlyph } from "./list-meta-picker";
 import { CustomSidebar } from "../features/sidebar/custom-sidebar";
 import { useListMetaMap } from "../lib/list-appearance";
 import type { useLibraryDrag } from "../hooks/library-drag";
+import type { Messages } from "../locales";
 import { shortcutLabel } from "./shortcuts";
 
 type Props = {
@@ -38,7 +40,7 @@ type Props = {
   desktop: ReturnType<typeof useDesktop>;
   ru: boolean;
   lang: Language;
-  t: readonly string[];
+  m: Messages;
   q: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   shortcuts: Shortcuts;
@@ -85,7 +87,7 @@ type Props = {
 };
 
 export function SidebarNav(p: Props) {
-  const { ru, t, prefs } = p;
+  const { ru, m, prefs } = p;
   const lib = useLibrary();
   const sidebarCfg = lib.db.sidebarConfig ?? emptySidebarConfig();
   const hiddenBlocks = sidebarCfg.hiddenBlocks ?? [];
@@ -129,7 +131,7 @@ export function SidebarNav(p: Props) {
         <Grip
           side="left"
           resize={p.desktop.resize}
-          label={ru ? "Ширина меню" : "Sidebar width"}
+          label={msg(ru).sidebarSidebarWidth}
         />
       )}
       <header className="brandBar">
@@ -137,7 +139,7 @@ export function SidebarNav(p: Props) {
           <Layers />
         </span>
         <b>Storage</b>
-        <button title={t[61]} onClick={p.onCloseSidebar}>
+        <button title={m.toggleSidebar} onClick={p.onCloseSidebar}>
           <PanelLeft />
         </button>
       </header>
@@ -149,7 +151,7 @@ export function SidebarNav(p: Props) {
             maxLength={250}
             value={p.q}
             onChange={(e) => p.onSearchChange(e.target.value)}
-            placeholder={t[8]}
+            placeholder={m.search}
           />
           {p.q ? (
             <button onClick={p.onClearSearch}>
@@ -159,7 +161,7 @@ export function SidebarNav(p: Props) {
             <kbd>{shortcutLabel(p.shortcuts.search)}</kbd>
           )}
         </label>
-        <button disabled={p.writing} title={t[35]} onClick={p.onNewCard}>
+        <button disabled={p.writing} title={m.newItem} onClick={p.onNewCard}>
           <SquarePen />
         </button>
       </div>
@@ -190,7 +192,7 @@ export function SidebarNav(p: Props) {
         {!hiddenBlocks.includes("smart") && (
           <SmartListsNav
             ru={ru}
-            t={t}
+            m={m}
             searches={p.searches}
             savedIndex={p.savedIndex}
             unpinLabel={p.unpinLabel}
@@ -199,7 +201,7 @@ export function SidebarNav(p: Props) {
             onRemove={p.onRemoveSavedSearch}
             onAddPreset={p.onAddSavedSearch}
             onHeaderContextMenu={(e) =>
-              openBlockMenu("smart", ru ? "Умные списки" : "Smart lists", e)
+              openBlockMenu("smart", msg(ru).sidebarSmartLists, e)
             }
           />
         )}
@@ -209,12 +211,12 @@ export function SidebarNav(p: Props) {
               onContextMenu={(e) =>
                 openBlockMenu(
                   "favorites",
-                  ru ? "Избранные списки" : "Favorite lists",
+                  msg(ru).sidebarFavoriteLists,
                   e,
                 )
               }
             >
-              {ru ? "Избранные списки" : "Favorite lists"}
+              {msg(ru).sidebarFavoriteLists}
             </h4>
             {p.favorites.map((key) => {
               const meta = listMeta[key];
@@ -262,7 +264,7 @@ export function SidebarNav(p: Props) {
             menu={p.onOpenFolderMenu}
             create={p.onCreateFolder}
             toggle={p.onToggleFolder}
-            onHeaderContextMenu={(e) => openBlockMenu("lists", t[6], e)}
+            onHeaderContextMenu={(e) => openBlockMenu("lists", m.folders, e)}
           />
         )}
         {blockMenu && (
@@ -274,7 +276,7 @@ export function SidebarNav(p: Props) {
             actions={[
               {
                 icon: EyeOff,
-                label: ru ? "Скрыть блок" : "Hide section",
+                label: msg(ru).sidebarHideSection,
                 run: () => {
                   hideDefaultBlock(blockMenu.block);
                   setBlockMenu(null);
@@ -291,10 +293,10 @@ export function SidebarNav(p: Props) {
             disabled={p.writing}
             title={
               p.desktop.release?.available
-                ? `${t[7]} · ${ru ? "Доступно обновление" : "Update available"} ${p.desktop.release.available}`
-                : t[7]
+                ? `${m.settings} · ${msg(ru).sidebarUpdateAvailable} ${p.desktop.release.available}`
+                : m.settings
             }
-            aria-label={t[7]}
+            aria-label={m.settings}
             onClick={p.onOpenSettings}
           >
             <Settings />
@@ -313,8 +315,8 @@ export function SidebarNav(p: Props) {
           <button
             className="footerIconBtn"
             disabled={p.writing}
-            title={ru ? "Добавить секцию или ссылку" : "Add section or link"}
-            aria-label={ru ? "Добавить секцию или ссылку" : "Add section or link"}
+            title={msg(ru).sidebarAddSectionOrLink}
+            aria-label={msg(ru).sidebarAddSectionOrLink}
             onClick={(e) => addTriggerRef.current?.(e)}
           >
             <Plus />
@@ -322,7 +324,7 @@ export function SidebarNav(p: Props) {
         </div>
         <small>
           <i />
-          {t[64]}
+          {m.local}
         </small>
       </footer>
     </aside>

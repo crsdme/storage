@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { Search, type LucideIcon, CornerDownLeft } from "lucide-react";
 
@@ -41,9 +42,9 @@ export function Actions({
     results.push({
       icon: Search,
       label:
-        (ru ? "Искать в библиотеке «" : "Search library for “") +
+        (msg(ru).viewsSearchLibraryFor) +
         term +
-        (ru ? "»" : "”"),
+        (msg(ru).viewsLabel),
       run: () => onSearch(term),
     });
   const selected = Math.max(0, Math.min(index, results.length - 1));
@@ -168,17 +169,17 @@ export function Actions({
         ))}
         {limit < matches.length && (
           <button onClick={() => setLimit(limit + 80)}>
-            {ru ? "Показать ещё" : "Show more"}
+            {msg(ru).viewsShowMore}
           </button>
         )}
-        {!results.length && <p>{ru ? "Нет совпадений" : "No matches"}</p>}
+        {!results.length && <p>{msg(ru).viewsNoMatches}</p>}
       </div>
       {!point && (
         <footer>
           <kbd>↑ ↓</kbd>
-          {ru ? "Выбор" : "Navigate"}
+          {msg(ru).viewsNavigate}
           <CornerDownLeft />
-          {ru ? "Открыть" : "Select"}
+          {msg(ru).viewsSelect}
         </footer>
       )}
     </dialog>

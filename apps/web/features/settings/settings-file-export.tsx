@@ -2,7 +2,7 @@ import { FolderOpen, FolderSync } from "lucide-react";
 import { useState } from "react";
 import type { FileExportReport, Language } from "../../../../packages/contracts";
 import type { useDesktop } from "../../components/desktop";
-import { getMessages } from "../../locales";
+import { getMessages, t } from "../../locales";
 
 export function SettingsFileExport({
   lang,
@@ -89,9 +89,12 @@ export function SettingsFileExport({
       {report && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.fileExportDone} ·{" "}
-          {ru
-            ? `${report.files} файлов (${report.written} обновлено, ${report.unchanged} без изменений), ${report.folders} папок`
-            : `${report.files} files (${report.written} written, ${report.unchanged} unchanged), ${report.folders} folders`}
+          {t(ru, "fileExportReport", {
+            files: report.files,
+            written: report.written,
+            unchanged: report.unchanged,
+            folders: report.folders,
+          })}
         </small>
       )}
       {error && <p role="alert">{error}</p>}

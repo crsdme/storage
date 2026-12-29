@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useState as use } from "react";
 import { Link2 } from "lucide-react";
 import type { Card } from "../../../packages/contracts";
@@ -43,7 +44,7 @@ export function Description({
             <span
               key={idx}
               className="wikiLinkMissing"
-              title={ru ? "Карточка не найдена" : "Card not found"}
+              title={msg(ru).cardsCardNotFound}
             >
               [[{seg.value}]]
             </span>
@@ -92,12 +93,8 @@ export function Description({
           {thread[1]}
           <small>
             {status === "copied"
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать ссылку T3"
-                : "Copy T3 thread link"}
+              ? msg(ru).cardsCopied
+              : msg(ru).cardsCopyT3ThreadLink}
           </small>
         </span>
       </button>

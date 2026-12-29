@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useState } from "react";
 
 const SPECIAL_CODES: Record<string, string> = {
@@ -49,18 +50,14 @@ export function SettingsSnap({
     <div className="prop">
       <div>
         <span>
-          {ru
-            ? "Глобальный быстрый захват (Snap)"
-            : "Global Quick Capture (Snap)"}
+          {msg(ru).settingsGlobalQuickCaptureSnap}
         </span>
         {config.enabled && !config.registered && (
           <small
             role="alert"
             style={{ display: "block", color: "#f87171", marginTop: 2 }}
           >
-            {ru
-              ? "Сочетание занято другой программой — выберите другое"
-              : "Shortcut is in use by another app — pick another"}
+            {msg(ru).settingsShortcutIsInUse}
           </small>
         )}
       </div>
@@ -93,9 +90,7 @@ export function SettingsSnap({
         >
           <kbd>
             {recording
-              ? ru
-                ? "Нажмите клавиши…"
-                : "Press keys…"
+              ? msg(ru).settingsPressKeys
               : config.accelerator.replace("CommandOrControl", "Ctrl")}
           </kbd>
         </button>
@@ -103,9 +98,7 @@ export function SettingsSnap({
           type="checkbox"
           role="switch"
           aria-label={
-            ru
-              ? "Глобальный быстрый захват (Snap)"
-              : "Global Quick Capture (Snap)"
+            msg(ru).settingsGlobalQuickCaptureSnap
           }
           checked={config.enabled}
           onChange={(e) => {

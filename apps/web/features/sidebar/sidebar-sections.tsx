@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { ChevronRight, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import React, { type DragEvent } from "react";
 import type {
@@ -118,7 +119,7 @@ export function SidebarSectionsBlock({
                 actions: [
                   {
                     icon: Pencil,
-                    label: ru ? "Редактировать секцию" : "Edit section",
+                    label: msg(ru).sidebarEditSection,
                     run: () => {
                       onEditSection(section);
                       onMenu(null);
@@ -126,7 +127,7 @@ export function SidebarSectionsBlock({
                   },
                   {
                     icon: Link2,
-                    label: ru ? "Добавить ссылку" : "Add link",
+                    label: msg(ru).sidebarAddLink,
                     run: () => {
                       onAddLinkToSection(section.id);
                       onMenu(null);
@@ -135,7 +136,7 @@ export function SidebarSectionsBlock({
                   {
                     icon: Trash2,
                     danger: true,
-                    label: ru ? "Удалить секцию" : "Delete section",
+                    label: msg(ru).sidebarDeleteSection,
                     run: () => {
                       onDeleteSection(section.id);
                       onMenu(null);
@@ -157,7 +158,7 @@ export function SidebarSectionsBlock({
             <button
               type="button"
               className="sidebarSectionAddLink"
-              title={ru ? "Добавить ссылку" : "Add link"}
+              title={msg(ru).sidebarAddLink}
               onClick={() => onAddLinkToSection(section.id)}
             >
               <Plus />
@@ -198,9 +199,7 @@ export function SidebarSectionsBlock({
                 ))
               ) : (
                 <div className="sidebarSectionEmpty">
-                  {ru
-                    ? "Перетащите списки или карточки сюда"
-                    : "Drag lists or cards here"}
+                  {msg(ru).sidebarDragListsOrCards}
                 </div>
               )}
             </div>

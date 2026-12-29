@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import {
   ExternalLink,
   EyeOff,
@@ -100,7 +101,7 @@ export function SidebarSectionRow({
     const idx = views.indexOf(item.id);
     const Icon = isTrash ? Trash2 : icons[idx];
     if (!Icon) return null;
-    const label = isTrash ? (ru ? "Корзина" : "Trash") : (labels[idx] ?? item.id);
+    const label = isTrash ? (msg(ru).trash) : (labels[idx] ?? item.id);
     return (
       <div
         {...dragProps}
@@ -113,7 +114,7 @@ export function SidebarSectionRow({
             actions: [
               {
                 icon: EyeOff,
-                label: ru ? "Скрыть вкладку" : "Hide tab",
+                label: msg(ru).sidebarHideTab,
                 run: () => {
                   onHideView(item.id);
                   onMenu(null);
@@ -122,7 +123,7 @@ export function SidebarSectionRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из секции" : "Remove from section",
+                label: msg(ru).sidebarRemoveFromSection,
                 run: () => {
                   onRemoveFromSection(sectionId, item);
                   onMenu(null);
@@ -157,7 +158,7 @@ export function SidebarSectionRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из секции" : "Remove from section",
+                label: msg(ru).sidebarRemoveFromSection,
                 run: () => {
                   onRemoveFromSection(sectionId, item);
                   onMenu(null);
@@ -193,7 +194,7 @@ export function SidebarSectionRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из секции" : "Remove from section",
+                label: msg(ru).sidebarRemoveFromSection,
                 run: () => {
                   onRemoveFromSection(sectionId, item);
                   onMenu(null);
@@ -231,7 +232,7 @@ export function SidebarSectionRow({
               {
                 icon: Trash2,
                 danger: true,
-                label: ru ? "Убрать из секции" : "Remove from section",
+                label: msg(ru).sidebarRemoveFromSection,
                 run: () => {
                   onRemoveFromSection(sectionId, item);
                   onMenu(null);
@@ -263,7 +264,7 @@ export function SidebarSectionRow({
           actions: [
             {
               icon: Pencil,
-              label: ru ? "Редактировать ссылку" : "Edit link",
+              label: msg(ru).sidebarEditLink,
               run: () => {
                 onEditLink(link);
                 onMenu(null);
@@ -272,7 +273,7 @@ export function SidebarSectionRow({
             {
               icon: Trash2,
               danger: true,
-              label: ru ? "Удалить ссылку" : "Delete link",
+              label: msg(ru).sidebarDeleteLink,
               run: () => {
                 onDeleteLink(link.id);
                 onMenu(null);

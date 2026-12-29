@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useRef } from "react";
 import type React from "react";
 import type {
@@ -15,13 +16,14 @@ import {
 } from "../../../packages/contracts/tags";
 import { api, live, token } from "../lib/api";
 import { setListMeta } from "../lib/ui-state";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "./use-library-sync";
 
 export function useCardMutations(ctx: {
   db: Snapshot;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   busy: boolean;
   modal: string;
   draft: Card & { parent?: string; listIcon?: string; listColor?: string };
@@ -56,7 +58,7 @@ export function useCardMutations(ctx: {
   setQuickId: (id: Card["id"] | null) => void;
   onCardCommit?: (prev: Card | undefined, next: Card) => void;
 }) {
-  const { db, lang, ru, t } = ctx;
+  const { db, lang, ru, m } = ctx;
   const { items, events } = db;
   const submitting = useRef(false);
 
@@ -103,7 +105,7 @@ export function useCardMutations(ctx: {
       const old = db.trash?.find((row) => row.card.id === entry.id)?.card;
       if (!old || items.some((item) => item.id === entry.id))
         throw Error(
-          ru ? "Карточки больше нет в корзине" : "Card no longer in trash",
+          msg(ru).cardsCardNoLongerIn,
         );
       if (
         !(await ctx.save(
@@ -128,7 +130,7 @@ export function useCardMutations(ctx: {
           true,
         ))
       )
-        throw Error(t[57]);
+        throw Error(m.saveFailed);
     }
     ctx.reveal(folder);
     ctx.go(folder);
@@ -176,7 +178,7 @@ export function useCardMutations(ctx: {
       }));
       return;
     }
-    if (files.some((f) => (f.size ?? 0) > 5242880)) return ctx.setError(t[66]);
+    if (files.some((f) => (f.size ?? 0) > 5242880)) return ctx.setError(m.demoFileLimit);
     ctx.setBusy(true);
     try {
       const added = await Promise.all(
@@ -201,7 +203,7 @@ export function useCardMutations(ctx: {
         name: d.name || added[0]?.name || "",
       }));
     } catch {
-      ctx.setError(t[57]);
+      ctx.setError(m.saveFailed);
     } finally {
       ctx.setBusy(false);
     }
@@ -240,11 +242,7 @@ export function useCardMutations(ctx: {
         };
         if (!validTags(x.tags)) return ctx.setError(tagError[lang]);
         if (live && items.find((y) => y.id === x.id)?.time !== x.time) {
-          ctx.setError(
-            lang === "en"
-              ? "Card changed. Copy your draft and reopen it."
-              : "Карточка изменилась. Скопируйте черновик и откройте её заново.",
-          );
+          ctx.setError(m.cardChangedReload);
           return;
         }
         ctx.setBusy(true);

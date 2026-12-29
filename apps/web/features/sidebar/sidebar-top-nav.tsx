@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { Eye, EyeOff, Link2, Minus, Plus } from "lucide-react";
 import React, { useMemo, useState, type DragEvent } from "react";
 import type {
@@ -160,7 +161,7 @@ export function SidebarTopNav({
   ]);
 
   function viewLabel(k: string) {
-    if (k === "trash") return ru ? "Корзина" : "Trash";
+    if (k === "trash") return msg(ru).trash;
     const i = views.indexOf(k);
     return i >= 0 ? labels[i] : k;
   }
@@ -196,7 +197,7 @@ export function SidebarTopNav({
     e.preventDefault();
     const restoreActions = hiddenViews.map((hk) => ({
       icon: Eye,
-      label: `${ru ? "Показать" : "Show"}: ${viewLabel(hk)}`,
+      label: `${msg(ru).sidebarShow}: ${viewLabel(hk)}`,
       run: () => {
         onTogglePref(`hide:${hk}` as keyof Preferences);
         onMenu(null);
@@ -204,7 +205,7 @@ export function SidebarTopNav({
     }));
     const restoreBlocks = (cfg.hiddenBlocks ?? []).map((bk) => ({
       icon: Eye,
-      label: `${ru ? "Показать" : "Show"}: ${defaultBlockLabel(bk, ru)}`,
+      label: `${msg(ru).sidebarShow}: ${defaultBlockLabel(bk, ru)}`,
       run: () => {
         onSaveConfig({
           ...cfg,
@@ -219,7 +220,7 @@ export function SidebarTopNav({
       actions: [
         {
           icon: EyeOff,
-          label: ru ? "Скрыть вкладку" : "Hide tab",
+          label: msg(ru).sidebarHideTab,
           run: () => {
             onTogglePref(`hide:${k}` as keyof Preferences);
             onMenu(null);
@@ -229,7 +230,7 @@ export function SidebarTopNav({
         ...restoreBlocks,
         {
           icon: Minus,
-          label: ru ? "Добавить разделитель" : "Add separator",
+          label: msg(ru).sidebarAddSeparator,
           run: () => {
             onAddSeparator();
             onMenu(null);
@@ -237,7 +238,7 @@ export function SidebarTopNav({
         },
         {
           icon: Plus,
-          label: ru ? "Новая секция" : "New section",
+          label: msg(ru).sidebarNewSection,
           run: () => {
             onCreateSection();
             onMenu(null);
@@ -245,7 +246,7 @@ export function SidebarTopNav({
         },
         {
           icon: Link2,
-          label: ru ? "Добавить ссылку" : "Add link",
+          label: msg(ru).sidebarAddLink,
           run: () => {
             onAddLink();
             onMenu(null);

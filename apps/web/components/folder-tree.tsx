@@ -4,7 +4,7 @@ import type { Folder as FolderRow, Language } from "../../../packages/contracts"
 import type { useLibraryDrag } from "../hooks/library-drag";
 import { useLibrary } from "../contexts/library-context";
 import { sortFoldersByOrder } from "../lib/order";
-import { words } from "../lib/data";
+import { getMessages } from "../lib/data";
 import { useListMetaMap } from "../lib/list-appearance";
 import { ListIconGlyph } from "./list-meta-picker";
 
@@ -40,7 +40,7 @@ export function FolderTree({
   const { db } = useLibrary();
   const listMeta = useListMetaMap();
   const orderedFolders = sortFoldersByOrder(folders, db.folderOrder);
-  const t = words[lang];
+  const m = getMessages(lang);
   function branch(parent?: string, depth = 0): ReactNode {
     return orderedFolders
       .filter((row) => row[2] === parent)
@@ -85,8 +85,8 @@ export function FolderTree({
   return (
     <>
       <h4 {...drag.target(null)} onContextMenu={onHeaderContextMenu}>
-        {t[6]}
-        <button disabled={writing} title={t[14]} onClick={create}>
+        {m.folders}
+        <button disabled={writing} title={m.newFolder} onClick={create}>
           <Plus />
         </button>
       </h4>

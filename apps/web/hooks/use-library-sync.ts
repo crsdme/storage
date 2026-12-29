@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useEffect, useState } from "react";
 import type { Card, Language, Snapshot } from "../../../packages/contracts";
 import type { RemoteSnapshot } from "../../../packages/contracts/rpc";
@@ -100,11 +101,7 @@ export function useLibrarySync(
           }),
         );
       } catch {
-        onError(
-          lang === "en"
-            ? "Disconnected. Reopen Storage."
-            : "Нет связи. Откройте Storage заново.",
-        );
+        onError(msg(lang).connectionLostReopen);
       } finally {
         pending = false;
       }
