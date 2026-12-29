@@ -155,6 +155,7 @@ async function start() {
       }
       if (
         url.pathname === "/api" ||
+        url.pathname === "/events" ||
         url.pathname === "/objects" ||
         url.pathname.startsWith("/objects/") ||
         url.pathname.startsWith("/preview/")
