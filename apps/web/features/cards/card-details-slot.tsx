@@ -4,6 +4,7 @@ import { CardSteps } from "../../components/card-steps";
 import { CardMark, CardStar } from "./card-list";
 import { CardDetails } from "./card-details";
 import { CardLinks } from "./card-links";
+import { CardHistory } from "./card-history";
 import { SimilarCards } from "./similar-cards";
 import { CardAttachments } from "./card-attachments";
 import { resolveFolderGallery } from "../files/file-folder-model";
@@ -73,6 +74,17 @@ export function CardDetailsSlot() {
           lang={c.lang}
           pathLabel={derived.pathLabel}
           open={c.openRelated}
+        />
+      }
+      history={
+        <CardHistory
+          key={selected.id}
+          card={selected}
+          events={c.db.events}
+          ru={derived.ru}
+          when={derived.when}
+          onRestore={(restored) => void mutations.commit(restored)}
+          onError={c.setError}
         />
       }
       attachments={

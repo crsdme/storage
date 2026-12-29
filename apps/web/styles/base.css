@@ -1,8 +1,29 @@
 @source "./app.tsx";
 * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: #333 transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #ffffff24;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffffff40;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 :root {
   color-scheme: dark;
@@ -238,10 +259,21 @@ nav h4 {
   padding: 10px 4px 0 10px;
   border-top: 1px solid var(--edge);
 }
+nav h4 button {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  align-self: center;
+  justify-content: center;
+}
 .folder {
   border-radius: 7px;
   gap: 0;
   flex: none;
+  padding-right: 4px;
 }
 .folder span,
 .favoriteFolder span,
@@ -254,7 +286,18 @@ strong,
   white-space: nowrap;
 }
 .folder button + button {
-  padding: 4px 9px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  align-self: center;
+  justify-content: center;
+}
+.row img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 .down {
   transform: rotate(90deg);

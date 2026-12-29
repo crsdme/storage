@@ -1,5 +1,12 @@
 import type React from "react";
-import { Circle, FileText, Image, Folder, Paperclip } from "lucide-react";
+import {
+  ChevronRight,
+  Circle,
+  FileText,
+  Image,
+  List,
+  Paperclip,
+} from "lucide-react";
 import { Choice, DateField } from "../../components/inputs";
 import { localTime } from "../calendar/calendar";
 import { words } from "../../lib/data";
@@ -7,6 +14,8 @@ import { DescriptionField } from "../../components/description-field";
 import { CardTemplates } from "./card-templates";
 import { RepeatField } from "../../components/repeat-field";
 import { ColorPicker } from "../../components/color-label";
+import { ListMetaPicker } from "../../components/list-meta-picker";
+import { getListMeta } from "../../lib/ui-state";
 import type {
   Card,
   Folder as FolderRow,
@@ -18,7 +27,7 @@ export const types: Record<number, typeof Circle> = {
   33: Image,
 };
 
-type Draft = Card & { parent?: string };
+type Draft = Card & { parent?: string; listIcon?: string; listColor?: string };
 type Props = {
   draft: Draft;
   update: (next: Draft) => void;
@@ -109,9 +118,6 @@ export function EditorForm({
               );
             })}
           </div>
-          {newCard && !busy && (
-            <CardTemplates draft={draft} update={update} ru={ru} />
-          )}
           <DescriptionField
             key={draft.id}
             body={draft.body}
@@ -124,7 +130,7 @@ export function EditorForm({
           />
           <div className="prop">
             <span>
-              <Folder />
+              <List />
               {t[18]}
             </span>
             <Choice
@@ -138,21 +144,6 @@ export function EditorForm({
               change={(folder) => update({ ...draft, folder })}
             />
           </div>
-          <label className="prop cardTags">
-            <span>{ru ? "Теги" : "Tags"}</span>
-            <input
-              placeholder={ru ? "Через запятую" : "Separate with commas"}
-              value={draft.tags?.join(",") ?? ""}
-              onChange={(event) =>
-                update({ ...draft, tags: event.target.value.split(",") })
-              }
-            />
-          </label>
-          <ColorPicker
-            color={draft.color}
-            ru={ru}
-            change={(color) => update({ ...draft, color })}
-          />
           {missingDestination && (
             <small role="status">
               {ru
@@ -170,22 +161,6 @@ export function EditorForm({
               }
             />
           )}
-          {draft.type === 31 && (
-            <RepeatField draft={draft} update={update} ru={ru} />
-          )}
-          <DateField
-            alarm
-            label={t[83]}
-            russian={ru}
-            value={localTime(draft.remind)}
-            change={(v) =>
-              update({
-                ...draft,
-                remind: v ? new Date(v).toISOString() : "",
-              })
-            }
-          />
-          {draft.remind && <small>{live ? t[85] : t[86]}</small>}
           {(draft.type === 31 || !!draft.steps?.length) && steps}
 
           <input
@@ -207,30 +182,103 @@ export function EditorForm({
             {t[41]}
           </button>
           {attachments}
+          <details
+            className="editorMore"
+            open={
+              !!(
+                draft.tags?.length ||
+                draft.color ||
+                draft.repeat ||
+                draft.remind ||
+                draft.linkedIds?.length
+              )
+            }
+          >
+            <summary>
+              <ChevronRight className="disclosureChevron" />
+              <span>{ru ? "Дополнительно" : "More options"}</span>
+            </summary>
+            <div className="editorMoreBody">
+              {newCard && !busy && (
+                <CardTemplates draft={draft} update={update} ru={ru} />
+              )}
+              <label className="prop cardTags">
+                <span>{ru ? "Теги" : "Tags"}</span>
+                <input
+                  placeholder={ru ? "Через запятую" : "Separate with commas"}
+                  value={draft.tags?.join(",") ?? ""}
+                  onChange={(event) =>
+                    update({ ...draft, tags: event.target.value.split(",") })
+                  }
+                />
+              </label>
+              <ColorPicker
+                color={draft.color}
+                ru={ru}
+                change={(color) => update({ ...draft, color })}
+              />
+              {draft.type === 31 && (
+                <RepeatField draft={draft} update={update} ru={ru} />
+              )}
+              <DateField
+                alarm
+                label={t[83]}
+                russian={ru}
+                value={localTime(draft.remind)}
+                change={(v) =>
+                  update({
+                    ...draft,
+                    remind: v ? new Date(v).toISOString() : "",
+                  })
+                }
+              />
+              {draft.remind && <small>{live ? t[85] : t[86]}</small>}
+              {links}
+            </div>
+          </details>
         </>
       ) : (
-        <div className="prop">
-          <span>
-            <Folder />
-            {t[77]}
-          </span>
-          <Choice
-            label={t[77]}
-            value={draft.parent || ""}
-            options={[
-              ["", t[78]],
-              ...folders
-                .filter(([k]) => !original || !pathTo(k).includes(original[0]))
-                .map(([k]): [string, string] => [k, pathLabel(k)]),
-            ]}
-            change={(parent) => update({ ...draft, parent })}
+        <>
+          <div className="prop">
+            <span>
+              <List />
+              {t[77]}
+            </span>
+            <Choice
+              folder
+              label={t[77]}
+              value={draft.parent || ""}
+              options={[
+                ["", t[78]],
+                ...folders
+                  .filter(
+                    ([k]) => !original || !pathTo(k).includes(original[0]),
+                  )
+                  .map(([k]): [string, string] => [k, pathLabel(k)]),
+              ]}
+              change={(parent) => update({ ...draft, parent })}
+            />
+          </div>
+          <ListMetaPicker
+            ru={ru}
+            icon={
+              draft.listIcon ??
+              (original ? getListMeta(original[0]).icon : undefined) ??
+              "list"
+            }
+            color={
+              draft.listColor ??
+              (original ? getListMeta(original[0]).color : undefined) ??
+              ""
+            }
+            onIcon={(listIcon) => update({ ...draft, listIcon })}
+            onColor={(listColor) => update({ ...draft, listColor })}
           />
-        </div>
+        </>
       )}
-      {editingCard && links}
       {!editingCard && (
         <textarea
-          aria-label={ru ? "Заметки папки" : "Folder notes"}
+          aria-label={ru ? "Заметки списка" : "List notes"}
           placeholder={
             ru
               ? "Описание, решения и договорённости"

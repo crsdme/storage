@@ -102,7 +102,7 @@ small svg {
   border-radius: 50%;
 }
 .detail {
-  width: clamp(310px, 25vw, 390px);
+  width: clamp(340px, 26vw, 400px);
   border: 0;
   border-left: 1px solid var(--edge);
   background: #0e0e0e;
@@ -136,10 +136,20 @@ p {
   margin: 4px 0 10px;
   background: #171719;
 }
+.attachment .attachmentPreview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 220px;
+  background: #111114;
+  overflow: hidden;
+  position: relative;
+}
 .attachment img {
   display: block;
   width: 100%;
-  max-height: 250px;
+  height: 100%;
+  max-height: 220px;
   object-fit: cover;
 }
 .attachment div {
@@ -147,9 +157,15 @@ p {
   font-size: 12px;
   color: #cbcbcf;
 }
+.attachmentActions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
 .attachment a,
 .attachment button {
-  margin-left: auto;
   display: grid;
   place-items: center;
 }
@@ -177,9 +193,9 @@ dd {
   gap: 10px;
 }
 .grid .row {
-  flex-wrap: wrap;
-  background: #131316;
-  border-color: #29292e;
+  flex-wrap: wrap; min-width: 0; overflow: hidden;
+  content-visibility: auto; contain-intrinsic-size: 0 185px;
+  background: #131316; border-color: #29292e;
 }
 .grid .row.active {
   border-color: #608cfe;
@@ -191,7 +207,8 @@ dd {
 }
 .grid .entry img {
   width: 100%;
-  height: 105px;
+  aspect-ratio: 16 / 10;
+  height: auto;
   margin-bottom: 8px;
 }
 .grid .row > small {

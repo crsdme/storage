@@ -26,8 +26,9 @@ try {
   assert.equal(initial.quickCapture?.enabled, true);
   assert.equal(initial.quickCapture?.accelerator, "CommandOrControl+Alt+N");
 
-  // 2. Toggle Quick Capture off and back on via Settings UI.
+  // 2. Toggle Quick Capture off and back on via Settings -> Shortcuts UI.
   await page.getByRole("button", { name: /Settings|Настройки/i }).click();
+  await page.getByRole("button", { name: /^Shortcuts$|^Клавиши$/i }).click();
   const toggle = page.getByRole("switch", {
     name: /Quick Capture|быстрый захват/i,
   });

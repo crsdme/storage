@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { GitFork, Link2, X } from "lucide-react";
+import { ChevronRight, GitFork, Link2, X } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
 import { collectBacklinks, collectOutgoingLinks } from "../../lib/wiki-links";
 
@@ -36,7 +36,10 @@ export function LinkEditor({
   return (
     <details className="cardLinks">
       <summary>
-        <Link2 /> {ru ? "Ссылки на карточки" : "Card links"} ({ids.length})
+        <ChevronRight className="disclosureChevron" />
+        <Link2 />
+        <span>{ru ? "Ссылки на карточки" : "Card links"}</span>
+        <small className="countPill">{ids.length}</small>
       </summary>
       {ids.map((id) => {
         const target = cards.find((item) => item.id === id);
@@ -120,8 +123,10 @@ function LinkGraph({
   return (
     <details className="linkGraphWrap">
       <summary>
+        <ChevronRight className="disclosureChevron" />
         <GitFork />
-        {ru ? "Граф связей" : "Link graph"} ({incoming.length + outgoing.length})
+        <span>{ru ? "Граф связей" : "Link graph"}</span>
+        <small className="countPill">{incoming.length + outgoing.length}</small>
       </summary>
       <svg
         className="linkGraph"

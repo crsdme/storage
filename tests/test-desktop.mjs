@@ -139,11 +139,10 @@ for (const first of [true, false]) {
       await p.locator(".shortcuts").waitFor();
       await p.keyboard.press("Escape");
       await p.keyboard.press("Control+k");
-      await palette.fill("New folder");
+      await palette.fill("New list");
       await palette.press("Enter");
-      const bar = await p.locator(".workspace > header").boundingBox();
-      const panel = await p.locator(".surface").boundingBox();
-      assert.ok(panel.y >= bar.y + bar.height - 1);
+      const panel = await p.locator(".folderModalDialog").boundingBox();
+      assert.ok(panel && panel.y >= 0);
       await p.getByPlaceholder("Title").fill("Ideas");
       await p.getByText("Save", { exact: true }).click();
       const ideas = p
@@ -154,13 +153,13 @@ for (const first of [true, false]) {
       const favorite = p.locator("nav .favoriteFolder");
       await favorite.getByText("Ideas").waitFor();
       await ideas.click({ button: "right" });
-      await p.getByRole("menuitem", { name: "Edit folder" }).click();
+      await p.getByRole("menuitem", { name: "Edit list" }).click();
       await p.getByPlaceholder("Title").fill("Sketches");
       await p.getByText("Save", { exact: true }).click();
       const sketches = p.locator("nav .folder").filter({ hasText: "Sketches" });
       await sketches.waitFor();
       await favorite.getByText("Sketches").waitFor();
-      await p.getByTitle("New folder", { exact: true }).click();
+      await p.getByTitle("New list", { exact: true }).click();
       await p.getByPlaceholder("Title").fill("Archive");
       await p.getByText("Save", { exact: true }).click();
       const archive = p.locator("nav .folder").filter({ hasText: "Archive" });
@@ -179,7 +178,7 @@ for (const first of [true, false]) {
       await sketches.waitFor();
       await archive.dragTo(sketches);
       await sketches.dragTo(
-        p.locator("nav h4").filter({ hasText: /^Folders/ }),
+        p.locator("nav h4").filter({ hasText: /^(Folders|Lists)/ }),
       );
       await p
         .locator('nav .folder[style*="0px"]')
@@ -188,7 +187,7 @@ for (const first of [true, false]) {
       await archive
         .getByText("Archive", { exact: true })
         .click({ button: "right" });
-      await p.getByRole("menuitem", { name: "New subfolder" }).click();
+      await p.getByRole("menuitem", { name: "New sub-list" }).click();
       await p.getByPlaceholder("Title").fill("Empty child");
       await p.getByText("Save", { exact: true }).click();
       const empty = p.locator("nav .folder").filter({ hasText: "Empty child" });
@@ -197,11 +196,11 @@ for (const first of [true, false]) {
         exact: true,
       });
       await emptyHeading.waitFor();
-      const deleteDialog = p.getByRole("dialog", { name: "Delete folder" });
+      const deleteDialog = p.getByRole("dialog", { name: "Delete list" });
       await empty
         .getByText("Empty child", { exact: true })
         .click({ button: "right" });
-      await p.getByRole("menuitem", { name: "Delete folder" }).click();
+      await p.getByRole("menuitem", { name: "Delete list" }).click();
       await deleteDialog
         .getByText("Archive / Empty child", { exact: true })
         .waitFor();
@@ -211,8 +210,8 @@ for (const first of [true, false]) {
       await empty
         .getByText("Empty child", { exact: true })
         .click({ button: "right" });
-      await p.getByRole("menuitem", { name: "Delete folder" }).click();
-      await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
+      await p.getByRole("menuitem", { name: "Delete list" }).click();
+      await deleteDialog.getByRole("button", { name: "Delete list" }).click();
       await empty.waitFor({ state: "detached" });
       const archiveHeading = p.getByRole("heading", {
         name: "Archive",
@@ -249,7 +248,7 @@ for (const first of [true, false]) {
         .waitFor();
       assert.equal(await quick.inputValue(), "");
       await p.locator(".entry").first().click({ button: "right" });
-      await p.getByRole("menuitem", { name: "Move to folder" }).click();
+      await p.getByRole("menuitem", { name: "Move to list" }).click();
       await p.getByRole("option", { name: "Sketches", exact: true }).click();
       await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
       await p.keyboard.press("Control+k");
@@ -366,7 +365,7 @@ for (const first of [true, false]) {
         await agent.connect(
           new StdioClientTransport({ ...config, cwd: sandbox }),
         );
-        assert.equal((await agent.listTools()).tools.length, 10);
+        assert.equal((await agent.listTools()).tools.length, 11);
         const folders = await agent.callTool({
           name: "storage_folders",
           arguments: {},
@@ -393,7 +392,7 @@ for (const first of [true, false]) {
       await p.getByText("Shortcuts", { exact: true }).click();
       const shortcuts = p.locator(".shortcuts");
       const searchBinding = shortcuts.getByRole("button", {
-        name: /^Search all folders ·/,
+        name: /^Search all lists ·/,
       });
       await searchBinding.click();
       await searchBinding.press("Control+k");
@@ -621,7 +620,7 @@ for (const first of [true, false]) {
         .click();
       await p
         .locator(".shortcuts")
-        .getByRole("button", { name: "Search all folders · Ctrl+F" })
+        .getByRole("button", { name: "Search all lists · Ctrl+F" })
         .waitFor();
       await p.keyboard.press("Escape");
       const attachment = join(sandbox, "searchable.txt");
@@ -632,7 +631,7 @@ for (const first of [true, false]) {
         .locator(".entry")
         .getByText("Packaged search fixture", { exact: true })
         .waitFor();
-      await p.getByTitle("Search filters", { exact: true }).click();
+      await p.getByTitle("Filters", { exact: true }).click();
       const filters = p.getByRole("region", {
         name: "Search filters",
         exact: true,

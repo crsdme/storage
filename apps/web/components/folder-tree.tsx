@@ -1,10 +1,11 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
-import { ChevronRight, Folder, FolderOpen, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import type { Folder as FolderRow, Language } from "../../../packages/contracts";
 import type { useLibraryDrag } from "../hooks/library-drag";
 import { useLibrary } from "../contexts/library-context";
 import { sortFoldersByOrder } from "../lib/order";
 import { words } from "../lib/data";
+import { resolveListIcon, useListMetaMap } from "../lib/list-appearance";
 
 export function FolderTree({
   folders,
@@ -34,6 +35,7 @@ export function FolderTree({
   toggle: (key: string) => void;
 }) {
   const { db } = useLibrary();
+  const listMeta = useListMetaMap();
   const orderedFolders = sortFoldersByOrder(folders, db.folderOrder);
   const t = words[lang];
   function branch(parent?: string, depth = 0): ReactNode {
@@ -41,6 +43,8 @@ export function FolderTree({
       .filter((row) => row[2] === parent)
       .map((row) => {
         const [key, label] = row;
+        const meta = listMeta[key];
+        const Icon = resolveListIcon(meta?.icon);
         const hasChildren = orderedFolders.some((child) => child[2] === key);
         const expanded = !collapsed.includes(key);
         const openTasks = taskBadges?.get(key) ?? 0;
@@ -57,7 +61,7 @@ export function FolderTree({
               style={{ paddingLeft: Math.min(depth, 5) * 12 }}
             >
               <button onClick={() => open(key)}>
-                {view === key ? <FolderOpen /> : <Folder />}
+                <Icon style={meta?.color ? { color: meta.color } : undefined} />
                 <span>{label}</span>
                 {openTasks > 0 && (
                   <span className="folderBadge" data-testid="folder-task-badge">

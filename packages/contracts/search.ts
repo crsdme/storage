@@ -8,6 +8,7 @@ export type SearchFilters = {
   author?: string;
   tag?: string;
   color?: LabelColor;
+  status?: "open" | "done";
 };
 
 export const searchFilterKeys = [
@@ -18,6 +19,7 @@ export const searchFilterKeys = [
   "author",
   "tag",
   "color",
+  "status",
 ] as const;
 
 export function hasSearchFilters(filters?: SearchFilters) {

@@ -1,18 +1,14 @@
 import React from "react";
 import {
-  Command,
+  Copy,
   FileDown,
   Folder,
   FolderInput,
-  FolderOpen,
-  FolderPlus,
-  PanelLeft,
+  List,
+  ListPlus,
   Pencil,
   Pin,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  SquarePen,
+  Sparkles,
   Star,
   Trash2,
   type LucideIcon,
@@ -24,9 +20,8 @@ import type {
 } from "../../../packages/contracts";
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
 import { Actions, type Action, type Point } from "./commands";
-import { types } from "../features/cards/editor-form";
+import { buildCommandActions } from "./command-actions";
 import { exportMarkdown } from "../lib/markdown-export";
-import { shortcutLabel } from "./shortcuts";
 
 export type FolderTarget = { row: Snapshot["folders"][number]; path: string };
 
@@ -79,6 +74,10 @@ type Props = {
   moveCard: (card: Card, key: string) => void;
   commit: (card: Card) => void;
   pop: (next: PopupState) => void;
+  selectedCard?: Card | null;
+  onCopyId?: (id: Card["id"]) => void;
+  onCopyAiContext?: (card: Card) => void;
+  onStartFocus?: (minutes: number) => void;
   onError: (msg: string) => void;
   onQuickSearch: (term: string) => void;
 };
@@ -95,79 +94,7 @@ export function AppPopup(p: Props) {
 
   if (popup.kind === "commands") {
     title = p.paletteLabel;
-    const group = ru ? "Действия" : "Actions";
-    actions = [
-      {
-        icon: SquarePen,
-        label: t[35],
-        hint: shortcutLabel(p.shortcuts.newCard),
-        run: () => p.edit(),
-        group,
-      },
-      { icon: FolderPlus, label: t[14], run: () => p.folderEditor() },
-      {
-        icon: Search,
-        label: t[30],
-        hint: shortcutLabel(p.shortcuts.search),
-        run: p.focusSearch,
-      },
-      {
-        icon: SlidersHorizontal,
-        label: p.filterLabel,
-        group,
-        run: p.openFilters,
-      },
-      {
-        icon: PanelLeft,
-        label: t[61],
-        hint: shortcutLabel(p.shortcuts.sidebar),
-        run: p.toggleSidebar,
-      },
-      {
-        icon: Settings,
-        label: t[7],
-        hint: shortcutLabel(p.shortcuts.settings),
-        run: () => p.openSettings("general"),
-      },
-      {
-        icon: Command,
-        label: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
-        run: () => p.openSettings("shortcuts"),
-      },
-      ...p.searches.map((search) => ({
-        icon: Search,
-        label: p.searchLabel(search),
-        group: p.savedLabel,
-        run: () => p.openSavedSearch(search),
-      })),
-      ...p.views.map((key, i) => ({
-        icon: p.icons[i],
-        label: p.labels[i],
-        run: () => open(key),
-        group: ru ? "Разделы" : "Views",
-      })),
-      {
-        icon: Trash2,
-        label: ru ? "Корзина" : "Trash",
-        run: p.openTrash,
-      },
-      ...p.folders.map(([key]) => ({
-        icon: Folder,
-        label: p.pathLabel(key),
-        run: () => open(key),
-        group: t[6],
-      })),
-      ...p.items.map((card) => ({
-        icon: types[card.type],
-        label: card.name,
-        hint: p.pathLabel(card.folder),
-        group: t[59],
-        run: () => {
-          open(card.folder);
-          p.selectCard(card.id);
-        },
-      })),
-    ];
+    actions = buildCommandActions({ ...p, open });
   } else if (popup.kind === "bulkMove") {
     point = popup.point;
     title = ru
@@ -193,8 +120,8 @@ export function AppPopup(p: Props) {
     point = popup.point;
     actions = [
       {
-        icon: FolderOpen,
-        label: ru ? "Открыть" : "Open folder",
+        icon: List,
+        label: ru ? "Открыть список" : "Open list",
         run: () => open(key),
       },
       {
@@ -207,14 +134,14 @@ export function AppPopup(p: Props) {
         run: () => p.toggleFavorite(key),
       },
       {
-        icon: FolderPlus,
+        icon: ListPlus,
         label: t[76],
         run: () => p.folderEditor(undefined, key),
       },
       { icon: Pencil, label: p.folderLabel, run: () => p.folderEditor(key) },
       {
         icon: Trash2,
-        label: ru ? "Удалить папку" : "Delete folder",
+        label: ru ? "Удалить список" : "Delete list",
         danger: true,
         run: () => p.setFolderDeletion(popup),
       },
@@ -255,6 +182,26 @@ export function AppPopup(p: Props) {
           label: p.moveLabel,
           run: () => p.pop({ kind: "move", key: card.id }),
         },
+        ...(p.onCopyId
+          ? [
+              {
+                icon: Copy,
+                label: ru ? "Копировать ID" : "Copy ID",
+                run: () => p.onCopyId!(card.id),
+              },
+            ]
+          : []),
+        ...(p.onCopyAiContext
+          ? [
+              {
+                icon: Sparkles,
+                label: ru
+                  ? "Копировать контекст для AI"
+                  : "Copy context for AI",
+                run: () => p.onCopyAiContext!(card),
+              },
+            ]
+          : []),
         {
           icon: FileDown,
           label: ru ? "Экспорт в Markdown" : "Export to Markdown",

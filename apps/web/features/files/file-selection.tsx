@@ -224,6 +224,8 @@ export function useFolderPaste(
   }, [disabled, onFiles]);
 }
 
+export { useProgressiveSlice } from "../../hooks/use-progressive-slice";
+
 export function buildFileTrashConfirm(
   count: number,
   ru: boolean,

@@ -343,5 +343,36 @@ export async function mcp(script: string) {
         };
       },
     );
+  server.registerTool(
+    "storage_digest",
+    {
+      description:
+        "Get a compact read-only digest of accessible cards: overdue, due soon, stale open tasks, completed in the last N days, unsorted Inbox, duplicate groups, and pending proposals. Optionally scope by folder (list name, UUID, or 'inbox'; includes sub-lists) or view ('inbox'|'today'|'stars'|'tasks').",
+      inputSchema: z
+        .object({
+          days: z.number().int().min(1).max(90).optional(),
+          staleDays: z.number().int().min(3).max(180).optional(),
+          limit: z.number().int().min(1).max(50).optional(),
+          folder: z.string().trim().min(1).max(160).optional(),
+          view: z.enum(["inbox", "today", "stars", "tasks"]).optional(),
+          format: z.enum(["markdown", "json"]).optional(),
+        })
+        .strict(),
+    },
+    async ({ format, ...arg }) => {
+      const report = await call(await connect(script), "digest", arg, "MCP");
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text:
+              format === "json"
+                ? JSON.stringify(report)
+                : String(report.markdown ?? ""),
+          },
+        ],
+      };
+    },
+  );
   await server.connect(new StdioServerTransport());
 }

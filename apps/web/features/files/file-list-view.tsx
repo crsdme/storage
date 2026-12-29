@@ -6,6 +6,7 @@ import type { FileEntry } from "./file-folder-tiles";
 import {
   fileEntryKey,
   isSpaceKey,
+  useProgressiveSlice,
   type FileSelection,
 } from "./file-selection";
 import { formatFileSize } from "./file-view-controls";
@@ -54,6 +55,10 @@ export function FileListView({
   open: (id: Card["id"]) => void;
   quickView: (entry: FileEntry, opener?: HTMLButtonElement) => void;
 }) {
+  const { visible, hasMore, sentinelRef } = useProgressiveSlice(
+    entries,
+    `${entries.length}:${entries[0]?.file.hash ?? ""}`,
+  );
   if (!folders.length && !entries.length) return null;
   return (
     <div className="fileList" role="list">
@@ -106,7 +111,7 @@ export function FileListView({
           <small>{counts.get(folder.id) ?? 0}</small>
         </button>
       ))}
-      {entries.map((entry) => {
+      {visible.map((entry) => {
         const { card, file } = entry;
         const key = fileEntryKey(entry);
         const selected = selection.isSelected(entry);
@@ -186,6 +191,7 @@ export function FileListView({
           </div>
         );
       })}
+      {hasMore && <div ref={sentinelRef} style={{ height: 1 }} />}
     </div>
   );
 }

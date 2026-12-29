@@ -6,6 +6,7 @@ import {
   dialog,
   ipcMain,
   nativeImage,
+  Notification,
   shell,
 } from "electron";
 import { join } from "node:path";
@@ -17,6 +18,8 @@ import {
   savedFileExportDir,
   saveFileExportDir,
 } from "../server/file-export";
+import { readAutoBackupConfig } from "../server/auto-backup";
+import { registerAutoBackupIpc } from "./auto-backup-scheduler";
 import { mcpConfig } from "../mcp/config";
 import { downloadUpdate, updateStatus } from "./updates";
 import type { QuickCaptureConfig } from "./quick-capture";
@@ -53,6 +56,10 @@ export function registerDesktopIpc(
   quickCapture?: {
     status: () => QuickCaptureConfig;
     setEnabled: (enabled: boolean) => QuickCaptureConfig;
+    update: (patch: {
+      enabled?: boolean;
+      accelerator?: string;
+    }) => QuickCaptureConfig;
   },
 ) {
   const loginOptions = {
@@ -70,6 +77,10 @@ export function registerDesktopIpc(
     if (!["http:", "https:"].includes(url.protocol))
       throw Error("Invalid link. / Недопустимая ссылка.");
     await shell.openExternal(url.href);
+  });
+  ipcMain.on("storage:copy-text", (event, text: unknown) => {
+    if (event.senderFrame !== window.webContents.mainFrame) return;
+    if (typeof text === "string" && text.length) clipboard.writeText(text);
   });
   ipcMain.handle("storage:copy-image", async (event, data: unknown) => {
     if (event.senderFrame !== window.webContents.mainFrame)
@@ -103,23 +114,6 @@ export function registerDesktopIpc(
     const status = await updateStatus();
     if (!status.available || status.available !== version || state.stopping)
       throw Error("Invalid update");
-    if (
-      dialog.showMessageBoxSync(window, {
-        message:
-          (state.ru
-            ? "Скачать и установить Storage "
-            : "Download and install Storage ") +
-          version +
-          "?",
-        detail: state.ru
-          ? "Приложение закроется, обновится и запустится снова. Отключите MCP перед обновлением."
-          : "Storage will close, update, and relaunch automatically. Disconnect MCP before updating.",
-        buttons: state.ru ? ["Отмена", "Установить"] : ["Cancel", "Install"],
-        defaultId: 0,
-        cancelId: 0,
-      }) !== 1
-    )
-      return;
     const sendProgress = (pct: number | null) => {
       if (window.isDestroyed()) return;
       window.setProgressBar(
@@ -138,6 +132,22 @@ export function registerDesktopIpc(
     state.installUpdate = true;
     app.quit();
   });
+  ipcMain.on("storage:notify", (e, title: unknown, body: unknown) => {
+    if (e.senderFrame !== window.webContents.mainFrame) return;
+    if (!Notification.isSupported()) return;
+    const t = String(title ?? "").slice(0, 160);
+    const b = String(body ?? "").slice(0, 300);
+    if (!t) return;
+    const n = new Notification({ title: t, body: b });
+    n.on("click", () => {
+      if (!window.isDestroyed()) {
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
+      }
+    });
+    n.show();
+  });
   ipcMain.handle("storage:settings", async (e) => {
     if (e.senderFrame !== window.webContents.mainFrame)
       throw Error("Unknown window");
@@ -148,20 +158,27 @@ export function registerDesktopIpc(
       libraryPath: home,
       workspace: await savedWorkspace(),
       fileExportDir: await savedFileExportDir(home),
+      autoBackup: await readAutoBackupConfig(home),
       canSelectLibrary: !process.env.STORAGE_HOME,
       login:
         app.isPackaged && app.getLoginItemSettings(loginOptions).openAtLogin,
       quickCapture: quickCapture?.status(),
     };
   });
-  ipcMain.handle("storage:quick-capture", async (e, enabled: unknown) => {
-    if (
-      e.senderFrame !== window.webContents.mainFrame ||
-      typeof enabled !== "boolean" ||
-      !quickCapture
-    )
+  ipcMain.handle("storage:quick-capture", async (e, payload: unknown) => {
+    if (e.senderFrame !== window.webContents.mainFrame || !quickCapture)
       throw Error("Unavailable / Недоступно");
-    return quickCapture.setEnabled(enabled);
+    if (typeof payload === "boolean") return quickCapture.setEnabled(payload);
+    if (payload && typeof payload === "object") {
+      const p = payload as { enabled?: unknown; accelerator?: unknown };
+      return quickCapture.update({
+        ...(typeof p.enabled === "boolean" ? { enabled: p.enabled } : {}),
+        ...(typeof p.accelerator === "string"
+          ? { accelerator: p.accelerator }
+          : {}),
+      });
+    }
+    throw Error("Unavailable / Недоступно");
   });
   ipcMain.handle("storage:workspace", async (e, reset) => {
     if (e.senderFrame !== window.webContents.mainFrame || state.stopping)
@@ -361,4 +378,5 @@ export function registerDesktopIpc(
       refreshTray();
     }
   });
+  registerAutoBackupIpc(window, state, getSession);
 }

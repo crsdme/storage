@@ -10,6 +10,8 @@ export function useAppShortcuts({
   selectionEnabled,
   filtersOpen,
   searching,
+  canUndo,
+  onUndo,
   onCloseModal,
   onOpenSettings,
   onQuickCapture,
@@ -29,9 +31,15 @@ export function useAppShortcuts({
   selectionEnabled: boolean;
   filtersOpen: boolean;
   searching: boolean;
+  canUndo?: boolean;
+  onUndo?: () => void;
   onCloseModal: () => void;
   onOpenSettings: () => void;
-  onQuickCapture: () => void;
+  onQuickCapture: (draft?: {
+    text?: string;
+    kind?: "note" | "task";
+    files?: import("../../../packages/contracts").Attachment[];
+  }) => void;
   onOpenCommands: () => void;
   onNewCard: () => void;
   onFocusSearch: () => void;
@@ -63,6 +71,28 @@ export function useAppShortcuts({
         )
           onCloseModal();
         return;
+      }
+      if (
+        canUndo &&
+        onUndo &&
+        !busy &&
+        !e.repeat &&
+        e.code === "KeyZ" &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        !document.querySelector("dialog[open]")
+      ) {
+        const target = e.target as HTMLElement | null;
+        if (
+          !target?.closest(
+            'input, textarea, select, [contenteditable="true"]',
+          )
+        ) {
+          e.preventDefault();
+          onUndo();
+          return;
+        }
       }
       if (matchesShortcut(e, shortcuts.settings)) {
         e.preventDefault();
@@ -100,11 +130,13 @@ export function useAppShortcuts({
         onOpenSettings();
       }
     });
-    const unsubscribeCapture = window.storageDesktop?.onQuickCapture?.(() => {
-      if (!blocked && !document.querySelector("dialog[open]")) {
-        onQuickCapture();
-      }
-    });
+    const unsubscribeCapture = window.storageDesktop?.onQuickCapture?.(
+      (draft) => {
+        if (!blocked && !document.querySelector("dialog[open]")) {
+          onQuickCapture(draft);
+        }
+      },
+    );
     return () => {
       window.removeEventListener("keydown", fn);
       unsubscribe?.();

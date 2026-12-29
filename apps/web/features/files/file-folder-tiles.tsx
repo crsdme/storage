@@ -1,4 +1,4 @@
-import { ChevronRight, File, Folder } from "lucide-react";
+import { ChevronRight, File, Folder, X } from "lucide-react";
 import type { MouseEvent, MutableRefObject } from "react";
 import type { Card, FileLayout } from "../../../../packages/contracts";
 import { AttachmentImage, canPreview } from "./attachment-gallery";
@@ -6,6 +6,7 @@ import { formatFileSize, hasKnownSize } from "./file-view-controls";
 import {
   fileEntryKey,
   isSpaceKey,
+  useProgressiveSlice,
   type FileSelection,
 } from "./file-selection";
 import { Choice } from "../../components/inputs";
@@ -52,42 +53,72 @@ export function FileFolderForm({
   onSubmit: () => void;
   onCancel: () => void;
 }) {
+  const title = editor.id
+    ? ru ? "Переименовать папку" : "Edit folder"
+    : ru ? "Новая папка" : "New folder";
   return (
-    <form
-      className="columnRow"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onCancel();
-        }
+    <div
+      className="folderModalBackdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
-      <input
-        autoFocus
-        aria-label={ru ? "Название папки файлов" : "File folder name"}
-        placeholder={ru ? "Название папки" : "Folder name"}
-        maxLength={80}
-        value={editor.name}
-        onChange={(e) => onChange({ ...editor, name: e.target.value })}
-      />
-      <Choice
-        label={ru ? "Родительская папка" : "Parent folder"}
-        folder
-        options={options}
-        value={editor.parent ?? ""}
-        change={(id) => onChange({ ...editor, parent: id || undefined })}
-      />
-      <button disabled={lock || !editor.name.trim()}>
-        {ru ? "Сохранить" : "Save"}
-      </button>
-      <button type="button" disabled={busy} onClick={onCancel}>
-        {ru ? "Отмена" : "Cancel"}
-      </button>
-    </form>
+      <div
+        className="folderModalDialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <header>
+          <b>{title}</b>
+          <button type="button" disabled={busy} onClick={onCancel} aria-label={ru ? "Закрыть" : "Close"}>
+            <X />
+          </button>
+        </header>
+        <form
+          className="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              onCancel();
+            }
+          }}
+        >
+          <input
+            className="itemTitle"
+            autoFocus
+            aria-label={ru ? "Название папки файлов" : "File folder name"}
+            placeholder={ru ? "Название папки" : "Folder name"}
+            maxLength={80}
+            value={editor.name}
+            onChange={(e) => onChange({ ...editor, name: e.target.value })}
+          />
+          <div className="prop">
+            <span>{ru ? "Родительская папка" : "Parent folder"}</span>
+            <Choice
+              label={ru ? "Родительская папка" : "Parent folder"}
+              folder
+              align="end"
+              options={options}
+              value={editor.parent ?? ""}
+              change={(id) => onChange({ ...editor, parent: id || undefined })}
+            />
+          </div>
+          <div className="actions">
+            <button type="button" disabled={busy} onClick={onCancel}>
+              {ru ? "Отмена" : "Cancel"}
+            </button>
+            <button className="primary" disabled={lock || !editor.name.trim()}>
+              {ru ? "Сохранить" : "Save"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -200,6 +231,10 @@ export function FileTilesGrid({
   open: (id: Card["id"]) => void;
   quickView: (entry: FileEntry, opener?: HTMLButtonElement) => void;
 }) {
+  const { visible, hasMore, sentinelRef } = useProgressiveSlice(
+    entries,
+    `${entries.length}:${entries[0]?.file.hash ?? ""}`,
+  );
   if (!folders.length && !entries.length) return null;
   return (
     <div className="fileTiles">
@@ -262,7 +297,7 @@ export function FileTilesGrid({
           </div>
         );
       })}
-      {entries.map((entry) => {
+      {visible.map((entry) => {
         const { card, file } = entry;
         const key = fileEntryKey(entry);
         const selected = selection.isSelected(entry);
@@ -347,6 +382,9 @@ export function FileTilesGrid({
           </div>
         );
       })}
+      {hasMore && (
+        <div ref={sentinelRef} style={{ height: 1, gridColumn: "1 / -1" }} />
+      )}
     </div>
   );
 }

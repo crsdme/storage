@@ -20,10 +20,15 @@ import { useQuickCapture } from "../hooks/use-quick-capture";
 import { useAppShortcuts } from "../hooks/use-app-shortcuts";
 import { useLibraryDrag } from "../hooks/library-drag";
 import { useOrderActions } from "../hooks/use-order-actions";
+import { usePersistedUi } from "../hooks/use-persisted-ui";
+import { useFocusTimer } from "../hooks/use-focus-timer";
+import { useRecentAndScroll } from "../hooks/use-recent-and-scroll";
+import { createCopyActions } from "../lib/clipboard";
 import { useDesktop } from "../components/desktop";
 import { loadShortcuts } from "../components/shortcuts";
 import { useCardSelection } from "../features/cards/card-selection";
 import type { FolderTarget, PopupState } from "../components/app-popup";
+import { useToast } from "../components/toast";
 import type { Confirmation } from "../components/confirm-dialog";
 import type { SettingsPage } from "../features/settings/settings-panel";
 
@@ -48,7 +53,12 @@ export function useAppController(initial: Snapshot) {
   const [lang, setLang] = use<Language>(
     initial.language || (localStorage.language === "ru" ? "ru" : "en"),
   );
-  const [error, setError] = use("");
+  const [error, setErrorState] = use("");
+  const { toast, showToast, dismissToast } = useToast();
+  const setError = (msg: string) => {
+    setErrorState(msg);
+    if (msg) showToast(msg, undefined, undefined, undefined, "error");
+  };
   const t = words[lang];
   const m = getMessages(lang);
   const sync = useLibrarySync(initial, lang, m.saveFailed, setError);
@@ -72,22 +82,20 @@ export function useAppController(initial: Snapshot) {
   const [now, updateNow] = use(Date.now);
   const [selectedDay, selectDay] = use(() => day());
   const [today, refreshDate] = use(() => day());
-  const [view, setView] = use<string>(start);
+  const ui = usePersistedUi(start, live);
+  const { view, setView, fileFolder, chooseFileFolder, collapsed, setCollapsed, viewOrder, setViewOrder, grid, setGrid, filter, setFilter } = ui;
   const [selectedId, setSelectedId] = use<Card["id"] | null>(live ? null : 1);
   const [q, setQ] = use("");
   const [searchFilters, setSearchFilters] = use<SearchFilters>({});
   const [filtersOpen, setFiltersOpen] = use(false);
-  const [filter, setFilter] = use(9);
   const [modal, setModal] = use("");
   const [draft, setDraft] = use<Card & { parent?: string }>(emptyDraft());
-  const [collapsed, setCollapsed] = use<string[]>([]);
   const [side, setSide] = use(innerWidth > 960);
-  const [grid, setGrid] = use(false);
-  const [nav, setNav] = use({ stack: [start], pos: 0 });
+  const [nav, setNav] = use({ stack: [ui.initialView], pos: 0 });
   const [quick, setQuick] = use("");
   const [quickId, setQuickId] = use<Card["id"] | null>(null);
+  const [tasksMode, setTasksMode] = use<"all" | "unsorted">("all");
   const [busy, setBusy] = use(false);
-  const [fileFolder, chooseFileFolder] = use<string | null>(null);
   const [dragging, setDragging] = use(false);
   const [overrideKind, setOverrideKind] = use<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -135,6 +143,7 @@ export function useAppController(initial: Snapshot) {
     selectedDay,
     today,
     now,
+    tasksMode,
     onError: setError,
   });
 
@@ -169,8 +178,6 @@ export function useAppController(initial: Snapshot) {
     setQ("");
     setSearchFilters({});
     setFiltersOpen(false);
-    setFilter(9);
-    setGrid(k === "files");
     if (innerWidth <= 960) setSide(false);
   }
   useLayoutEffect(() => {
@@ -212,38 +219,15 @@ export function useAppController(initial: Snapshot) {
     setError,
     setFolderDeletion,
   });
+  const focusRecordRef = useRef<((prev: Card | undefined, next: Card) => void) | undefined>(undefined);
   const mutations = useCardMutations({
-    db,
-    lang,
-    ru: derived.ru,
-    t,
-    busy,
-    modal,
-    draft,
-    original,
-    inboxInfo,
-    container,
-    quickId,
-    calendar: derived.calendar,
-    organizing,
-    searching: derived.searching,
-    view,
-    validDestination: derived.validDestination,
-    matches: derived.matches,
-    reveal,
-    go,
-    saveFolder: folderActions.saveFolder,
-    applyRemote,
-    change,
-    save,
-    setBusy,
-    setError,
-    setModal,
-    setSelectedId,
-    setFilter,
-    setDraft,
-    setQuick,
-    setQuickId,
+    db, lang, ru: derived.ru, t, busy, modal, draft, original, inboxInfo,
+    container, quickId, calendar: derived.calendar, organizing,
+    searching: derived.searching, view, validDestination: derived.validDestination,
+    matches: derived.matches, reveal, go, saveFolder: folderActions.saveFolder,
+    applyRemote, change, save, setBusy, setError, setModal, setSelectedId,
+    setFilter, setDraft, setQuick, setQuickId,
+    onCardCommit: (prev, next) => focusRecordRef.current?.(prev, next),
   });
   const bulk = useBulkActions({
     db,
@@ -286,14 +270,19 @@ export function useAppController(initial: Snapshot) {
     shortcuts,
     selectionEnabled: selection.enabled,
     filtersOpen,
-    searching: derived.searching,
+    searching: derived.searching, canUndo: !!db.undo, onUndo: mutations.undo,
     onCloseModal: () => setModal(""),
     onOpenSettings: () => {
       choosePage("general");
       setModal("settings");
     },
-    onQuickCapture: () => {
+    onQuickCapture: (draft) => {
       if (modal === "settings") setModal("");
+      if (draft?.text || draft?.files?.length) {
+        setDraft({ ...emptyDraft(), name: draft.text || "", type: draft.kind === "task" ? 31 : 32, folder: container || "inbox", files: draft.files || [] });
+        setModal("edit");
+        return;
+      }
       if (derived.activity || derived.trash || derived.calendar) go("inbox");
       setTimeout(() => document.querySelector<HTMLInputElement>(".quick input")?.focus(), 40);
     },
@@ -315,8 +304,12 @@ export function useAppController(initial: Snapshot) {
 
   const moveFolder = (row: Folder, parent?: string) => folderActions.saveFolder(row, row[1], parent);
   const { reorderFolder, reorderCard } = useOrderActions({ db, change, save, moveFolder });
+  const dragCards = (card: Card) => selection.picked.has(card.id) && selection.picked.size > 1 ? [...selection.picked.values()].map((p) => p.card) : [card];
   const drag = useLibraryDrag({
-    disabled: !!modal || busy, pathTo: derived.pathTo, moveCard: mutations.moveCard,
+    disabled: !!modal || busy, today, pathTo: derived.pathTo,
+    moveCard: (card, key) => selection.picked.has(card.id) && selection.picked.size > 1 ? void bulk.moveSelected(key) : mutations.moveCard(card, key),
+    setCardDue: (card, due) => dragCards(card).forEach((c) => void mutations.commit({ ...c, due })),
+    markCardStar: (card) => dragCards(card).forEach((c) => !c.star && void mutations.commit({ ...c, star: true })),
     moveFolder, reorderFolder, reorderCard, importFiles: inboxInfo ? importFiles : undefined,
   });
 
@@ -327,22 +320,18 @@ export function useAppController(initial: Snapshot) {
       s.grid === grid &&
       sameSearchFilters(s.filters, searchFilters),
   );
-  const saveQuery = async (index: number) => {
-    const next =
-      index === -1
-        ? [
-            ...searches,
-            {
-              query: derived.query,
-              filter,
-              grid,
-              filters: derived.filtersActive ? searchFilters : undefined,
-            },
-          ]
-        : searches.filter((_, i) => i !== index);
+  const saveQuery = async (index: number, preset?: SavedSearch) => {
+    const entry = preset ?? {
+      query: derived.query, filter, grid,
+      filters: derived.filtersActive ? searchFilters : undefined,
+    };
+    const dup = (s: SavedSearch) =>
+      s.query === entry.query && s.filter === entry.filter && s.grid === entry.grid && sameSearchFilters(s.filters, entry.filters);
+    const next = index === -1 ? (searches.some(dup) ? searches : [...searches, entry]) : searches.filter((_, i) => i !== index);
     if (live && !(await change("searches", { searches: next }))) return;
     if (!live) localStorage.savedSearches = JSON.stringify(next);
     saveSearches(next);
+    if (preset) openSavedSearch(preset);
   };
   const openSavedSearch = (search: SavedSearch) => {
     setQ(search.query);
@@ -371,8 +360,20 @@ export function useAppController(initial: Snapshot) {
     setSelectedId(match.id);
   };
 
+  const focusTimer = useFocusTimer({
+    db, ru: derived.ru, notificationsEnabled: prefs.notifications, applyRemote, save,
+    onToast: (title, body) => showToast(title, body, () => go("focus"), derived.ru ? "Открыть" : "Open", "timer"),
+  });
+  useEffect(() => { focusRecordRef.current = focusTimer.recordCardChange; }, [focusTimer.recordCardChange]);
+
+  useRecentAndScroll(view, selectedId);
+  const { copyIds, copyAiContext } = createCopyActions({
+    ru: derived.ru, pathLabel: derived.pathLabel, items: db.items, showToast, setError,
+  });
+
   return {
-    desktop, prefs, lang, setLang, error, setError, t, m, db, inboxInfo,
+    desktop, prefs, lang, setLang, error, setError, t, m, db, inboxInfo, today, focusTimer,
+    tasksMode, setTasksMode, toast, dismissToast, copyIds, copyAiContext,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
     setFolderDeletion, reviewSeq, reviewEvent,
     confirmation, ask, missingDestination, setMissingDestination, original,
@@ -380,7 +381,7 @@ export function useAppController(initial: Snapshot) {
     saveQuery, openSavedSearch, updateNow, selectedDay, selectDay, view,
     selectedId, setSelectedId, selected, q, setQ, searchFilters,
     setSearchFilters, filtersOpen, setFiltersOpen, filter, setFilter, modal,
-    setModal, draft, setDraft, collapsed, setCollapsed, side, setSide, grid,
+    setModal, draft, setDraft, collapsed, setCollapsed, viewOrder, setViewOrder, side, setSide, grid,
     setGrid, nav, resetNav: () => setNav({ stack: ["studio"], pos: 0 }),
     quick, setQuick, busy, dragging, setDragging, chooseFileFolder, input,
     chooser, derived, favorites, writing, organizing, fileLayout, container,

@@ -1,6 +1,13 @@
 appId: Storage.Desktop
 productName: Storage
-asar: false
+asar: true
+asarUnpack:
+  - "dist/storage.mjs"
+  - "dist/attachment-text.mjs"
+  - "dist/web/index.html"
+  - "node_modules/@electric-sql/pglite/**"
+  - "node_modules/sharp/**"
+  - "node_modules/@img/**"
 directories:
   output: release
 files:

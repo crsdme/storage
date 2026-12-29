@@ -1,11 +1,15 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 // Keep the existing npm scripts as the source of truth for the full suite.
 const args = process.argv.slice(2);
 const metrics = args.includes("--metrics");
-const targets = args.filter((arg) => arg !== "--metrics");
+const noBuild = args.includes("--no-build");
+const changed = args.includes("--changed");
+const targets = args.filter(
+  (arg) => arg !== "--metrics" && arg !== "--no-build" && arg !== "--changed",
+);
 const start = performance.now();
 
 async function run(label, argv) {
@@ -61,25 +65,61 @@ function resolveTest(target) {
   return null;
 }
 
-const resolvedTests = targets.map(resolveTest);
+function changedTests() {
+  const raw = execFileSync("git", ["status", "--porcelain"], {
+    encoding: "utf8",
+  });
+  const files = raw
+    .split(/\r?\n/)
+    .map((line) => line.slice(3).trim().replace(/^"|"$/g, ""))
+    .filter(Boolean);
+  const picked = new Set();
+  for (const f of files) {
+    if (/^tests\/test(?:-[\w-]+)?\.mjs$/.test(f) && existsSync(f)) picked.add(f);
+    else if (/focus/i.test(f)) picked.add("tests/test-focus-timer.mjs");
+    else if (/updates|publish-local/i.test(f)) picked.add("tests/test-updates.mjs");
+    else if (/backup/i.test(f)) picked.add("tests/test-backup.mjs");
+    else if (/file-export/i.test(f)) picked.add("tests/test-file-export.mjs");
+    else if (/file-folder|file-view|gallery/i.test(f)) {
+      picked.add("tests/test-file-view.mjs");
+      picked.add("tests/test-gallery-copy.mjs");
+    } else if (/apps\/desktop\//i.test(f)) picked.add("tests/test-desktop.mjs");
+    else if (/apps\/server\/|apps\/web\/|packages\//i.test(f)) {
+      picked.add("tests/test-local.mjs");
+    }
+  }
+  return picked.size ? [...picked] : ["tests/test-local.mjs"];
+}
+
 const npm = (script) =>
   run(script, [process.env.npm_execpath, "--silent", "run", script]);
-if (!targets.length) await npm("test");
-else if (
+
+if (changed) {
+  const unique = changedTests();
+  if (noBuild || (await npm("build"))) {
+    if (unique.length === 1) await run(unique[0], [unique[0]]);
+    else await run("tests", ["scripts/run-tests.mjs", ...unique]);
+  }
+} else if (!targets.length) {
+  await npm("test");
+} else if (
   targets.length === 1 &&
   ["arch", "lint", "typecheck", "build", "test", "desktop", "portable"].includes(
     targets[0],
   )
-)
+) {
   await npm(targets[0]);
-else if (resolvedTests.every(Boolean)) {
-  if (await npm("build")) {
-    const unique = [...new Set(resolvedTests)];
-    if (unique.length === 1) await run(unique[0], [unique[0]]);
-    else await run("tests", ["scripts/run-tests.mjs", ...unique]);
-  }
 } else {
-  console.error("Unknown check. / Неизвестная проверка.");
-  process.exitCode = 2;
+  const resolvedTests = targets.map(resolveTest);
+  if (resolvedTests.every(Boolean)) {
+    if (noBuild || (await npm("build"))) {
+      const unique = [...new Set(resolvedTests)];
+      if (unique.length === 1) await run(unique[0], [unique[0]]);
+      else await run("tests", ["scripts/run-tests.mjs", ...unique]);
+    }
+  } else {
+    console.error("Unknown check. / Неизвестная проверка.");
+    process.exitCode = 2;
+  }
 }
 if (metrics) console.log(Math.round(performance.now() - start) + " ms");

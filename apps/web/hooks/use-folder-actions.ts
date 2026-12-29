@@ -91,7 +91,7 @@ export function useFolderActions(ctx: {
       });
     ctx.reveal(parent);
     ctx.go(k);
-    return true;
+    return k;
   }
 
   const deletedFolder = ctx.folderDeletion?.row[0];

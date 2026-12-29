@@ -2,6 +2,7 @@ import type { Transaction } from "@electric-sql/pglite";
 import type { Card } from "../../packages/contracts";
 import { z } from "zod";
 import { findCards } from "./search-cards";
+import { buildDigest } from "./digest";
 import { all, deletedCard, id, idOfEvent } from "./library-schema";
 import {
   assertAgentAccess,
@@ -40,6 +41,9 @@ export async function runQueryOp(
       "select id,name,parent from folders order by name",
     );
     return isAgent ? filterAgentFolders(tx, rows) : rows;
+  }
+  if (op === "digest") {
+    return buildDigest(tx, arg, isAgent);
   }
   if (op === "search" || op === "searchCards") {
     const allowed =

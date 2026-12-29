@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Pin, Sun } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { day } from "../../lib/data";
+import { getHideTodaySummary } from "../../lib/ui-state";
 
 function localDateKey(value?: string | number | null): string {
   if (!value) return "";
@@ -23,6 +25,17 @@ export function TodayFocus({
   onCommit: (card: Card) => void;
 }) {
   const { db } = useLibrary();
+  const [hidden, setHidden] = useState(getHideTodaySummary);
+  useEffect(() => {
+    const sync = () => setHidden(getHideTodaySummary());
+    window.addEventListener("storage:list-meta", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("storage:list-meta", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  if (hidden) return null;
   const today = day();
 
   const isDueOrRemindToday = (x: Card) =>
@@ -101,7 +114,9 @@ export function TodayFocus({
               style={{ width: `${percent}%` }}
             />
           </div>
-          <small>{percent}%</small>
+          <small>
+            {doneToday.length}/{totalPlanned} ({percent}%)
+          </small>
         </div>
       )}
 

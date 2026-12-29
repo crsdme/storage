@@ -9,6 +9,7 @@ import { searchFilters, searchKind } from "./search-cards";
 import { all } from "./library-schema";
 import { readAgentAccess, setAgentAccess } from "./agent-access";
 import { countPendingProposals } from "./agent-proposals";
+import { logFocusSession, readFocus, setFocusConfig } from "./focus";
 import {
   readCardOrder,
   readFolderOrder,
@@ -75,6 +76,7 @@ export async function snapshot(tx: Transaction, rev: number, base?: number) {
     language,
     boardLayout: await boardLayout(tx),
     fileLayout: await fileLayout(tx),
+    focus: await readFocus(tx),
     agentAccess: await readAgentAccess(tx),
     pendingProposals: await countPendingProposals(tx),
     folderOrder: await readFolderOrder(tx),
@@ -128,6 +130,8 @@ export async function runPreferenceOp(
   rev: number,
 ) {
   if (op === "agentAccess") return setAgentAccess(tx, arg);
+  if (op === "focusConfig") return setFocusConfig(tx, arg);
+  if (op === "focusSession") return logFocusSession(tx, arg);
   if (op === "folderOrder") return setFolderOrder(tx, arg);
   if (op === "cardOrder") return setCardOrder(tx, arg);
   if (op === "shortcuts") {

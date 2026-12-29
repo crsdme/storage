@@ -1,10 +1,13 @@
-import { Copy, FolderOpen, HardDrive, Inbox, Plug, RotateCcw } from "lucide-react";
+import { Copy, Folder, FolderOpen, HardDrive, Inbox, Plug, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { Language, Snapshot } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { api } from "../../lib/api";
 import { words } from "../../lib/data";
+import { getDefaultFileFolder, setDefaultFileFolder } from "../../lib/ui-state";
 import type { useDesktop } from "../../components/desktop";
+import { FolderPicker } from "./folder-picker";
+import { SettingsAutoBackup } from "./settings-auto-backup";
 import { SettingsBackup } from "./settings-backup";
 import { SettingsFileExport } from "./settings-file-export";
 import { SettingsIntegrity } from "./settings-integrity";
@@ -98,20 +101,26 @@ export function SettingsStorage({
   live: boolean;
   desktop: Pick<
     ReturnType<typeof useDesktop>,
-    "settings" | "chooseWorkspace" | "chooseFileExportDir"
+    | "settings"
+    | "chooseWorkspace"
+    | "chooseFileExportDir"
+    | "chooseAutoBackupDir"
+    | "setAutoBackup"
+    | "runAutoBackupNow"
   >;
   inboxInfo: Snapshot["inbox"];
   busy: boolean;
   openInbox: () => void;
   resetDemo: () => void;
 }) {
-  const { applyRemote } = useLibrary();
+  const { db, applyRemote } = useLibrary();
   const ru = lang === "ru";
   const t = words[lang];
   const [libraryError, setLibraryError] = useState(false);
   const [workspaceError, setWorkspaceError] = useState(false);
   const [inboxError, setInboxError] = useState("");
   const [inboxBusy, setInboxBusy] = useState(false);
+  const [defaultFolder, setDefaultFolder] = useState(getDefaultFileFolder);
 
   async function updateInboxDir(nextPath: string | null) {
     setInboxBusy(true);
@@ -216,6 +225,14 @@ export function SettingsStorage({
       </section>
 
       <SettingsBackup lang={lang} busy={busy} />
+      <SettingsAutoBackup
+        lang={lang}
+        busy={busy}
+        config={desktop.settings?.autoBackup}
+        onChooseDir={desktop.chooseAutoBackupDir}
+        onUpdate={desktop.setAutoBackup}
+        onRunNow={desktop.runAutoBackupNow}
+      />
       <SettingsIntegrity lang={lang} busy={busy} />
       <SettingsFileExport lang={lang} desktop={desktop} busy={busy} />
 
@@ -286,6 +303,32 @@ export function SettingsStorage({
             )}
           </>
         )}
+      </section>
+
+      <section className="settingCard">
+        <div className="settingCardHead">
+          <h4>
+            <Folder />
+            {ru ? "Папка для вложений из карточек" : "Default folder for card attachments"}
+          </h4>
+          <small>
+            {ru
+              ? "Файлы и фото из заметок, задач и Snap будут отображаться в этой папке раздела «Файлы»."
+              : "Files and photos attached to notes, tasks, and Snap will appear in this folder under Files."}
+          </small>
+        </div>
+        <div className="prop">
+          <span>{ru ? "Папка по умолчанию" : "Default folder"}</span>
+          <FolderPicker
+            folders={db.fileLayout?.folders ?? []}
+            value={defaultFolder}
+            ru={ru}
+            onChange={(val) => {
+              setDefaultFolder(val);
+              setDefaultFileFolder(val);
+            }}
+          />
+        </div>
       </section>
     </div>
   );

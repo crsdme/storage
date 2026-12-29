@@ -213,7 +213,14 @@ export async function serve() {
         if (
           !(
             agent
-              ? tools.concat("ping", "import", "attach", "findFiles", "fileFolders")
+              ? tools.concat(
+                  "ping",
+                  "import",
+                  "attach",
+                  "findFiles",
+                  "fileFolders",
+                  "digest",
+                )
               : [
                   "sync",
                   "put",
@@ -238,6 +245,8 @@ export async function serve() {
                   "preference",
                   "boardLayout",
                   "fileLayout",
+                  "focusConfig",
+                  "focusSession",
                   "agentAccess",
                   "proposals",
                   "decisions",
@@ -249,6 +258,7 @@ export async function serve() {
                   "shortcuts",
                   "search",
                   "searchCards",
+                  "digest",
                 ]
           ).includes(op)
         )

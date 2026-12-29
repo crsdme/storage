@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import {
+  mkdirSync,
   mkdtempSync,
   writeFileSync,
   cpSync,
@@ -97,8 +98,9 @@ try {
   const p = await app.firstWindow();
   p.setDefaultTimeout(12000);
 
-  // Open updates via sidebar indicator.
-  await p.locator("aside footer").getByText("↑ Update").click();
+  // Open updates via sidebar settings button with update indicator dot.
+  await p.locator("aside footer .updateDot").waitFor();
+  await p.locator("aside footer button:has(.updateDot)").click();
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();
   const install = p.getByRole("button", { name: "Установить " + version });
@@ -139,7 +141,31 @@ try {
   await install.click();
   await p.getByRole("alert").waitFor();
 
-  console.log("electron-updater check, offline, version ordering, cancel and checksum guard passed");
+  // Local folder feed (%LOCALAPPDATA%\Storage\Updates) takes precedence for local testing.
+  const localDir = join(root, "Storage", "Updates");
+  const localVer = "0.9.0-alpha.9";
+  const localExe = `Storage-${localVer}-win-x64-Setup.exe`;
+  mkdirSync(localDir, { recursive: true });
+  writeFileSync(join(localDir, localExe), fakeInstaller);
+  writeFileSync(
+    join(localDir, "latest.yml"),
+    [
+      `version: ${localVer}`,
+      `files:`,
+      `  - url: ${localExe}`,
+      `    sha512: ${sha512}`,
+      `    size: ${fakeInstaller.length}`,
+      `path: ${localExe}`,
+      `sha512: ${sha512}`,
+      `releaseDate: '2026-12-27T00:00:00.000Z'`,
+      ``,
+    ].join("\n"),
+  );
+  const localCheck = await check();
+  assert.equal(localCheck.available, localVer);
+  assert.equal(localCheck.source, "local");
+
+  console.log("electron-updater check, offline, version ordering, cancel, checksum and local feed passed");
 } finally {
   await app?.close();
   server?.close();

@@ -5,7 +5,7 @@ import { repeatName } from "../../components/repeat-field";
 import {
   Pin,
   X,
-  Folder,
+  List,
   User,
   Clock3,
   Bell,
@@ -16,7 +16,11 @@ import {
 import { Grip, type useDesktop } from "../../components/desktop";
 import { words } from "../../lib/data";
 import type { Card, Language } from "../../../../packages/contracts";
-import { InlineTags, InlineTitle } from "./card-inline-fields";
+import {
+  InlineDescription,
+  InlineTags,
+  InlineTitle,
+} from "./card-inline-fields";
 type Props = {
   card: Card;
   cards?: Card[];
@@ -31,6 +35,7 @@ type Props = {
   attachments: React.ReactNode;
   similar: React.ReactNode;
   links: React.ReactNode;
+  history?: React.ReactNode;
   onPin: () => void;
   onTag: (tag: string) => void;
   onCommit: (next: Card) => void;
@@ -54,6 +59,7 @@ export function CardDetails({
   attachments,
   similar,
   links,
+  history,
   onPin,
   onTag,
   onCommit,
@@ -80,7 +86,8 @@ export function CardDetails({
         <div className="actions">
           {star}
           <button
-            className={x.pin ? "blue" : ""}
+            className={x.pin ? "pinActive" : ""}
+            aria-pressed={!!x.pin}
             title={t[x.pin ? 46 : 45]}
             onClick={onPin}
           >
@@ -103,7 +110,7 @@ export function CardDetails({
           onTag={onTag}
           onChange={(tags) => onCommit({ ...x, tags })}
         />
-        <Description
+        <InlineDescription
           body={x.body}
           markdown={x.bodyFormat === "markdown"}
           placeholder={t[24]}
@@ -111,6 +118,18 @@ export function CardDetails({
           cards={cards}
           currentCardId={x.id}
           onOpenCard={onOpenCard}
+          onSave={(body) => onCommit({ ...x, body })}
+          renderView={
+            <Description
+              body={x.body}
+              markdown={x.bodyFormat === "markdown"}
+              placeholder={t[24]}
+              ru={ru}
+              cards={cards}
+              currentCardId={x.id}
+              onOpenCard={onOpenCard}
+            />
+          }
         />
         {steps}
         {x.repeat && <small>{repeatName(x.repeat, ru)}</small>}
@@ -128,7 +147,7 @@ export function CardDetails({
         <dl>
           {(
             [
-              [Folder, 18, folder],
+              [List, 18, folder],
               [
                 User,
                 20,
@@ -167,6 +186,7 @@ export function CardDetails({
         </dl>
         {links}
         {similar}
+        {history}
       </div>
 
       <footer>

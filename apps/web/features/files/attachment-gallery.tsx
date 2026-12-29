@@ -3,6 +3,11 @@ import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
 import { copyImageElement } from "../../lib/copy-image";
 import { art } from "../../lib/data";
+import {
+  getCachedPreview,
+  preloadGalleryImage,
+  setCachedPreview,
+} from "../../lib/preview-cache";
 import { AttachmentMediaPreview, previewKind } from "./file-preview-media";
 
 export function canPreview(file: Attachment | undefined, token?: string) {
@@ -32,12 +37,18 @@ export function AttachmentImage({
         ? art(file.art)
         : file.url
       : undefined;
-  const [source, setSource] = useState<string | false>(direct ?? "");
+  const { hash, local } = file;
+  const cacheKey =
+    token !== undefined && hash && !local
+      ? (gallery ? "g:" : "t:") + hash
+      : "";
+  const [source, setSource] = useState<string | false>(
+    () => direct ?? (cacheKey ? getCachedPreview(cacheKey) ?? "" : ""),
+  );
   const [visible, setVisible] = useState(
     gallery || token === undefined || typeof IntersectionObserver === "undefined",
   );
   const placeholder = useRef<HTMLSpanElement>(null);
-  const { hash, local } = file;
 
   useEffect(() => {
     if (visible) return;
@@ -61,10 +72,17 @@ export function AttachmentImage({
       setSource(direct || false);
       return;
     }
+    if (cacheKey) {
+      const cached = getCachedPreview(cacheKey);
+      if (cached) {
+        setSource(cached);
+        return;
+      }
+    }
     if (!visible) return;
     const controller = new AbortController();
-    let url: string | undefined;
-    setSource("");
+    let localUrl: string | undefined;
+    if (!gallery) setSource("");
     async function load() {
       let blob: Blob;
       if (local) blob = local;
@@ -80,7 +98,9 @@ export function AttachmentImage({
         blob = await response.blob();
       }
       if (controller.signal.aborted) return;
-      url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      if (cacheKey) setCachedPreview(cacheKey, url);
+      else localUrl = url;
       setSource(url);
     }
     load().catch(() => {
@@ -88,9 +108,9 @@ export function AttachmentImage({
     });
     return () => {
       controller.abort();
-      if (url) URL.revokeObjectURL(url);
+      if (localUrl) URL.revokeObjectURL(localUrl);
     };
-  }, [direct, gallery, hash, local, token, visible]);
+  }, [cacheKey, direct, gallery, hash, local, token, visible]);
 
   useEffect(() => {
     if (!source) {
@@ -165,9 +185,11 @@ export function AttachmentGallery({
   useEffect(() => {
     indexRef.current = index;
     clearTimeout(copyTimer.current);
-    setReady(false);
     setCopyState("idle");
-  }, [index]);
+    preloadGalleryImage(images[index + 1], token);
+    preloadGalleryImage(images[index - 1], token);
+    preloadGalleryImage(images[index + 2], token);
+  }, [index, images, token]);
 
   useEffect(() => () => clearTimeout(copyTimer.current), []);
 
@@ -291,7 +313,6 @@ export function AttachmentGallery({
       >
         {isImage ? (
           <AttachmentImage
-            key={index}
             file={file}
             token={token}
             galleryLanguage={lang}

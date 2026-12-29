@@ -16,6 +16,8 @@ import type { Session } from "../../packages/contracts";
 import { registerDesktopIpc, type DesktopState } from "./ipc";
 import { installDownloadedUpdate } from "./updates";
 import { createQuickCapture } from "./quick-capture";
+import { createSnapWindow } from "./snap-window";
+import { startAutoBackupScheduler } from "./auto-backup-scheduler";
 
 const profile = createHash("sha256")
   .update(home.toLowerCase())
@@ -27,9 +29,11 @@ app.commandLine.appendSwitch("disable-http-cache");
 app.setPath("userData", join(app.getPath("appData"), "Storage", profile));
 const layout = join(app.getPath("userData"), "window.json");
 let win: BrowserWindow | undefined,
+  autoBackupScheduler: ReturnType<typeof startAutoBackupScheduler> | undefined,
   tray: Tray | undefined,
   backend: Session | undefined,
-  quickCapture: ReturnType<typeof createQuickCapture> | undefined;
+  quickCapture: ReturnType<typeof createQuickCapture> | undefined,
+  snap: ReturnType<typeof createSnapWindow> | undefined;
 let quitting = false;
 const headless = process.env.STORAGE_HEADLESS === "1";
 const state: DesktopState = {
@@ -50,9 +54,13 @@ function show() {
   win.focus();
 }
 function triggerQuickCapture() {
-  if (!win || quitting) return;
-  show();
-  win.webContents.send("storage:quick-capture");
+  if (quitting) return;
+  if (headless) {
+    show();
+    win?.webContents.send("storage:quick-capture");
+    return;
+  }
+  snap?.toggle();
 }
 function refreshTray() {
   tray?.setContextMenu(
@@ -109,10 +117,25 @@ function initialBounds() {
   } catch {}
   return { width: 1360, height: 860, maximized: false };
 }
+function parseDevOrigin() {
+  if (app.isPackaged || !process.env.STORAGE_DEV_URL) return undefined;
+  try {
+    const parsed = new URL(process.env.STORAGE_DEV_URL);
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost")
+    ) {
+      return parsed.origin;
+    }
+  } catch {}
+  return undefined;
+}
 async function start() {
   const script = join(__dirname, "storage.mjs");
   backend = await connect(script);
   const origin = backend.origin;
+  const devOrigin = parseDevOrigin();
+  const allowedOrigin = devOrigin ?? origin;
   const status = await call(backend, "ping");
   if (status.version !== 7)
     throw Error(
@@ -127,7 +150,9 @@ async function start() {
   contents.webRequest.onBeforeSendHeaders((details, callback) => {
     const url = new URL(details.url);
     if (url.protocol === "http:" || url.protocol === "https:") {
-      if (url.origin !== origin) return callback({ cancel: true });
+      if (url.origin !== origin && (!devOrigin || url.origin !== devOrigin)) {
+        return callback({ cancel: true });
+      }
       if (
         url.pathname === "/api" ||
         url.pathname === "/objects" ||
@@ -169,7 +194,12 @@ async function start() {
   }));
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(origin + "/download/")) event.preventDefault();
+    if (
+      !url.startsWith(allowedOrigin + "/download/") &&
+      !url.startsWith(origin + "/download/")
+    ) {
+      event.preventDefault();
+    }
   });
   window.webContents.on("will-attach-webview", (event) =>
     event.preventDefault(),
@@ -183,6 +213,16 @@ async function start() {
       },
     ]).popup({ window });
   });
+  snap = createSnapWindow(
+    () => backend,
+    () => state.ru,
+    (draft) => {
+      show();
+      if ((draft?.text || draft?.files?.length) && !window.isDestroyed()) {
+        window.webContents.send("storage:quick-capture", draft);
+      }
+    },
+  );
   quickCapture = createQuickCapture(triggerQuickCapture, headless);
   registerDesktopIpc(
     window,
@@ -193,6 +233,7 @@ async function start() {
     () => backend,
     quickCapture,
   );
+  autoBackupScheduler = startAutoBackupScheduler(state, () => backend);
   window.on("close", (e) => {
     remember();
     if (!quitting) {
@@ -215,7 +256,7 @@ async function start() {
     refreshTray();
   }
   if (bounds.maximized && !headless) window.maximize();
-  await window.loadURL(origin + "/");
+  await window.loadURL(allowedOrigin + "/");
   if (!process.argv.includes("--hidden")) show();
 }
 function finishQuit() {
@@ -320,7 +361,9 @@ app.on("before-quit", (e) => {
   }
 });
 app.on("will-quit", () => {
+  autoBackupScheduler?.stop();
   quickCapture?.dispose();
+  snap?.dispose();
 });
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

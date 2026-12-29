@@ -7,8 +7,11 @@ import type {
   Attachment,
   BoardLayout,
   Card,
+  DigestReport,
   FileLayout,
   FileTrashEntry,
+  FocusData,
+  FocusSession,
   Folder,
   Language,
   OperationReview,
@@ -142,6 +145,23 @@ export interface ApiOps {
   };
   boardLayout: { arg: BoardLayout; result: RemoteSnapshot };
   fileLayout: { arg: FileLayout; result: RemoteSnapshot };
+  focusConfig: {
+    arg: Partial<
+      Pick<
+        FocusData,
+        | "dailyGoalMinutes"
+        | "defaultMinutes"
+        | "skipBreaks"
+        | "resetHour"
+        | "includeWeekends"
+      >
+    >;
+    result: { focus: FocusData };
+  };
+  focusSession: {
+    arg: Omit<FocusSession, "id"> & { id?: string };
+    result: { focus: FocusData };
+  };
   agentAccess: {
     arg: { folder: string; access: AgentAccess | "inherit" };
     result: { agentAccess: AgentAccessMap };
@@ -193,6 +213,16 @@ export interface ApiOps {
   import: { arg: Record<string, unknown>; result: Record<string, unknown> };
   attach: { arg: Record<string, unknown>; result: Record<string, unknown> };
   search: { arg: Record<string, unknown>; result: unknown[] };
+  digest: {
+    arg: {
+      days?: number;
+      staleDays?: number;
+      limit?: number;
+      folder?: string;
+      view?: "inbox" | "today" | "stars" | "tasks";
+    };
+    result: DigestReport;
+  };
   folders: { arg: Record<string, never> | undefined; result: Folder[] };
   fileFolders: { arg: Record<string, never> | undefined; result: FileLayout };
   findFiles: { arg: Record<string, unknown>; result: unknown[] };

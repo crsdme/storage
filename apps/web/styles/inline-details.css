@@ -1,49 +1,84 @@
-.inlineTitle {
-  cursor: text;
-  border-radius: 6px;
-  transition: background 120ms ease;
-}
-.inlineTitle:hover,
-.inlineTitle:focus-visible {
-  background: var(--soft);
-  outline: none;
-}
+.inlineTitle,
 .inlineTitleEditing {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 3px 6px;
+  margin: -3px -6px 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  line-height: 1.35;
+}
+.inlineTitle {
+  cursor: text;
+  transition: background 120ms ease;
+}
+.inlineTitle:hover,
+.inlineTitle:focus-visible {
+  background: #ffffff0a;
+  outline: none;
+}
+.inlineTitleEditing {
+  background: #141417;
+  border-color: #ffffff30;
 }
 .inlineTitleInput {
   width: 100%;
   font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  padding: 2px 6px;
+  line-height: inherit;
+  color: #f3f3f6;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
 }
 .inlineTags {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 6px;
+  margin: 12px 0 14px;
+  min-height: 26px;
 }
 .inlineTagChip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  border-radius: 6px;
-  background: var(--soft);
+  height: 26px;
+  gap: 1px;
+  border-radius: 99px;
+  border: 1px solid var(--edge);
+  background: #1a1a1e;
+  padding: 0 4px 0 8px;
 }
 .inlineTagChip > button:first-child {
+  min-height: 0;
+  height: 24px;
   background: transparent;
+  padding: 0 2px;
+  font-size: 12px;
+  color: #d4d4dc;
+}
+.inlineTagChip > button:first-child:hover {
+  color: #fff;
 }
 .inlineTagRemove {
-  padding: 2px 4px;
-  opacity: 0.55;
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 99px;
+  opacity: 0.5;
   display: inline-flex;
   align-items: center;
+  color: var(--muted);
 }
 .inlineTagRemove:hover,
 .inlineTagRemove:focus-visible {
   opacity: 1;
+  color: #fff;
+  background: #ffffff14;
 }
 .inlineTagRemove svg {
   width: 11px;
@@ -52,44 +87,100 @@
 .inlineTagAdd {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 26px;
   gap: 2px;
-  padding: 2px 7px;
+  padding: 0 9px;
   font-size: 11.5px;
-  border-radius: 6px;
-  border: 1px dashed var(--line);
+  border-radius: 99px;
+  border: 1px dashed #ffffff22;
   color: var(--muted);
+  background: transparent;
 }
 .inlineTagAdd:hover {
-  color: var(--ink);
-  border-color: var(--accent);
+  color: #eef1f8;
+  border-color: #ffffff44;
+  background: #ffffff0a;
 }
 .inlineTagAdd svg {
   width: 11px;
   height: 11px;
 }
 .inlineTagInput {
-  width: 100px;
-  padding: 2px 7px;
+  width: 108px;
+  height: 26px;
+  min-height: 0;
+  padding: 0 9px;
   font-size: 12px;
-  border-radius: 6px;
-  border: 1px solid var(--accent);
-  background: var(--bg);
-  color: var(--ink);
+  line-height: 24px;
+  border-radius: 99px;
+  border: 1px solid #ffffff38;
+  background: #141417;
+  color: #f3f3f6;
+  outline: none;
+}
+.inlineBodyView {
+  cursor: text;
+  border-radius: 7px;
+  padding: 7px 9px;
+  margin: 4px -9px 10px;
+  min-height: 38px;
+  border: 1px solid transparent;
+  transition: background 120ms ease;
+}
+.inlineBodyView p {
+  margin: 0;
+}
+.inlineBodyView .mdBody > :first-child {
+  margin-top: 0;
+}
+.inlineBodyView .mdBody > :last-child {
+  margin-bottom: 0;
+}
+.inlineBodyView:hover {
+  background: #ffffff08;
+}
+.inlineBodyEdit {
+  margin: 4px -9px 10px;
+  display: grid;
+  gap: 4px;
+}
+.inlineBodyInput {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #f0f0f4;
+  background: #141417;
+  border: 1px solid #ffffff30;
+  border-radius: 7px;
+  padding: 7px 9px;
+  resize: vertical;
+  outline: none;
+}
+.inlineBodyHint {
+  font-size: 11px;
+  color: var(--muted);
+  padding-left: 2px;
 }
 .inlineStepRow {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+.inlineStepRow:hover {
+  background: #ffffff08;
 }
 .inlineStepLabel {
   flex: 1;
   min-width: 0;
   cursor: text;
   border-radius: 4px;
-  padding: 1px 3px;
-}
-.inlineStepLabel:hover {
-  background: var(--soft);
+  padding: 2px 4px;
 }
 .inlineStepInput,
 .inlineStepAddInput {
@@ -98,15 +189,18 @@
   padding: 3px 7px;
   font-size: 13px;
   border-radius: 6px;
-  border: 1px solid var(--accent);
-  background: var(--bg);
-  color: var(--ink);
+  border: 1px solid #ffffff38;
+  background: #141417;
+  color: #f3f3f6;
+  outline: none;
 }
 .inlineStepRemove {
   opacity: 0;
-  padding: 2px;
+  padding: 4px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
+  color: var(--muted);
 }
 .inlineStepRow:hover .inlineStepRemove,
 .inlineStepRow:focus-within .inlineStepRemove {
@@ -114,24 +208,28 @@
 }
 .inlineStepRemove:hover {
   opacity: 1;
+  color: #fff;
 }
 .inlineStepRemove svg {
   width: 12px;
   height: 12px;
 }
 .inlineStepAdd {
-  margin-top: 4px;
+  margin-top: 6px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   font-size: 12px;
   color: var(--muted);
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 6px;
+  border: 1px solid var(--edge);
+  background: transparent;
 }
 .inlineStepAdd:hover {
-  color: var(--ink);
-  background: var(--soft);
+  color: #f3f3f6;
+  border-color: #ffffff28;
+  background: #ffffff0a;
 }
 .inlineStepAdd svg {
   width: 13px;
@@ -143,15 +241,15 @@
 }
 .wikiLink {
   display: inline;
-  padding: 0 4px;
+  padding: 1px 5px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: #a8c1ff;
+  background: #ffffff12;
+  color: #c8d6ff;
   font: inherit;
   cursor: pointer;
 }
 .wikiLink:hover {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background: #ffffff1f;
   text-decoration: underline;
 }
 .wikiLinkMissing {
@@ -165,19 +263,87 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .linkGraphWrap {
-  margin-top: 8px;
+  margin-top: 10px;
 }
-.linkGraphWrap > summary {
-  display: inline-flex;
+.linkGraphWrap > summary,
+.editorMore > summary,
+.cardLinks > summary {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  list-style: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #c6c7d0;
+  padding: 7px 8px;
+  margin-inline: -8px;
+  border-radius: 7px;
+  user-select: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+.linkGraphWrap > summary::-webkit-details-marker,
+.editorMore > summary::-webkit-details-marker,
+.cardLinks > summary::-webkit-details-marker {
+  display: none;
+}
+.linkGraphWrap > summary:hover,
+.editorMore > summary:hover,
+.cardLinks > summary:hover {
+  background: #ffffff0a;
+  color: #f4f5f8;
+}
+.disclosureChevron {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 140ms ease;
+}
+details[open] > summary .disclosureChevron {
+  transform: rotate(90deg);
+}
+.countPill {
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #ffffff10;
   color: var(--muted);
 }
-.linkGraphWrap > summary svg {
-  width: 13px;
-  height: 13px;
+.editorMore {
+  border-top: 1px solid var(--edge);
+  padding-top: 6px;
+}
+.editorMoreBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+.cardLinks > summary svg:not(.disclosureChevron) {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.cardLinks input {
+  margin-top: 6px;
+}
+.pinActive,
+.pinButton.pinned {
+  color: var(--blue);
+}
+.pinActive {
+  background: #779cff1f;
+  border: 1px solid #779cff44;
+}
+.pinActive:hover {
+  background: #779cff2e;
+  color: #a6c0ff;
+}
+.pinActive svg,
+.pinButton.pinned svg {
+  fill: currentColor;
 }
 .linkGraph {
   width: 100%;
@@ -185,153 +351,32 @@
   margin-top: 8px;
   border-radius: 8px;
   border: 1px solid var(--edge);
-  background: #0c0c0f;
+  background: #0e0e11;
 }
 .graphEdge {
-  stroke: #ffffff28;
+  stroke: #ffffff24;
   stroke-width: 1.2;
 }
 .graphNode {
   cursor: pointer;
 }
 .graphNode rect {
-  fill: #181a22;
-  stroke: #ffffff24;
+  fill: #17171b;
+  stroke: #ffffff20;
 }
 .graphNode:hover rect {
-  stroke: #8db4ff;
+  stroke: #ffffff55;
 }
 .graphNode text {
   fill: #d4d7e0;
   font-size: 10px;
 }
 .graphNodeCenter rect {
-  fill: #24365c;
-  stroke: #8db4ff;
+  fill: #24262e;
+  stroke: #ffffff44;
 }
 .graphNodeCenter text {
   fill: #ffffff;
   font-size: 10.5px;
   font-weight: 600;
-}
-.todayFocus {
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--edge);
-  background: var(--card);
-  display: grid;
-  gap: 10px;
-}
-.todayFocusHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.todayFocusDate {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  text-transform: capitalize;
-}
-.todayFocusDate svg {
-  width: 15px;
-  height: 15px;
-  color: #f5b942;
-}
-.todayFocusStats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.todayStat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--soft);
-}
-.todayStat svg {
-  width: 12px;
-  height: 12px;
-}
-.todayStat.overdue {
-  color: #f87171;
-  background: color-mix(in srgb, #ef4444 14%, transparent);
-}
-.todayStat.done {
-  color: #4ade80;
-  background: color-mix(in srgb, #22c55e 14%, transparent);
-}
-.todayProgressRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.todayProgressTrack {
-  flex: 1;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--soft);
-  overflow: hidden;
-}
-.todayProgressFill {
-  height: 100%;
-  border-radius: 99px;
-  background: var(--accent);
-  transition: width 180ms ease;
-}
-.todayProgressRow small {
-  font-size: 11.5px;
-  color: var(--muted);
-  min-width: 32px;
-  text-align: right;
-}
-.todaySubBlock h4,
-.todayDoneDetails > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-}
-.todaySubBlock h4 svg,
-.todayDoneDetails > summary svg {
-  width: 13px;
-  height: 13px;
-}
-.todayCompactList {
-  display: grid;
-  gap: 4px;
-}
-.todayCompactRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 7px;
-}
-.todayCompactRow:hover {
-  background: var(--soft);
-}
-.todayCompactRow button {
-  flex: 1;
-  text-align: left;
-  font-size: 13px;
-  color: var(--ink);
-  justify-content: flex-start;
-}
-.todayCompactRow.done button {
-  text-decoration: line-through;
-  color: var(--muted);
 }

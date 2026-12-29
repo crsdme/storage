@@ -68,6 +68,20 @@ export function Updates({
         </h4>
         <small role="status">{statusText}</small>
       </div>
+      {progress !== null && (
+        <div
+          className="updateProgressTrack"
+          role="progressbar"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="updateProgressFill"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      )}
       <div className="settingCardActions">
         {version && (
           <button

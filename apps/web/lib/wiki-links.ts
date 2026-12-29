@@ -2,6 +2,10 @@ import type { Card } from "../../../packages/contracts";
 
 const WIKI_RE = /\[\[([^[\]\r\n]{1,120})\]\]/g;
 
+export function stripWikiBrackets(text: string): string {
+  return text.includes("[[") ? text.replace(WIKI_RE, "$1") : text;
+}
+
 export function extractWikiLinks(body: string): string[] {
   if (!body || !body.includes("[[")) return [];
   const seen = new Set<string>();

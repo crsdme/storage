@@ -18,7 +18,7 @@ export function FolderDelete({
   remove: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const label = lang === "ru" ? "Удалить папку" : "Delete folder";
+  const label = lang === "ru" ? "Удалить список" : "Delete list";
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();

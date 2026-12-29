@@ -82,51 +82,53 @@ export function CardAttachments({
                     : Math.ceil((file.size ?? 0) / 1024) + " KB"}
                 </small>
               )}
-              {!remove && !preview && canQuickView(file, token) && (
-                <button
-                  type="button"
-                  title={lang === "ru" ? "Предпросмотр" : "Preview"}
-                  aria-label={
-                    lang === "ru"
-                      ? `Предпросмотр «${file.name}»`
-                      : `Preview “${file.name}”`
-                  }
-                  onClick={(e) =>
-                    setGallery({
-                      images: [file],
-                      start: 0,
-                      opener: e.currentTarget,
-                    })
-                  }
-                >
-                  <Eye />
-                </button>
-              )}
-              {remove ? (
-                <button
-                  type="button"
-                  title={t[75]}
-                  onClick={() => remove(index)}
-                >
-                  <X />
-                </button>
-              ) : token !== undefined ? (
-                <button
-                  type="button"
-                  title={t[53]}
-                  onClick={() => download(file)}
-                >
-                  <Download />
-                </button>
-              ) : (
-                <a
-                  title={t[53]}
-                  download={file.name}
-                  href={file.art != null ? art(file.art) : file.url}
-                >
-                  <Download />
-                </a>
-              )}
+              <span className="attachmentActions">
+                {!remove && !preview && canQuickView(file, token) && (
+                  <button
+                    type="button"
+                    title={lang === "ru" ? "Предпросмотр" : "Preview"}
+                    aria-label={
+                      lang === "ru"
+                        ? `Предпросмотр «${file.name}»`
+                        : `Preview “${file.name}”`
+                    }
+                    onClick={(e) =>
+                      setGallery({
+                        images: [file],
+                        start: 0,
+                        opener: e.currentTarget,
+                      })
+                    }
+                  >
+                    <Eye />
+                  </button>
+                )}
+                {remove ? (
+                  <button
+                    type="button"
+                    title={t[75]}
+                    onClick={() => remove(index)}
+                  >
+                    <X />
+                  </button>
+                ) : token !== undefined ? (
+                  <button
+                    type="button"
+                    title={t[53]}
+                    onClick={() => download(file)}
+                  >
+                    <Download />
+                  </button>
+                ) : (
+                  <a
+                    title={t[53]}
+                    download={file.name}
+                    href={file.art != null ? art(file.art) : file.url}
+                  >
+                    <Download />
+                  </a>
+                )}
+              </span>
             </div>
           </div>
         );

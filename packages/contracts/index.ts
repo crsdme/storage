@@ -72,6 +72,25 @@ export type Search = {
   filter: number;
   filters?: SearchFilters;
 };
+export type FocusCardRef = { id: string; name: string };
+export type FocusSession = {
+  id: string;
+  date: string;
+  startedAt: number;
+  minutes: number;
+  plannedMinutes: number;
+  completed: boolean;
+  completedTasks?: FocusCardRef[];
+  createdItems?: FocusCardRef[];
+};
+export type FocusData = {
+  dailyGoalMinutes: number;
+  defaultMinutes: number;
+  skipBreaks: boolean;
+  resetHour?: number;
+  includeWeekends?: boolean;
+  sessions: FocusSession[];
+};
 export const sidebarViews = [
   "inbox",
   "today",
@@ -79,6 +98,7 @@ export const sidebarViews = [
   "tasks",
   "board",
   "calendar",
+  "focus",
   "files",
   "duplicates",
   "activity",
@@ -178,6 +198,7 @@ export type AgentDecision = {
 export type Snapshot = {
   fileLayout?: FileLayout;
   boardLayout?: BoardLayout;
+  focus?: FocusData;
   agentAccess?: AgentAccessMap;
   pendingProposals?: number;
   folderOrder?: string[];
@@ -234,6 +255,15 @@ export type BackupReport = {
   unreferenced: number;
   verified: true;
 };
+export type AutoBackupConfig = {
+  enabled: boolean;
+  dir: string | null;
+  intervalHours: number;
+  keep: number;
+  lastRunAt?: string | null;
+  lastError?: string | null;
+  lastReport?: BackupReport | null;
+};
 export type FileExportReport = {
   dest: string;
   folders: number;
@@ -247,6 +277,32 @@ export type IntegrityReport = {
   corrupt: string[];
   unreferenced: string[];
 };
+export type DigestItem = {
+  id: string;
+  name: string;
+  folder: string;
+  due?: string;
+  updated?: string;
+};
+export type DigestReport = {
+  date: string;
+  days: number;
+  staleDays: number;
+  scope?: string;
+  overdue: DigestItem[];
+  overdueTotal: number;
+  upcoming: DigestItem[];
+  upcomingTotal: number;
+  stale: DigestItem[];
+  staleTotal: number;
+  completed: DigestItem[];
+  completedTotal: number;
+  inbox: DigestItem[];
+  inboxTotal: number;
+  duplicateGroups: number;
+  pendingProposals: number;
+  markdown: string;
+};
 export type DesktopBridge = {
   checkUpdate: () => Promise<UpdateStatus>;
   installUpdate: (version: string) => Promise<void>;
@@ -259,6 +315,7 @@ export type DesktopBridge = {
     libraryPath: string;
     workspace: string | null;
     fileExportDir: string | null;
+    autoBackup?: AutoBackupConfig;
     canSelectLibrary: boolean;
     quickCapture?: {
       enabled: boolean;
@@ -272,10 +329,19 @@ export type DesktopBridge = {
   chooseInboxDir: () => Promise<string | null>;
   runFileExport: () => Promise<FileExportReport>;
   createBackup: () => Promise<BackupReport | null>;
+  chooseAutoBackupDir: (reset: boolean) => Promise<AutoBackupConfig>;
+  setAutoBackup: (patch: {
+    enabled?: boolean;
+    intervalHours?: number;
+    keep?: number;
+  }) => Promise<AutoBackupConfig>;
+  runAutoBackupNow: () => Promise<AutoBackupConfig>;
   checkLibrary: () => Promise<IntegrityReport>;
   resize: (side: keyof PanelWidths, width: number | null) => void;
   setLogin: (enabled: boolean) => Promise<boolean>;
-  setQuickCapture: (enabled: boolean) => Promise<{
+  setQuickCapture: (
+    patch: boolean | { enabled?: boolean; accelerator?: string },
+  ) => Promise<{
     enabled: boolean;
     accelerator: string;
     registered: boolean;
@@ -283,10 +349,18 @@ export type DesktopBridge = {
   setDirty: (dirty: boolean) => void;
   setLocale: (lang: Language) => void;
   onOpenSettings: (open: () => void) => () => void;
-  onQuickCapture: (open: () => void) => () => void;
+  onQuickCapture: (
+    open: (draft?: {
+      text?: string;
+      kind?: "note" | "task";
+      files?: Attachment[];
+    }) => void,
+  ) => () => void;
   onUpdateProgress: (cb: (percent: number | null) => void) => () => void;
   openExternal: (href: string) => Promise<void>;
   copyImage: (png: Uint8Array) => Promise<void>;
+  copyText?: (text: string) => void;
+  notify?: (title: string, body?: string) => void;
   version: string;
 };
 declare global {

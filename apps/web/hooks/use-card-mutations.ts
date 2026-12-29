@@ -14,6 +14,7 @@ import {
   validTags,
 } from "../../../packages/contracts/tags";
 import { api, live, token } from "../lib/api";
+import { setListMeta } from "../lib/ui-state";
 import type { RemoteSnapshot } from "./use-library-sync";
 
 export function useCardMutations(ctx: {
@@ -23,7 +24,7 @@ export function useCardMutations(ctx: {
   t: Record<number, string>;
   busy: boolean;
   modal: string;
-  draft: Card & { parent?: string };
+  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
   original: Snapshot["folders"][number] | null;
   inboxInfo: Snapshot["inbox"];
   container?: string;
@@ -41,7 +42,7 @@ export function useCardMutations(ctx: {
     title: string,
     parent?: string,
     notes?: string,
-  ) => Promise<boolean | void>;
+  ) => Promise<string | boolean | void>;
   applyRemote: (data: RemoteSnapshot) => void;
   change: (op: string, arg?: object) => Promise<boolean>;
   save: (next: Snapshot, waitForCommit?: boolean) => Promise<boolean>;
@@ -53,15 +54,20 @@ export function useCardMutations(ctx: {
   setDraft: React.Dispatch<React.SetStateAction<Card & { parent?: string }>>;
   setQuick: (v: string) => void;
   setQuickId: (id: Card["id"] | null) => void;
+  onCardCommit?: (prev: Card | undefined, next: Card) => void;
 }) {
   const { db, lang, ru, t } = ctx;
   const { items, events } = db;
   const submitting = useRef(false);
 
   async function commit(x: Card) {
-    if (live) return ctx.change("put", { item: x });
-    const old = items.find((y) => y.id === x.id),
-      stamp = Date.now(),
+    const old = items.find((y) => y.id === x.id);
+    if (live) {
+      const ok = await ctx.change("put", { item: x });
+      if (ok) ctx.onCardCommit?.(old, x);
+      return ok;
+    }
+    const stamp = Date.now(),
       next = { ...x, time: stamp };
     try {
       scheduleTask(next, old, new Date(stamp));
@@ -83,6 +89,7 @@ export function useCardMutations(ctx: {
       events: [event, ...events],
       undo: { id: x.id, old },
     });
+    ctx.onCardCommit?.(old, next);
     return true;
   }
 
@@ -206,15 +213,22 @@ export function useCardMutations(ctx: {
     submitting.current = true;
     try {
       if (ctx.modal === "folder") {
+        const savedKey = await ctx.saveFolder(
+          ctx.original,
+          ctx.draft.name.trim(),
+          ctx.draft.parent,
+          ctx.draft.body.trim(),
+        );
+        if (!savedKey) return;
         if (
-          !(await ctx.saveFolder(
-            ctx.original,
-            ctx.draft.name.trim(),
-            ctx.draft.parent,
-            ctx.draft.body.trim(),
-          ))
-        )
-          return;
+          typeof savedKey === "string" &&
+          (ctx.draft.listIcon !== undefined || ctx.draft.listColor !== undefined)
+        ) {
+          setListMeta(savedKey, {
+            icon: ctx.draft.listIcon,
+            color: ctx.draft.listColor,
+          });
+        }
       } else {
         const x = {
           ...ctx.draft,

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { FolderInput, ListChecks, Trash2, X } from "lucide-react";
+import { Copy, FolderInput, ListChecks, Trash2, X } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
 
 export function useCardSelection(ordered: Card[], rev: number, scope: string) {
@@ -81,6 +81,7 @@ export function SelectionBar({
   lang,
   count,
   busy,
+  copyIds,
   move,
   remove,
   clear,
@@ -88,6 +89,7 @@ export function SelectionBar({
   lang: Language;
   count: number;
   busy: boolean;
+  copyIds?: () => void;
   move: () => void;
   remove: () => void;
   clear: () => void;
@@ -103,6 +105,12 @@ export function SelectionBar({
       <span role="status">
         {ru ? `Выбрано: ${count}` : `Selected: ${count}`}
       </span>
+      {copyIds && (
+        <button disabled={!count || busy} onClick={copyIds}>
+          <Copy />
+          {ru ? "Копировать ID" : "Copy IDs"}
+        </button>
+      )}
       <button disabled={!count || busy} onClick={move}>
         <FolderInput />
         {ru ? "Переместить выбранное" : "Move selected"}

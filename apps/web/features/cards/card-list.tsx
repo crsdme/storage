@@ -3,9 +3,9 @@ import {
   Bell,
   Bot,
   CalendarDays,
+  CheckCircle2,
   FolderOpen,
   Paperclip,
-  Pencil,
   Pin,
   SquareCheckBig,
   Star,
@@ -18,10 +18,12 @@ import type {
   TaskField,
 } from "../../../../packages/contracts";
 import { day } from "../../lib/data";
+import { stripWikiBrackets } from "../../lib/wiki-links";
 import { types } from "./editor-form";
 import { AttachmentImage, canPreview } from "../files/attachment-gallery";
 import { TodayFocus } from "./today-focus";
 import { ColorDot } from "../../components/color-label";
+import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
 import type { PopupState } from "../../components/app-popup";
@@ -80,8 +82,6 @@ export function CardListView({
   current,
   view,
   filter,
-  folderNotes,
-  folderLabel,
   showingDuplicates,
   duplicates,
   hasInbox,
@@ -98,7 +98,6 @@ export function CardListView({
   onSelect,
   onCommit,
   onPop,
-  onEditFolder,
   onImportFiles,
 }: {
   groups: readonly (readonly [number, Card[]])[];
@@ -113,8 +112,6 @@ export function CardListView({
   current: unknown;
   view: string;
   filter: number;
-  folderNotes?: string;
-  folderLabel: string;
   showingDuplicates: boolean;
   duplicates: Map<Card["id"], string>;
   hasInbox: boolean;
@@ -131,7 +128,6 @@ export function CardListView({
   onSelect: (id: Card["id"] | null) => void;
   onCommit: (card: Card) => void;
   onPop: (popup: PopupState) => void;
-  onEditFolder: (key: string) => void;
   onImportFiles: (files: FileList | null) => void;
 }) {
   function visibleField(card: Card, field: TaskField) {
@@ -197,122 +193,166 @@ export function CardListView({
     ) : null;
   }
 
+  const [justToggled, setJustToggled] = React.useState<Set<Card["id"]>>(
+    () => new Set(),
+  );
+  React.useEffect(() => {
+    setJustToggled(new Set());
+  }, [view, searching]);
+
+  const splitDone = !searching && view !== "today";
+  const { activeGroups, completedCards } = React.useMemo(() => {
+    if (!splitDone) return { activeGroups: groups, completedCards: [] as Card[] };
+    const done: Card[] = [];
+    const next = groups.map(([label, arr]) => {
+      const open: Card[] = [];
+      for (const c of arr) {
+        if (c.type === 31 && c.done && !justToggled.has(c.id)) done.push(c);
+        else open.push(c);
+      }
+      return [label, open] as const;
+    });
+    return { activeGroups: next, completedCards: done };
+  }, [groups, splitDone, justToggled]);
+
+  const allCards = React.useMemo(
+    () => activeGroups.flatMap(([, arr]) => arr),
+    [activeGroups],
+  );
+  const { limit, hasMore, sentinelRef } = useProgressiveSlice(
+    allCards,
+    `${view}:${filter}:${searching ? 1 : 0}:${showGrid ? 1 : 0}`,
+    60,
+  );
+  const visibleGroups = React.useMemo(() => {
+    let budget = limit;
+    const out: { label: number; total: number; slice: Card[]; groupIds: Card["id"][] }[] = [];
+    for (const [label, arr] of activeGroups) {
+      if (!arr.length || budget <= 0) continue;
+      const slice = arr.length > budget ? arr.slice(0, budget) : arr;
+      budget -= slice.length;
+      out.push({ label, total: arr.length, slice, groupIds: arr.map((item) => item.id) });
+    }
+    return out;
+  }, [activeGroups, limit]);
+
+  function renderRow(x: Card, label: number, groupIds: Card["id"][]) {
+    return (
+      <div
+        key={x.id}
+        data-card-id={String(x.id)}
+        {...drag.source({ kind: "card", card: x, groupKey: label })}
+        {...(!searching &&
+          !selection.picked.size &&
+          drag.cardTarget(x, view, label, groupIds))}
+        onContextMenu={(e) =>
+          !writing &&
+          !busy &&
+          onPop(
+            selection.picked.has(x.id)
+              ? { kind: "bulkMove", point: at(e) }
+              : { kind: "card", key: x.id, point: at(e) },
+          )
+        }
+        className={
+          "row " +
+          (x.id === selectedId ? "active " : "") +
+          (selection.picked.has(x.id) ? "selected " : "") +
+          (x.done ? "done" : "")
+        }
+      >
+        <CardMark
+          card={x}
+          doneTitle={t[55]}
+          onToggleDone={() => {
+            setJustToggled((prev) => new Set(prev).add(x.id));
+            onCommit({ ...x, done: !x.done });
+          }}
+        />
+        <button
+          className="entry"
+          aria-pressed={selection.enabled ? selection.picked.has(x.id) : undefined}
+          onClick={(event) => {
+            if (busy) return;
+            if (
+              !writing &&
+              selection.select(x, event.ctrlKey || event.metaKey, event.shiftKey, selectedId)
+            )
+              onSelect(null);
+            else onSelect(x.id);
+          }}
+        >
+          {visibleField(x, "thumbnail") && thumb(x.files[0])}
+          <div>
+            <strong>
+              <ColorDot color={x.color} ru={ru} />
+              {x.name}
+            </strong>
+            {showingDuplicates ? (
+              <span className="blurb" title={duplicates.get(x.id)}>
+                {duplicates.get(x.id)}
+              </span>
+            ) : (
+              x.body &&
+              visibleField(x, "description") &&
+              !showGrid &&
+              !prefs.compact && (
+                <span className="blurb">{stripWikiBrackets(x.body).slice(0, 150)}</span>
+              )
+            )}
+            {rowInfo(x)}
+          </div>
+        </button>
+        {visibleField(x, "modified") && <small>{when(x.time)}</small>}
+        {x.pin && (
+          <button
+            className="pinButton pinned"
+            title={t[46]}
+            aria-label={t[46]}
+            onClick={() => onCommit({ ...x, pin: false })}
+          >
+            <Pin />
+          </button>
+        )}
+        <CardStar
+          card={x}
+          starTitle={t[2]}
+          onToggleStar={() => onCommit({ ...x, star: !x.star })}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
-      {!searching && !!current && folderNotes && (
-        <details className="folderNotes" key={view}>
-          <summary>{ru ? "Заметки папки" : "Folder notes"}</summary>
-          <p>{folderNotes}</p>
-          <button disabled={writing || busy} onClick={() => onEditFolder(view)}>
-            <Pencil />
-            {folderLabel}
-          </button>
-        </details>
-      )}
       {view === "today" && !searching && (
         <TodayFocus lang={lang} ru={ru} onSelect={onSelect} onCommit={onCommit} />
       )}
-      {groups.map(
-        ([label, arr]) =>
-          arr.length > 0 && (
-            <section key={label}>
-              <h4>
-                {label === 11 && <Pin />}
-                {t[label]} <small>{arr.length}</small>
-              </h4>
-              <div className={showGrid ? "grid" : ""}>
-                {arr.map((x) => {
-                  const groupIds = arr.map((item) => item.id);
-                  return (
-                  <div
-                    key={x.id}
-                    data-card-id={String(x.id)}
-                    {...(!selection.picked.has(x.id) &&
-                      drag.source({ kind: "card", card: x, groupKey: label }))}
-                    {...(!searching &&
-                      !selection.picked.size &&
-                      drag.cardTarget(x, view, label, groupIds))}
-                    onContextMenu={(e) =>
-                      !writing &&
-                      !busy &&
-                      onPop(
-                        selection.picked.has(x.id)
-                          ? { kind: "bulkMove", point: at(e) }
-                          : { kind: "card", key: x.id, point: at(e) },
-                      )
-                    }
-                    className={
-                      "row " +
-                      (x.id === selectedId ? "active " : "") +
-                      (selection.picked.has(x.id) ? "selected " : "") +
-                      (x.done ? "done" : "")
-                    }
-                  >
-                    <CardMark
-                      card={x}
-                      doneTitle={t[55]}
-                      onToggleDone={() => onCommit({ ...x, done: !x.done })}
-                    />
-                    <button
-                      className="entry"
-                      aria-pressed={
-                        selection.enabled
-                          ? selection.picked.has(x.id)
-                          : undefined
-                      }
-                      onClick={(event) => {
-                        if (busy) return;
-                        if (
-                          !writing &&
-                          selection.select(
-                            x,
-                            event.ctrlKey || event.metaKey,
-                            event.shiftKey,
-                            selectedId,
-                          )
-                        )
-                          onSelect(null);
-                        else onSelect(x.id);
-                      }}
-                    >
-                      {visibleField(x, "thumbnail") && thumb(x.files[0])}
-                      <div>
-                        <strong>
-                          <ColorDot color={x.color} ru={ru} />
-                          {x.name}
-                        </strong>
-                        {showingDuplicates ? (
-                          <span className="blurb" title={duplicates.get(x.id)}>
-                            {duplicates.get(x.id)}
-                          </span>
-                        ) : (
-                          x.body &&
-                          visibleField(x, "description") &&
-                          !showGrid &&
-                          !prefs.compact && (
-                            <span className="blurb">
-                              {x.body.slice(0, 150)}
-                            </span>
-                          )
-                        )}
-                        {rowInfo(x)}
-                      </div>
-                    </button>
-                    {visibleField(x, "modified") && (
-                      <small>{when(x.time)}</small>
-                    )}
-                    <CardStar
-                      card={x}
-                      starTitle={t[2]}
-                      onToggleStar={() => onCommit({ ...x, star: !x.star })}
-                    />
-                  </div>
-                  );
-                })}
-              </div>
-            </section>
-          ),
+      {visibleGroups.map(({ label, total, slice, groupIds }) => (
+        <section key={label}>
+          <h4>
+            {label === 11 && <Pin />}
+            {t[label]} <small>{total}</small>
+          </h4>
+          <div className={showGrid ? "grid" : ""}>
+            {slice.map((x) => renderRow(x, label, groupIds))}
+          </div>
+        </section>
+      ))}
+      {completedCards.length > 0 && (
+        <details className="completedSection" key={view + "-done"}>
+          <summary>
+            <CheckCircle2 />
+            {ru ? "Завершённые" : "Completed"} <small>{completedCards.length}</small>
+          </summary>
+          <div className={showGrid ? "grid" : ""}>
+            {completedCards.map((x) =>
+              renderRow(x, 59, completedCards.map((c) => c.id)),
+            )}
+          </div>
+        </details>
       )}
+      {hasMore && <div ref={sentinelRef} className="listSentinel" aria-hidden="true" />}
       {!rowsCount &&
         (hasInbox &&
         !searching &&

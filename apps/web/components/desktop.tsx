@@ -35,9 +35,11 @@ export function useDesktop() {
     const login = await window.storageDesktop?.setLogin(enabled);
     if (settings && typeof login === "boolean") update({ ...settings, login });
   };
-  const setQuickCapture = async (enabled: boolean) => {
+  const setQuickCapture = async (
+    patch: boolean | { enabled?: boolean; accelerator?: string },
+  ) => {
     const quickCapture =
-      await window.storageDesktop?.setQuickCapture(enabled);
+      await window.storageDesktop?.setQuickCapture(patch);
     if (quickCapture) update((cur) => cur && { ...cur, quickCapture });
   };
   const chooseWorkspace = async (reset: boolean) => {
@@ -49,6 +51,26 @@ export function useDesktop() {
       await window.storageDesktop!.chooseFileExportDir(reset);
     update((current) => current && { ...current, fileExportDir });
   };
+  const chooseAutoBackupDir = async (reset: boolean) => {
+    const autoBackup =
+      await window.storageDesktop!.chooseAutoBackupDir(reset);
+    update((current) => current && { ...current, autoBackup });
+    return autoBackup;
+  };
+  const setAutoBackup = async (patch: {
+    enabled?: boolean;
+    intervalHours?: number;
+    keep?: number;
+  }) => {
+    const autoBackup = await window.storageDesktop!.setAutoBackup(patch);
+    update((current) => current && { ...current, autoBackup });
+    return autoBackup;
+  };
+  const runAutoBackupNow = async () => {
+    const autoBackup = await window.storageDesktop!.runAutoBackupNow();
+    update((current) => current && { ...current, autoBackup });
+    return autoBackup;
+  };
   return {
     settings,
     widths,
@@ -57,6 +79,9 @@ export function useDesktop() {
     setQuickCapture,
     chooseWorkspace,
     chooseFileExportDir,
+    chooseAutoBackupDir,
+    setAutoBackup,
+    runAutoBackupNow,
     release,
     checking,
     checkUpdate,

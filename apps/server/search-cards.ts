@@ -15,6 +15,7 @@ export const searchFilters = z
     author: z.string().min(1).max(512).optional(),
     tag: z.string().min(1).max(64).optional(),
     color: z.enum(labelColors).optional(),
+    status: z.enum(["open", "done"]).optional(),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {
     message: "Invalid date range. / Некорректный диапазон дат.",
@@ -49,6 +50,8 @@ function scopeFor(
     conditions.push(`data->>'author'=${bind(filters.author)}`);
   if (filters?.tag) conditions.push(`(data->'tags') ? ${bind(filters.tag)}`);
   if (filters?.color) conditions.push(`data->>'color'=${bind(filters.color)}`);
+  if (filters?.status === "done") conditions.push("(data->>'done')::boolean is true");
+  if (filters?.status === "open") conditions.push("coalesce((data->>'done')::boolean, false) is false");
   if (filters?.fileType) {
     conditions.push(`exists (
              select 1 from jsonb_array_elements(data->'files') as a(file)

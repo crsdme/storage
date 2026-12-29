@@ -1,5 +1,6 @@
 import React from "react";
-import { Folder, LayoutGrid, List, Pin, Plus } from "lucide-react";
+import * as Popover from "@radix-ui/react-popover";
+import { Folder, LayoutGrid, List, Pencil, Pin, Plus, SlidersHorizontal } from "lucide-react";
 import type {
   Card,
   FileLayout,
@@ -16,11 +17,7 @@ import { SearchFilterPanel } from "../components/search-filters";
 import { FileFolders } from "./files/file-folders";
 import { TaskBoard } from "./board/task-board";
 import { Calendar } from "./calendar/calendar";
-import {
-  SelectionBar,
-  SelectionButton,
-  type useCardSelection,
-} from "./cards/card-selection";
+import { SelectionBar, type useCardSelection } from "./cards/card-selection";
 import type { Confirmation } from "../components/confirm-dialog";
 import type { useLibraryDrag } from "../hooks/library-drag";
 import type { PopupState } from "../components/app-popup";
@@ -45,6 +42,8 @@ export function WorkspaceBody(props: {
   prefs: Preferences;
   searching: boolean;
   filtersOpen: boolean;
+  filtersActive: boolean;
+  onToggleFilters: (open: boolean) => void;
   searchFilters: SearchFilters;
   invalidRange: boolean;
   savedIndex: number;
@@ -57,9 +56,8 @@ export function WorkspaceBody(props: {
   board: boolean;
   calendar: boolean;
   selectedDay: string;
-  activity: boolean;
-  trash: boolean;
-  trashView?: React.ReactNode;
+  activity: boolean; trash: boolean; focusPage: boolean;
+  focusView?: React.ReactNode; tasksModeBar?: React.ReactNode; trashView?: React.ReactNode;
   showingDuplicates: boolean;
   duplicates: Map<Card["id"], string>;
   rows: Card[];
@@ -100,6 +98,7 @@ export function WorkspaceBody(props: {
   onSaveQuery: (index: number) => void;
   onGridChange: (grid: boolean) => void;
   onPop: (popup: PopupState) => void;
+  onCopyIds?: (ids: Card["id"][]) => void;
   onAskRemove: () => void;
   onEditFolder: (key: string) => void;
   onOpenActivityDest: (dest: string, cardId?: Card["id"]) => void;
@@ -112,9 +111,56 @@ export function WorkspaceBody(props: {
   onAddQuick: () => void;
   onToggleQuickKind: () => void;
 }) {
-  const { db, lang, ru, t, activity, trash, writing, busy, organizing, board, calendar } =
-    props;
-  const special = activity || trash;
+  const { db, lang, ru, t, activity, trash, focusPage, writing, busy, organizing, board, calendar } = props;
+  const special = activity || trash || focusPage;
+  const [notesOpenView, setNotesOpenView] = React.useState<string | null>(null);
+  const folderNotes = !props.searching && !!props.current ? db.folderNotes?.[props.view] : undefined;
+  const notesExpanded = notesOpenView === props.view;
+  const toolbarActions = (
+    <div className="actions">
+      {props.searching && !props.invalidRange && (
+        <button
+          title={props.savedIndex === -1 ? (ru ? "Сохранить поиск" : "Save search") : props.unpinLabel}
+          onClick={() => props.onSaveQuery(props.savedIndex)}
+        >
+          <Pin className={props.savedIndex !== -1 ? "blue" : ""} />
+        </button>
+      )}
+      <Popover.Root open={props.filtersOpen && !writing} onOpenChange={props.onToggleFilters}>
+        <Popover.Trigger asChild>
+          <button type="button" disabled={writing} title={ru ? "Фильтры" : "Filters"} className={props.filtersActive ? "active" : ""}>
+            <SlidersHorizontal className={props.filtersActive ? "blue" : ""} />
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content className="searchFilterPopover" align="end" sideOffset={6} collisionPadding={12}>
+            <SearchFilterPanel
+              tags={[...new Set(db.items.flatMap((c) => c.tags ?? []))].sort((a, b) => a.localeCompare(b, lang))}
+              lang={lang}
+              filter={props.filter}
+              onFilterChange={(next) => { props.onFilterChange(next); props.onSelect(null); }}
+              filters={props.searchFilters}
+              invalidRange={props.invalidRange}
+              folders={[["inbox", ru ? "Нерассортированные (Входящие)" : "Unsorted (Inbox)"], ...db.folders.map(([k]): [string, string] => [k, props.pathLabel(k)])]}
+              authors={[...new Set(db.items.map((c) => c.author))].sort((a, b) => props.author(a).localeCompare(props.author(b), lang)).map((k) => [k, props.author(k)])}
+              fileTypes={[...new Set(db.items.flatMap((c) => c.files.map((f) => fileExtension(f.name))))].filter((ext) => ext && ext.length <= 60).sort().map((ext) => [ext, "." + ext])}
+              change={(next) => { props.onSearchFiltersChange(next); props.onSelect(null); }}
+            />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {[List, LayoutGrid].map((Icon, i) => (
+        <button
+          key={i}
+          aria-label={i ? "Grid" : "List"}
+          className={props.grid === !!i ? "active" : ""}
+          onClick={() => props.onGridChange(!!i)}
+        >
+          <Icon />
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <article
@@ -122,6 +168,8 @@ export function WorkspaceBody(props: {
         if (
           (props.inboxInfo || organizing) &&
           !special &&
+          !e.dataTransfer.types.includes("application/x-storage-entry") &&
+          !e.dataTransfer.types.includes("application/x-storage-view") &&
           e.dataTransfer.types.includes("Files")
         ) {
           e.preventDefault();
@@ -133,9 +181,17 @@ export function WorkspaceBody(props: {
           props.setDragging(false);
       }}
       onDrop={(e) => {
+        if (
+          e.dataTransfer.types.includes("application/x-storage-entry") ||
+          e.dataTransfer.types.includes("application/x-storage-view")
+        ) {
+          props.setDragging(false);
+          return;
+        }
         e.preventDefault();
         props.setDragging(false);
-        if (!special) props.onImportFiles(e.dataTransfer.files);
+        if (!special && e.dataTransfer.files?.length)
+          props.onImportFiles(e.dataTransfer.files);
       }}
     >
       {props.dragging && (
@@ -156,8 +212,19 @@ export function WorkspaceBody(props: {
               </button>
             )}
           </div>
+          {folderNotes && (
+            <div className={"listNotesInline" + (notesExpanded ? " expanded" : "")}>
+              <button type="button" className="listNotesToggle" aria-expanded={notesExpanded} onClick={() => setNotesOpenView(notesExpanded ? null : props.view)}>
+                <span>{folderNotes}</span>
+              </button>
+              <button type="button" className="listNotesEdit" disabled={writing || busy} title={props.folderLabel} onClick={() => props.onEditFolder(props.view)}>
+                <Pencil />
+              </button>
+            </div>
+          )}
+          {props.tasksModeBar}
           {props.filesPage && (
-            <div className="fileModes">
+            <div className="fileModes stickyBar">
               <button
                 disabled={writing || busy}
                 aria-pressed={!organizing}
@@ -173,47 +240,10 @@ export function WorkspaceBody(props: {
                 <Folder />
                 {ru ? "По папкам" : "By folder"}
               </button>
+              {!organizing && toolbarActions}
             </div>
           )}
-          {props.filtersOpen && !writing && (
-            <SearchFilterPanel
-              tags={[
-                ...new Set(db.items.flatMap((card) => card.tags ?? [])),
-              ].sort((a, b) => a.localeCompare(b, lang))}
-              lang={lang}
-              filters={props.searchFilters}
-              invalidRange={props.invalidRange}
-              folders={[
-                ["inbox", t[0]],
-                ...db.folders.map(([key]): [string, string] => [
-                  key,
-                  props.pathLabel(key),
-                ]),
-              ]}
-              authors={[...new Set(db.items.map((card) => card.author))]
-                .sort((a, b) =>
-                  props.author(a).localeCompare(props.author(b), lang),
-                )
-                .map((key) => [key, props.author(key)])}
-              fileTypes={[
-                ...new Set(
-                  db.items.flatMap((card) =>
-                    card.files.map((file) => fileExtension(file.name)),
-                  ),
-                ),
-              ]
-                .filter((ext) => ext && ext.length <= 60)
-                .sort()
-                .map((ext) => [ext, "." + ext])}
-              change={(next) => {
-                props.onSearchFiltersChange(next);
-                props.onSelect(null);
-              }}
-            />
-          )}
-          {trash ? (
-            props.trashView
-          ) : !activity ? (
+          {trash ? props.trashView : focusPage ? props.focusView : !activity ? (
             <>
               {organizing ? (
                 <FileFolders
@@ -247,13 +277,14 @@ export function WorkspaceBody(props: {
                   lang={lang}
                   items={db.items}
                   selected={props.selectedDay}
+                  dayTarget={props.drag.dayTarget}
                   select={(d) => {
                     props.onSelectDay(d);
                     props.onSelect(null);
                   }}
                 />
-              ) : (
-                <div className="toolbar">
+              ) : !props.filesPage ? (
+                <div className="toolbar stickyBar">
                   {[9, 32, 31, 33].map((n, i) => (
                     <button
                       className={props.filter === n ? "active" : ""}
@@ -266,53 +297,15 @@ export function WorkspaceBody(props: {
                       {t[[9, 10, 3, 4][i]]}
                     </button>
                   ))}
-                  <div className="actions">
-                    {props.searching && !props.invalidRange && (
-                      <button
-                        title={
-                          props.savedIndex === -1
-                            ? ru
-                              ? "Сохранить поиск"
-                              : "Save search"
-                            : props.unpinLabel
-                        }
-                        onClick={() => props.onSaveQuery(props.savedIndex)}
-                      >
-                        <Pin
-                          className={props.savedIndex !== -1 ? "blue" : ""}
-                        />
-                      </button>
-                    )}
-                    {[List, LayoutGrid].map((Icon, i) => (
-                      <button
-                        key={i}
-                        aria-label={i ? "Grid" : "List"}
-                        className={props.grid === !!i ? "active" : ""}
-                        onClick={() => props.onGridChange(!!i)}
-                      >
-                        <Icon />
-                      </button>
-                    ))}
-                    <SelectionButton
-                      lang={lang}
-                      enabled={props.selection.enabled}
-                      disabled={writing || busy || !props.rows.length}
-                      toggle={() => {
-                        if (props.selection.enabled) props.selection.clear();
-                        else {
-                          props.selection.enable(true);
-                          props.onSelect(null);
-                        }
-                      }}
-                    />
-                  </div>
+                  {toolbarActions}
                 </div>
-              )}
+              ) : null}
               {props.selection.enabled && !writing && (
                 <SelectionBar
                   lang={lang}
                   count={props.selection.picked.size}
                   busy={busy}
+                  copyIds={props.onCopyIds ? () => props.onCopyIds!([...props.selection.picked.keys()]) : undefined}
                   move={() => props.onPop({ kind: "bulkMove" })}
                   remove={props.onAskRemove}
                   clear={props.selection.clear}
@@ -332,8 +325,6 @@ export function WorkspaceBody(props: {
                   current={props.current}
                   view={props.view}
                   filter={props.filter}
-                  folderNotes={db.folderNotes?.[props.view]}
-                  folderLabel={props.folderLabel}
                   showingDuplicates={props.showingDuplicates}
                   duplicates={props.duplicates}
                   hasInbox={!!props.inboxInfo}
@@ -350,7 +341,6 @@ export function WorkspaceBody(props: {
                   onSelect={props.onSelect}
                   onCommit={(c) => void props.onCommit(c)}
                   onPop={props.onPop}
-                  onEditFolder={props.onEditFolder}
                   onImportFiles={props.onImportFiles}
                 />
               )}

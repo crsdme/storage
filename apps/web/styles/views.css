@@ -97,7 +97,21 @@
 }
 .selectionBar .removeSelected, .confirmDialog [role="alert"] { color: #ff9999; }
 .selectionBar .removeSelected:hover { background: #ef44441a; }
-.scroll { scrollbar-gutter: stable both-edges; scroll-padding-top: 64px; }
+.scroll { scrollbar-gutter: stable; scroll-padding-top: 64px; }
+.detailBody, nav { scrollbar-gutter: stable; }
+main:has(.fileFolders, .grid) .detail,
+main:has(.fileFolders, .grid) .surface:not(.settings) {
+  position: fixed;
+  top: 54px;
+  right: 0;
+  bottom: 0;
+  margin-top: 0;
+  border-top: 0;
+  z-index: 30;
+  width: min(400px, 92vw);
+  max-width: 92vw;
+  box-shadow: -12px 0 36px #00000088;
+}
 .confirmDialog {
   width: min(390px,94vw);
   padding: 20px;
@@ -110,38 +124,6 @@
 .confirmDialog button { padding: 8px 12px; gap: 6px; background: #ffffff0d; border: 1px solid var(--edge); }
 .confirmDialog .confirmAction { background: #b52c3c; color: white; }
 .confirmDialog .confirmAction:hover { background: #cb3545; }
-.searchFilterPanel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
-  align-items: end;
-  gap: 8px 12px;
-  margin: 12px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-}
-.searchFilterField {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-  font-size: 12px;
-}
-.searchFilterField input {
-  min-width: 0;
-  width: 100%;
-  padding: 6px;
-  color-scheme: dark;
-}
-.searchFilterField .choice {
-  min-width: 0;
-}
-.searchFilterPanel > button {
-  min-height: 32px;
-  padding: 4px 8px;
-}
-.searchFilterPanel [role="alert"] {
-  grid-column: 1 / -1;
-}
 .attachment button.attachmentPreview {
   width: 100%;
   min-height: 42px;
@@ -163,12 +145,23 @@
   margin: 0;
   border: 0;
   border-radius: 0;
-  background: #101012;
+  background: rgba(8, 8, 11, 0.78);
+  backdrop-filter: blur(18px);
+}
+.attachmentGallery::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
 }
 .attachmentGallery header {
   padding: 10px 16px;
   border-bottom: 1px solid var(--edge);
+  background: rgba(14, 14, 18, 0.7);
   justify-content: space-between;
+}
+.desktop .attachmentGallery header {
+  padding-right: calc(
+    100vw - env(titlebar-area-width, calc(100vw - 142px)) + 16px
+  );
 }
 .galleryCaption {
   display: flex;
@@ -224,6 +217,8 @@
   min-width: 0;
   min-height: 0;
   object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
 }
 .attachmentGallery button {
   display: grid;
@@ -267,8 +262,6 @@
   letter-spacing: -0.015em;
 }
 .month .monthDays button > span:first-child {
-  height: 19px;
-  width: 19px;
   flex: none;
 }
 .month .dayMarks {

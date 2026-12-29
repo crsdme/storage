@@ -1,4 +1,5 @@
 import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
+import { getDefaultFileFolder } from "../../lib/ui-state";
 import { canPreview } from "./attachment-gallery";
 import type { FileEntry } from "./file-folder-tiles";
 import {
@@ -38,11 +39,13 @@ export function buildFolderState(
   }
   options.sort((a, b) => a[1].localeCompare(b[1]));
   options.unshift(["", root]);
+  const savedDefault = getDefaultFileFolder();
+  const defaultKey = savedDefault && byId.has(savedDefault) ? savedDefault : "";
   const entries = cards
     .flatMap((card) => card.files.map((file, index) => ({ card, file, index })))
     .filter(({ file }) => {
       const key =
-        file.container && byId.has(file.container) ? file.container : "";
+        file.container && byId.has(file.container) ? file.container : defaultKey;
       const child = branch.get(key);
       if (child) counts.set(child, counts.get(child)! + 1);
       return key === current;
@@ -70,6 +73,8 @@ export function resolveFolderGallery(
   token?: string,
 ): { images: Attachment[]; start: number } | undefined {
   const valid = new Set(layout.folders.map((f) => f.id));
+  const savedDefault = getDefaultFileFolder();
+  const defaultKey = savedDefault && valid.has(savedDefault) ? savedDefault : "";
   const prefs = loadFileViewPrefs();
   const entries: FileEntry[] = sortFileEntries(
     cards
@@ -78,7 +83,7 @@ export function resolveFolderGallery(
       )
       .filter(({ file }) => {
         const key =
-          file.container && valid.has(file.container) ? file.container : "";
+          file.container && valid.has(file.container) ? file.container : defaultKey;
         return key === current && canPreview(file, token);
       }),
     prefs.sort,

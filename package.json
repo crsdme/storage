@@ -1,19 +1,21 @@
 {
   "name": "storage",
-  "version": "0.9.0-alpha.3",
+  "version": "0.9.0-alpha.25",
   "description": "",
   "scripts": {
     "check": "node scripts/check.mjs",
     "arch": "node scripts/arch-check.mjs",
     "lint": "oxlint --quiet apps packages",
     "desktop": "npm run build && node scripts/portable.mjs --local",
-    "typecheck": "tsgo --noEmit && node scripts/arch-check.mjs && oxlint --quiet apps packages",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
     "build": "npm run typecheck && node scripts/build.mjs",
     "start": "node scripts/start.mjs",
     "test": "npm run build && node scripts/run-tests.mjs",
     "metrics": "npm run build && node scripts/metrics.mjs",
     "portable": "npm run build && node scripts/portable.mjs",
     "installer": "npm run build && electron-builder --win --publish never",
+    "update:local": "npm run build && electron-builder --win --publish never -c.compression=store && node scripts/publish-local-update.mjs",
     "release:publish": "npm run build && electron-builder --win --publish always",
     "release:update": "npm run build && node scripts/portable.mjs --installer --sign-update",
     "publish:update": "npm run build && node scripts/portable.mjs --installer --sign-update --publish"

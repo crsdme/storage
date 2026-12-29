@@ -8,11 +8,15 @@ type Source =
 type Hover =
   | { kind: "folder"; key: string | null; pos: "active" | DropPosition }
   | { kind: "card"; id: Card["id"]; pos: DropPosition }
+  | { kind: "day"; day: string }
   | null;
 type Options = {
   disabled: boolean;
+  today?: string;
   pathTo: (key: string) => string[];
   moveCard: (item: Card, key: string) => void;
+  setCardDue?: (item: Card, due: string) => void;
+  markCardStar?: (item: Card) => void;
   moveFolder: (row: Folder, parent?: string) => void;
   reorderFolder?: (row: Folder, targetKey: string, pos: DropPosition) => void;
   reorderCard?: (
@@ -45,9 +49,12 @@ export function useLibraryDrag(options: Options) {
         event.dataTransfer.types.includes("Files")
         ? "active"
         : null;
-    if (value.kind === "card")
+    if (value.kind === "card") {
+      if (key === "today") return options.setCardDue ? "active" : null;
+      if (key === "stars") return options.markCardStar && !value.card.star ? "active" : null;
       return key && key !== value.card.folder ? "active" : null;
-    if (key === "inbox") return null;
+    }
+    if (key === "inbox" || key === "today" || key === "stars") return null;
     if (!key) return value.row[2] ? "active" : null;
     if (value.row[0] === key || options.pathTo(key).includes(value.row[0]))
       return null;
@@ -115,6 +122,10 @@ export function useLibraryDrag(options: Options) {
         if (value?.kind === "folder") {
           if (pos === "active") options.moveFolder(value.row, key ?? undefined);
           else if (key) options.reorderFolder?.(value.row, key, pos);
+        } else if (key === "today" && value?.kind === "card") {
+          if (options.today) options.setCardDue?.(value.card, options.today);
+        } else if (key === "stars" && value?.kind === "card") {
+          options.markCardStar?.(value.card);
         } else if (key && value) options.moveCard(value.card, key);
         else if (key) options.importFiles?.(event.dataTransfer.files, key);
       },
@@ -154,6 +165,35 @@ export function useLibraryDrag(options: Options) {
         event.stopPropagation();
         clear();
         options.reorderCard?.(view, value.card.id, target.id, pos, groupIds);
+      },
+    }),
+    dayTarget: (dayKey: string) => ({
+      "data-drop":
+        hover?.kind === "day" && hover.day === dayKey ? "active" : undefined,
+      onDragOver: (event: DragEvent) => {
+        if (options.disabled || !options.setCardDue) return;
+        const value = source.current;
+        if (!value || value.kind !== "card") return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setHover((prev) =>
+          prev?.kind === "day" && prev.day === dayKey
+            ? prev
+            : { kind: "day", day: dayKey },
+        );
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setHover((prev) =>
+            prev?.kind === "day" && prev.day === dayKey ? null : prev,
+          );
+      },
+      onDrop: (event: DragEvent) => {
+        const value = source.current;
+        clear();
+        if (options.disabled || !value || value.kind !== "card") return;
+        event.preventDefault();
+        options.setCardDue?.(value.card, dayKey);
       },
     }),
   };

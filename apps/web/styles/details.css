@@ -19,15 +19,20 @@
   border: 0;
 }
 .settings > header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: #080809;
   justify-content: flex-start;
   gap: 20px;
   border: 0;
+  border-bottom: 1px solid var(--edge);
 }
 .settings > header b {
   display: none;
 }
 .settings .form:has(.settingTabs) {
-  margin: clamp(14px, 6vh, 80px) auto 50px;
+  margin: clamp(14px, 4vh, 44px) auto 50px;
   display: flex;
   width: min(760px, 90vw);
   padding: 0 10px;
@@ -37,10 +42,13 @@
   min-height: 0;
 }
 .settings .settingTabs {
-  position: static;
+  position: sticky;
+  top: 54px;
+  z-index: 10;
+  background: #080809;
   flex-direction: row;
   width: 100%;
-  padding: 0 0 13px;
+  padding: 10px 0 12px;
   border: 0;
   border-bottom: 1px solid var(--edge);
   gap: 5px;
@@ -157,20 +165,21 @@
   max-width: 1180px;
 }
 .month .monthDays {
-  background: #202023;
-  gap: 1px;
-  border: 1px solid #202023;
-  border-radius: 14px;
-  overflow: hidden;
+  background: transparent;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
 }
 .month .monthDays > small {
-  background: #141416;
-  padding: 10px 0;
-  color: #a4a4aa;
+  background: transparent;
+  padding: 6px 0 8px;
+  color: #8f8f99;
 }
 .month .monthDays button {
-  border-radius: 0;
-  background: #0c0c0e;
+  border-radius: 8px;
+  background: #101012;
+  border: 1px solid #ffffff0d;
   height: clamp(68px, 8.7vh, 102px);
   padding: 8px;
   gap: 4px;
@@ -179,27 +188,30 @@
   position: relative;
 }
 .month .monthDays button.neighbor {
-  background: #09090a;
+  background: #0a0a0c;
+  border-color: #ffffff06;
   color: #626268;
 }
 .month .monthDays button:hover {
-  background: #161619;
+  background: #18181c;
+  border-color: #ffffff18;
 }
 .month .monthDays button[aria-pressed="true"] {
   background: #141e35;
-  box-shadow: inset 0 0 0 1px #618cee;
+  border-color: #5b86e8;
+  box-shadow: none;
 }
 .monthDays button > span:first-child {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
   font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 .month .monthDays button[aria-current="date"] > span:first-child {
-  background: #3c6fee;
-  color: white;
+  background: transparent;
+  color: #7da2ff;
+  font-weight: 700;
 }
 .eventLine {
   font-size: 11px;
@@ -289,11 +301,6 @@
 }
 .surface .form .itemTitle::placeholder {
   color: #777;
-}
-@media (min-width: 861px) {
-  main:has(.surface:not(.settings)) .workspace > header {
-    width: calc(100% + var(--sheet-width));
-  }
 }
 .surface .form > .attachFiles {
   width: 100%;

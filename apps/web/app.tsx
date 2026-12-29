@@ -10,6 +10,7 @@ import {
   SquareCheckBig,
   Star,
   Sun,
+  Timer,
 } from "lucide-react";
 import { sidebarViews } from "../../packages/contracts";
 import "./style.css";
@@ -22,8 +23,11 @@ import { WorkspaceHeader } from "./components/workspace-header";
 import { AppPopup } from "./components/app-popup";
 import { WorkspaceBody } from "./features/workspace-body";
 import { TrashView } from "./features/trash/trash-view";
+import { FocusView } from "./features/focus/focus-view";
+import { AppToast } from "./components/toast";
 import { AppModals } from "./features/app-modals";
 import { CardDetailsSlot } from "./features/cards/card-details-slot";
+import { ErrorBoundary } from "./components/error-boundary";
 
 const icons = [
   Inbox,
@@ -32,6 +36,7 @@ const icons = [
   SquareCheckBig,
   Columns3,
   CalendarDays,
+  Timer,
   Images,
   Copy,
   History,
@@ -45,9 +50,11 @@ if (live) {
   api("sync", {})
     .then((data) =>
       root.render(
-        <LibraryProvider initial={data}>
-          <AppShell />
-        </LibraryProvider>,
+        <ErrorBoundary>
+          <LibraryProvider initial={data}>
+            <AppShell />
+          </LibraryProvider>
+        </ErrorBoundary>,
       ),
     )
     .catch(() => root.render("Open Storage again from the Windows shortcut."));
@@ -55,9 +62,11 @@ if (live) {
   openDemoDb(
     (saved) =>
       root.render(
-        <LibraryProvider initial={saved || seed()}>
-          <AppShell />
-        </LibraryProvider>,
+        <ErrorBoundary>
+          <LibraryProvider initial={saved || seed()}>
+            <AppShell />
+          </LibraryProvider>
+        </ErrorBoundary>,
       ),
     () => root.render("Please allow local browser storage."),
   );
@@ -98,6 +107,8 @@ function AppShell() {
         writing={c.writing}
         busy={c.busy}
         views={sidebarViews}
+        viewOrder={c.viewOrder}
+        onReorderViews={c.setViewOrder}
         icons={icons}
         labels={derived.labels}
         prefs={c.prefs}
@@ -105,6 +116,7 @@ function AppShell() {
         searching={derived.searching}
         items={db.items}
         pendingProposals={db.pendingProposals}
+        focusBadge={c.focusTimer.badgeText}
         matches={derived.matches}
         searches={c.searches}
         savedLabel={m.savedSearches}
@@ -127,6 +139,7 @@ function AppShell() {
         onGo={c.go}
         onOpenSavedSearch={c.openSavedSearch}
         onRemoveSavedSearch={c.saveQuery}
+        onAddSavedSearch={(preset) => void c.saveQuery(-1, preset)}
         onOpenFavorite={(key) => {
           c.reveal(key);
           c.go(key);
@@ -151,6 +164,12 @@ function AppShell() {
           c.choosePage("general");
           c.setModal("settings");
         }}
+        reminderLabel={m.reminders}
+        pastCount={derived.past.length}
+        onOpenAlarms={() => {
+          c.updateNow(Date.now());
+          c.setModal("alarms");
+        }}
       />
       <div className="workspace" hidden={c.modal === "settings"}>
         <WorkspaceHeader
@@ -158,14 +177,6 @@ function AppShell() {
           t={t}
           crumb={derived.name(derived.current?.[2]) || "Storage"}
           title={derived.title}
-          writing={c.writing}
-          filtersOpen={c.filtersOpen}
-          filtersActive={derived.filtersActive}
-          filterLabel={m.searchFilters}
-          paletteLabel={m.commandsPalette}
-          reminderLabel={m.reminders}
-          shortcuts={c.shortcuts}
-          pastCount={derived.past.length}
           activity={derived.activity || derived.trash}
           modal={c.modal}
           hasSelected={!!c.selected}
@@ -175,12 +186,6 @@ function AppShell() {
           validView={derived.validView}
           onShowSidebar={() => c.setSide(true)}
           onGo={c.go}
-          onToggleFilters={() => c.setFiltersOpen((o) => !o)}
-          onOpenCommands={() => c.pop({ kind: "commands" })}
-          onOpenAlarms={() => {
-            c.updateNow(Date.now());
-            c.setModal("alarms");
-          }}
           onToggleDetails={() =>
             c.setSelectedId(c.selected ? null : derived.rows[0]?.id)
           }
@@ -203,6 +208,8 @@ function AppShell() {
             prefs={c.prefs}
             searching={derived.searching}
             filtersOpen={c.filtersOpen}
+            filtersActive={derived.filtersActive}
+            onToggleFilters={c.setFiltersOpen}
             searchFilters={c.searchFilters}
             invalidRange={derived.invalidRange}
             savedIndex={c.savedIndex}
@@ -217,6 +224,14 @@ function AppShell() {
             selectedDay={c.selectedDay}
             activity={derived.activity}
             trash={derived.trash}
+            focusPage={derived.focusPage}
+            focusView={<FocusView focus={c.focusTimer} cards={db.items} onOpenCard={c.openRelated} lang={c.lang} ru={derived.ru} />}
+            tasksModeBar={c.view === "tasks" && !derived.searching ? (
+              <div className="fileModes">
+                <button type="button" aria-pressed={c.tasksMode === "all"} onClick={() => c.setTasksMode("all")}>{derived.ru ? "Все задачи" : "All tasks"}</button>
+                <button type="button" aria-pressed={c.tasksMode === "unsorted"} onClick={() => c.setTasksMode("unsorted")}>{derived.ru ? "Нерассортированные" : "Unsorted"}{derived.unsortedTasksCount > 0 ? ` (${derived.unsortedTasksCount})` : ""}</button>
+              </div>
+            ) : null}
             trashView={<TrashView />}
             showingDuplicates={derived.showingDuplicates}
             duplicates={derived.duplicates}
@@ -304,6 +319,7 @@ function AppShell() {
               }
             }}
             onUndo={mutations.undo}
+            onCopyIds={c.copyIds}
             onQuickChange={c.setQuick}
             onExpandQuick={c.expandQuick}
             onQuickAttachClick={() => {
@@ -367,6 +383,10 @@ function AppShell() {
           moveCard={mutations.moveCard}
           commit={mutations.commit}
           pop={c.pop}
+          selectedCard={c.selected}
+          onCopyId={(id) => c.copyIds([id])}
+          onCopyAiContext={c.copyAiContext}
+          onStartFocus={(mins) => { c.focusTimer.start(mins, false); c.go("focus"); }}
           onError={c.setError}
           onQuickSearch={(term) => {
             c.setQ(term);
@@ -411,33 +431,18 @@ function AppShell() {
         ask={c.ask}
         reviewEvent={c.reviewEvent}
         setFolderDeletion={c.setFolderDeletion}
-        setModal={c.setModal}
-        setSelectedId={c.setSelectedId}
-        setShortcuts={c.setShortcuts}
-        setLanguage={c.setLang}
-        setError={c.setError}
-        setDraft={c.setDraft}
+        setModal={c.setModal} setSelectedId={c.setSelectedId}
+        setShortcuts={c.setShortcuts} setLanguage={c.setLang}
+        setError={c.setError} setDraft={c.setDraft}
         setMissingDestination={c.setMissingDestination}
-        choosePage={c.choosePage}
-        togglePref={c.togglePref}
-        selectDay={c.selectDay}
-        go={c.go}
-        resetNav={c.resetNav}
-        edit={c.edit}
-        applyRemote={c.applyRemote}
-        change={c.change}
-        save={c.save}
-        deleteFolder={folderActions.deleteFolder}
-        commit={mutations.commit}
-        attach={mutations.attach}
-        submit={mutations.submit}
+        choosePage={c.choosePage} togglePref={c.togglePref}
+        selectDay={c.selectDay} go={c.go} resetNav={c.resetNav} edit={c.edit}
+        applyRemote={c.applyRemote} change={c.change} save={c.save}
+        deleteFolder={folderActions.deleteFolder} commit={mutations.commit}
+        attach={mutations.attach} submit={mutations.submit}
         downloadAttachment={mutations.downloadAttachment}
       />
-      {c.error && (
-        <button className="error" onClick={() => c.setError("")}>
-          {c.error}
-        </button>
-      )}
+      <AppToast toast={c.toast} onDismiss={c.dismissToast} />
     </main>
   );
 }

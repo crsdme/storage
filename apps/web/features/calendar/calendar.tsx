@@ -35,11 +35,13 @@ export function Calendar({
   selected,
   select,
   lang,
+  dayTarget,
 }: {
   items: Card[];
   selected: string;
   select: (s: string) => void;
   lang: Language;
+  dayTarget?: (dayKey: string) => Record<string, unknown>;
 }) {
   const ru = lang === "ru",
     today = day();
@@ -113,6 +115,7 @@ export function Calendar({
                 key.slice(0, 7) !== selected.slice(0, 7) ? "neighbor" : ""
               }
               onClick={() => select(key)}
+              {...dayTarget?.(key)}
             >
               <span>{Number(key.slice(-2))}</span>
               {entry?.labels

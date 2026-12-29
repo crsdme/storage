@@ -216,10 +216,17 @@
 .desktop main > aside > header {
   -webkit-app-region: drag;
 }
+.desktop main {
+  --bar-height: env(titlebar-area-height, 40px);
+}
 .desktop .workspace > header {
+  height: env(titlebar-area-height, 40px);
   padding-right: calc(
     100vw - env(titlebar-area-width, calc(100vw - 142px)) + 12px
   );
+}
+.desktop main > aside:first-child header.brandBar {
+  height: env(titlebar-area-height, 40px);
 }
 .desktop .attachmentGallery[open] {
   padding-top: env(titlebar-area-height, 40px);
@@ -260,13 +267,26 @@
 .grip.right {
   left: -4px;
 }
+button:focus-visible {
+  outline: 1.5px solid #ffffff38;
+  outline-offset: -1px;
+}
 .grip:hover,
 .grip:focus-visible,
+.grip:active {
+  outline: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 3px,
+    #ffffff2a 3px 5px,
+    transparent 5px
+  );
+}
 .grip:active {
   background: linear-gradient(
     90deg,
     transparent 3px,
-    var(--blue) 3px 5px,
+    #ffffff44 3px 5px,
     transparent 5px
   );
 }

@@ -96,6 +96,41 @@ async function main() {
     );
     return;
   }
+  if (cmd === "digest") {
+    const { values } = parseArgs({
+      args,
+      allowPositionals: false,
+      options: {
+        days: { type: "string" },
+        "stale-days": { type: "string" },
+        limit: { type: "string" },
+        list: { type: "string" },
+        folder: { type: "string" },
+        view: { type: "string" },
+        json: { type: "boolean" },
+      },
+    });
+    const folder = values.list ?? values.folder;
+    const view = values.view as
+      | "inbox"
+      | "today"
+      | "stars"
+      | "tasks"
+      | undefined;
+    const report = await call(await connect(), "digest", {
+      ...(values.days ? { days: Number(values.days) } : {}),
+      ...(values["stale-days"]
+        ? { staleDays: Number(values["stale-days"]) }
+        : {}),
+      ...(values.limit ? { limit: Number(values.limit) } : {}),
+      ...(folder ? { folder } : {}),
+      ...(view ? { view } : {}),
+    });
+    console.log(
+      values.json ? JSON.stringify(report, null, 2) : report.markdown,
+    );
+    return;
+  }
   if (cmd === "serve") return (await import("../server/http")).serve();
   if (cmd === "mcp") return (await import("../mcp")).mcp(script);
   if (!tools.concat("open", "status", "import").includes(cmd))

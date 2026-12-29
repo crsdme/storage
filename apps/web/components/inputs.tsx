@@ -9,8 +9,11 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Folder,
+  Search,
 } from "lucide-react";
 import { day } from "../lib/data";
 import { localTime } from "../features/calendar/calendar";
@@ -26,17 +29,99 @@ export function Choice({
   label: string;
   value: string;
   options: [string, string][];
-  change: (key: string) => void;
+  change: (s: string) => void;
   folder?: boolean;
   align?: "start" | "center" | "end";
 }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  if (folder) {
+    const current = options.find(([k]) => k === value)?.[1] ?? "";
+    const q = query.trim().toLowerCase();
+    const filtered = q
+      ? options.filter(([, text]) => text.toLowerCase().includes(q))
+      : options;
+    return (
+      <Popover.Root
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setQuery("");
+        }}
+      >
+        <Popover.Trigger
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          className="choice folder"
+          aria-label={label}
+        >
+          <span className="folderPickerLabel">
+            <Folder />
+            {current}
+          </span>
+          <ChevronDown />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            className="folderPickerMenu"
+            align={align}
+            sideOffset={5}
+            collisionPadding={12}
+          >
+            <div className="folderPickerSearch">
+              <Search />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search…"
+                autoFocus
+              />
+            </div>
+            <div className="folderPickerList" role="listbox">
+              {filtered.map(([key, text]) => {
+                const parts = text.split(" / ");
+                const depth = parts.length - 1;
+                const leaf = parts[parts.length - 1];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="option"
+                    aria-selected={key === value}
+                    aria-label={text}
+                    className={
+                      "folderPickerItem" + (key === value ? " active" : "")
+                    }
+                    style={{ paddingLeft: q ? 10 : 10 + depth * 14 }}
+                    title={text}
+                    onClick={() => {
+                      change(key);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                  >
+                    <Folder />
+                    <span>{q ? text : leaf}</span>
+                    {key === value && <Check className="folderPickerCheck" />}
+                  </button>
+                );
+              })}
+              {!filtered.length && (
+                <small className="folderPickerEmpty">—</small>
+              )}
+            </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    );
+  }
   return (
     <Select.Root
       value={"v:" + value}
-      onValueChange={(key) => change(key.slice(2))}
+      onValueChange={(v) => change(v.slice(2))}
     >
-      <Select.Trigger type="button" aria-label={label} className="choice">
-        {folder && <Folder />}
+      <Select.Trigger className="choice" aria-label={label}>
         <Select.Value />
         <ChevronDown />
       </Select.Trigger>
@@ -85,9 +170,12 @@ export function DateField({
   const [date, setDate] = useState(day());
   const [time, setTime] = useState("09:00");
   const [month, setMonth] = useState(() => new Date());
+  const [pickMode, setPickMode] = useState<"days" | "years" | "months">("days");
+  const [yearBase, setYearBase] = useState(() => Math.floor(new Date().getFullYear() / 12) * 12);
   const base = value.slice(0, 10);
+  const locale = russian ? "ru" : "en";
   const formatted = (d: string) =>
-    new Date(d + "T12:00").toLocaleDateString(russian ? "ru" : "en", {
+    new Date(d + "T12:00").toLocaleDateString(locale, {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -104,6 +192,13 @@ export function DateField({
       setOpen(false);
     }
   }
+  const heading =
+    pickMode === "years"
+      ? `${yearBase} – ${yearBase + 11}`
+      : pickMode === "months"
+        ? String(month.getFullYear())
+        : month.toLocaleDateString(locale, { month: "long", year: "numeric" });
+
   return (
     <div className="prop">
       <span>
@@ -115,8 +210,11 @@ export function DateField({
         onOpenChange={(next) => {
           if (next) {
             const d = base || day();
+            const parsed = new Date(d + "T12:00");
             setDate(d);
-            setMonth(new Date(d + "T12:00"));
+            setMonth(parsed);
+            setYearBase(Math.floor(parsed.getFullYear() / 12) * 12);
+            setPickMode("days");
             setTime(value.slice(11, 16) || "09:00");
           }
           setOpen(next);
@@ -154,64 +252,144 @@ export function DateField({
                 </button>
               ))}
             </div>
-            <DayPicker
-              locale={russian ? ru : enUS}
-              weekStartsOn={1}
-              mode="single"
-              required
-              showOutsideDays
-              month={month}
-              onMonthChange={setMonth}
-              selected={new Date(date + "T12:00")}
-              onSelect={(d) => choose(localTime(d).slice(0, 10))}
-            />
-            {alarm && (
-              <label className="clockPick">
-                <Clock3 />
-                {russian ? "Время" : "Time"}
-                <input
-                  aria-label={russian ? "Время" : "Time"}
-                  placeholder="09:00"
-                  maxLength={5}
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  aria-invalid={!valid}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (valid) {
-                        change(stamp);
-                        setOpen(false);
-                      }
-                    }
-                  }}
-                />
-              </label>
-            )}
-            <div className="dateFoot">
+            <div className="dateNav">
               <button
                 type="button"
+                aria-label={russian ? "Назад" : "Previous"}
                 onClick={() => {
-                  change("");
-                  setOpen(false);
+                  if (pickMode === "years") setYearBase((y) => y - 12);
+                  else if (pickMode === "months")
+                    setMonth(new Date(month.getFullYear() - 1, month.getMonth(), 1));
+                  else
+                    setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1));
                 }}
               >
-                {russian ? "Очистить" : "Clear"}
+                <ChevronLeft />
               </button>
-              {alarm && (
-                <button
-                  disabled={!valid}
-                  className="primary"
-                  type="button"
-                  onClick={() => {
-                    change(stamp);
-                    setOpen(false);
-                  }}
-                >
-                  {russian ? "Применить" : "Apply"}
-                </button>
-              )}
+              <button
+                type="button"
+                className="dateTitleBtn"
+                onClick={() => {
+                  if (pickMode === "days") {
+                    setYearBase(Math.floor(month.getFullYear() / 12) * 12);
+                    setPickMode("years");
+                  } else {
+                    setPickMode("days");
+                  }
+                }}
+              >
+                {heading}
+              </button>
+              <button
+                type="button"
+                aria-label={russian ? "Вперёд" : "Next"}
+                onClick={() => {
+                  if (pickMode === "years") setYearBase((y) => y + 12);
+                  else if (pickMode === "months")
+                    setMonth(new Date(month.getFullYear() + 1, month.getMonth(), 1));
+                  else
+                    setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1));
+                }}
+              >
+                <ChevronRight />
+              </button>
             </div>
+            <div className="dateBody">
+            {pickMode === "years" ? (
+              <div className="dateGridPick">
+                {Array.from({ length: 12 }, (_, i) => yearBase + i).map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    className={y === month.getFullYear() ? "active" : ""}
+                    onClick={() => {
+                      setMonth(new Date(y, month.getMonth(), 1));
+                      setPickMode("months");
+                    }}
+                  >
+                    {y}
+                  </button>
+                ))}
+              </div>
+            ) : pickMode === "months" ? (
+              <div className="dateGridPick">
+                {Array.from({ length: 12 }, (_, i) => i).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={m === month.getMonth() ? "active" : ""}
+                    onClick={() => {
+                      setMonth(new Date(month.getFullYear(), m, 1));
+                      setPickMode("days");
+                    }}
+                  >
+                    {new Date(2026, m, 1).toLocaleDateString(locale, { month: "short" })}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <DayPicker
+                locale={russian ? ru : enUS}
+                weekStartsOn={1}
+                mode="single"
+                required
+                showOutsideDays
+                fixedWeeks
+                hideNavigation
+                month={month}
+                onMonthChange={setMonth}
+                selected={new Date(date + "T12:00")}
+                onSelect={(d) => choose(localTime(d).slice(0, 10))}
+              />
+            )}
+            </div>
+            {alarm && (
+              <>
+                <label className="clockPick">
+                  <Clock3 />
+                  {russian ? "Время" : "Time"}
+                  <input
+                    aria-label={russian ? "Время" : "Time"}
+                    placeholder="09:00"
+                    maxLength={5}
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    aria-invalid={!valid}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (valid) {
+                          change(stamp);
+                          setOpen(false);
+                        }
+                      }
+                    }}
+                  />
+                </label>
+                <div className="dateFoot">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      change("");
+                      setOpen(false);
+                    }}
+                  >
+                    {russian ? "Очистить" : "Clear"}
+                  </button>
+                  <button
+                    disabled={!valid}
+                    className="primary"
+                    type="button"
+                    onClick={() => {
+                      change(stamp);
+                      setOpen(false);
+                    }}
+                  >
+                    {russian ? "Применить" : "Apply"}
+                  </button>
+                </div>
+              </>
+            )}
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>

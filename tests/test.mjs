@@ -59,6 +59,7 @@ try {
   await p.locator("nav button").filter({ hasText: "Inbox" }).click();
   await btn("New");
   await p.getByPlaceholder("Title").fill("Test card");
+  await p.locator(".form details summary").first().click();
   await p.getByLabel("Tags", { exact: true }).fill("Work, #WORK, draft");
   await p.getByRole("button", { name: "Green", exact: true }).press("Space");
   await p.locator("input[type=file]").setInputFiles({
@@ -69,13 +70,15 @@ try {
   await btn("Save");
   await p.locator(".detail").getByText("sample.txt").waitFor();
   await p.locator(".detail h2").getByTitle("Green").waitFor();
-  assert.equal(await p.locator(".tagList button").count(), 2);
+  assert.equal(await p.locator(".inlineTagChip").count(), 2);
   await p.getByRole("button", { name: "#work", exact: true }).click();
   assert.equal(await p.locator(".entry").count(), 1);
-  await p.getByRole("button", { name: "Clear filters" }).click();
-  await p.reload();
-  await p.getByTitle("Search filters", { exact: true }).click();
   const filters = p.getByRole("region", { name: "Search filters" });
+  if (!(await filters.isVisible()))
+    await p.getByTitle("Filters", { exact: true }).click();
+  await filters.getByRole("button", { name: "Clear" }).click();
+  await p.reload();
+  await p.getByTitle("Filters", { exact: true }).click();
   await filters.getByRole("combobox", { name: "Label color" }).click();
   await p.getByRole("option", { name: "Green" }).click();
   assert.equal(await p.locator(".entry").count(), 1);
@@ -84,8 +87,8 @@ try {
   await p.getByRole("option", { name: ".txt", exact: true }).click();
   await p.locator(".entry").getByText("Test card", { exact: true }).waitFor();
   assert.equal(await p.locator(".entry").count(), 1);
-  await filters.getByRole("button", { name: "Clear filters" }).click();
-  await p.getByTitle("Search filters", { exact: true }).click();
+  await filters.getByRole("button", { name: "Clear" }).click();
+  await p.keyboard.press("Escape");
   await p.getByPlaceholder("Search").fill("sample.txt");
   await p.locator(".entry").click();
   await btn("Edit");
@@ -98,7 +101,7 @@ try {
   assert.equal(await p.locator(".cardTemplates").count(), 0);
   await p.getByPlaceholder("Title").fill("Changed");
   await btn("Save");
-  assert.equal(await p.locator(".tagList").count(), 0);
+  assert.equal(await p.locator(".inlineTagChip").count(), 0);
   assert.equal(await p.locator(".detail .colorDot").count(), 0);
   await btn("Activity");
   await btn("Undo");
@@ -154,7 +157,7 @@ try {
   assert.equal(await p.locator(".similarCards[open]").count(), 0);
   await btn("New");
   await p.getByPlaceholder("Title").fill("Weekly sync");
-  await p.getByText("Task templates", { exact: true }).click();
+  await p.locator(".form details summary").first().click();
   await btn("Meeting");
   await p.getByRole("combobox", { name: "Repeat" }).click();
   await p.getByRole("option", { name: "Weekly", exact: true }).click();
@@ -164,13 +167,13 @@ try {
     .getAttribute("data-value");
   assert.equal(await p.getByPlaceholder("Title").inputValue(), "Weekly sync");
   assert.match(await p.locator(".form textarea").inputValue(), /Agenda/);
-  assert.equal(await p.getByPlaceholder("Step", { exact: true }).count(), 2);
+  assert.equal(await p.getByPlaceholder("Step", { exact: true }).count(), 3);
   await btn("Save");
   await p.locator(".detail h2").getByText("Weekly sync").waitFor();
-  await p.getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
+  await p.locator(".detail").getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
   const weekly = p.locator(".entry").filter({ hasText: "Weekly sync" }).first();
   await weekly.locator(".blurb").waitFor();
-  await btn("Settings");
+  await p.getByTitle("Settings").click();
   await btn("Appearance");
   for (const name of [
     "Description",
@@ -187,7 +190,7 @@ try {
     .getByText(/Agenda/)
     .first()
     .waitFor();
-  await p.getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
+  await p.locator(".detail").getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
   await p.locator(".detail header").getByRole("checkbox").click();
   await btn("Edit");
   const nextDue = await p
@@ -198,6 +201,7 @@ try {
   await p.keyboard.press("Escape");
   await btn("New");
   await p.getByPlaceholder("Title").fill("Markdown draft");
+  await p.locator(".form details summary").first().click();
   await p.locator(".cardLinks summary").click();
   await p.getByLabel("Link a card").fill("Demo batch A");
   await p.locator(".linkResults button").click();
@@ -272,7 +276,7 @@ try {
   assert.match(exported, /## Linked cards\n\n- Demo batch A/);
   await btn("Settings");
   await p.locator(".settingTabs").getByText("Sidebar", { exact: true }).click();
-  assert.equal(await p.locator(".sidebarOptions input").count(), 10);
+  assert.equal(await p.locator(".sidebarOptions input").count(), 12);
   await p.getByRole("switch", { name: "Inbox", exact: true }).click();
   await p.keyboard.press("Escape");
   await p.reload();
@@ -303,8 +307,8 @@ try {
   await p.getByRole("option", { name: "Русский" }).click();
   await p.keyboard.press("Escape");
   await p.reload();
-  await p.getByText("Настройки").waitFor();
-  await btn("Новая папка");
+  await p.getByTitle("Настройки").waitFor();
+  await p.getByTitle("Новый список").click();
   await p.getByPlaceholder("Название").fill("Проект");
   await btn("Сохранить");
   await p.getByRole("heading", { name: "Проект" }).waitFor();

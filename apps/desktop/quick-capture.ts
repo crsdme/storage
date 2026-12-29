@@ -65,11 +65,29 @@ export function createQuickCapture(onTrigger: () => void, headless: boolean) {
     return status();
   }
 
+  function update(patch: {
+    enabled?: boolean;
+    accelerator?: string;
+  }): QuickCaptureConfig {
+    const nextAccel =
+      typeof patch.accelerator === "string" && patch.accelerator.trim()
+        ? patch.accelerator.trim()
+        : stored.accelerator;
+    stored = {
+      enabled:
+        typeof patch.enabled === "boolean" ? patch.enabled : stored.enabled,
+      accelerator: nextAccel,
+    };
+    saveStored(stored);
+    apply();
+    return status();
+  }
+
   function dispose() {
     globalShortcut.unregisterAll();
     registered = false;
   }
 
   apply();
-  return { status, setEnabled, dispose };
+  return { status, setEnabled, update, dispose };
 }

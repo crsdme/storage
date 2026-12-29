@@ -2,6 +2,7 @@ import type React from "react";
 import type { Card, Snapshot } from "../../../packages/contracts";
 import { emptyDraft, uid } from "../lib/api";
 import { day } from "../lib/data";
+import { parseQuickInput } from "../lib/quick-parse";
 import { uploadDirectToFolder } from "../lib/direct-upload";
 
 export function useQuickCapture(ctx: {
@@ -98,8 +99,22 @@ export function useQuickCapture(ctx: {
     ctx.setModal("folder");
   };
 
+  function buildQuickCard(): Card {
+    const base = freshCard();
+    const parsed = parseQuickInput(ctx.quick);
+    const hasDue = Boolean(parsed.due);
+    const type = hasDue && quickKind === 32 ? 31 : quickKind;
+    return {
+      ...base,
+      type,
+      name: parsed.name || ctx.quick.trim(),
+      due: parsed.due ?? base.due,
+      ...(parsed.tags.length ? { tags: parsed.tags } : {}),
+    };
+  }
+
   const expandQuick = () => {
-    const card = { ...freshCard(), type: quickKind, name: ctx.quick.trim() };
+    const card = buildQuickCard();
     ctx.setQuickId(card.id);
     edit(card);
   };
@@ -107,7 +122,7 @@ export function useQuickCapture(ctx: {
   const addQuick = async () => {
     if (ctx.busy) return;
     if (!ctx.quick.trim() || quickKind === 33) return expandQuick();
-    const card = { ...freshCard(), type: quickKind, name: ctx.quick.trim() };
+    const card = buildQuickCard();
     ctx.setBusy(true);
     try {
       if (await ctx.commit(card)) {

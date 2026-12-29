@@ -1,32 +1,8 @@
 import {
-  AlignLeft,
-  ArrowLeft,
-  Bell,
-  Bot,
-  Calendar,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Columns3,
-  Copy,
-  Folder,
-  HardDrive,
-  History,
-  Image,
-  Images,
-  Inbox,
-  Keyboard,
-  ListChecks,
-  Palette,
-  PanelLeft,
-  Paperclip,
-  SlidersHorizontal,
-  SquareCheckBig,
-  Star,
-  Sun,
-  Trash2,
-  User,
-  type LucideIcon,
+  AlignLeft, ArrowLeft, Bell, Bot, Calendar, CalendarDays, CheckCircle2, Clock,
+  Columns3, Copy, Folder, HardDrive, History, Image, Images, Inbox, Keyboard,
+  ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal, SquareCheckBig,
+  Star, Sun, Timer, Trash2, User, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -47,6 +23,13 @@ import { ShortcutSettings } from "../../components/shortcuts";
 import { Updates } from "../../components/updates";
 import { SettingsStorage } from "./settings-storage";
 import { SettingsAgents } from "./settings-agents";
+import { SettingsSnap } from "./settings-snap";
+import {
+  getHideSmartLists,
+  getHideTodaySummary,
+  setHideSmartLists,
+  setHideTodaySummary,
+} from "../../lib/ui-state";
 import { getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
@@ -92,6 +75,9 @@ export function SettingsPanel({
     | "setQuickCapture"
     | "chooseWorkspace"
     | "chooseFileExportDir"
+    | "chooseAutoBackupDir"
+    | "setAutoBackup"
+    | "runAutoBackupNow"
     | "release"
     | "checking"
     | "checkUpdate"
@@ -109,6 +95,8 @@ export function SettingsPanel({
 }) {
   const ru = lang === "ru";
   const [loginError, setLoginError] = useState("");
+  const [hideSmart, setHideSmart] = useState(getHideSmartLists);
+  const [hideToday, setHideToday] = useState(getHideTodaySummary);
   const t = words[lang];
   const m = getMessages(lang);
   const fields: Record<TaskField, [string, LucideIcon]> = {
@@ -129,6 +117,7 @@ export function SettingsPanel({
     tasks: SquareCheckBig,
     board: Columns3,
     calendar: CalendarDays,
+    focus: Timer,
     files: Images,
     duplicates: Copy,
     activity: History,
@@ -208,24 +197,6 @@ export function SettingsPanel({
               </label>
             )}
             {loginError && <p role="alert">{loginError}</p>}
-            {desktop.settings?.quickCapture && (
-              <label className="settingToggle">
-                {ru
-                  ? "Глобальный быстрый захват (Ctrl+Alt+N)"
-                  : "Global Quick Capture (Ctrl+Alt+N)"}
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={desktop.settings.quickCapture.enabled}
-                  onChange={(e) => {
-                    void desktop.setQuickCapture(e.target.checked);
-                  }}
-                />
-              </label>
-            )}
-            {desktop.settings?.packaged && (
-              <Updates desktop={desktop} ru={ru} />
-            )}
             <div className="prop">
               <span>{t[15]}</span>
               <Choice
@@ -261,6 +232,11 @@ export function SettingsPanel({
                 </small>
               </>
             )}
+            {desktop.settings?.packaged && (
+              <div className="updatesSection">
+                <Updates desktop={desktop} ru={ru} />
+              </div>
+            )}
           </>
         ) : settingsPage === "sidebar" ? (
           <>
@@ -288,15 +264,28 @@ export function SettingsPanel({
                   </label>
                 );
               })}
+              <label className="settingToggle">
+                <span className="settingLabel"><Star size={15} />{ru ? "Умные списки" : "Smart lists"}</span>
+                <input type="checkbox" role="switch" checked={!hideSmart} onChange={() => { setHideSmart(!hideSmart); setHideSmartLists(!hideSmart); }} />
+              </label>
             </div>
           </>
         ) : settingsPage === "shortcuts" ? (
-          <ShortcutSettings
-            lang={lang}
-            paletteLabel={paletteLabel}
-            shortcuts={shortcuts}
-            update={updateShortcuts}
-          />
+          <>
+            {desktop.settings?.quickCapture && (
+              <SettingsSnap
+                ru={ru}
+                config={desktop.settings.quickCapture}
+                onChange={desktop.setQuickCapture}
+              />
+            )}
+            <ShortcutSettings
+              lang={lang}
+              paletteLabel={paletteLabel}
+              shortcuts={shortcuts}
+              update={updateShortcuts}
+            />
+          </>
         ) : settingsPage === "look" ? (
           <>
             <div className="lookPreview">
@@ -345,6 +334,20 @@ export function SettingsPanel({
                 : "Open tasks badge on folders",
             )}
             {option("wide", ru ? "Использовать всю ширину" : "Use full width")}
+            <label className="settingToggle">
+              <span className="settingLabel">
+                {ru ? "Сводка дня во вкладке «Сегодня»" : "Today summary card"}
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={!hideToday}
+                onChange={() => {
+                  setHideToday(!hideToday);
+                  setHideTodaySummary(!hideToday);
+                }}
+              />
+            </label>
             <h4>{ru ? "Список задач" : "Task list"}</h4>
             <small>
               {ru

@@ -124,12 +124,14 @@
 .fileTiles button:first-child > span {
   display: grid;
   place-items: center;
-  height: 100px;
+  aspect-ratio: 16 / 10;
+  width: 100%;
   background: #ffffff06;
   border-radius: 7px;
   margin-bottom: 8px;
+  overflow: hidden;
 }
-.fileTiles img { width: 100%; height: 100px; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.fileTiles img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
 .fileTiles button:first-child svg { width: 28px; height: 28px; color: #8096bc; }
 .fileTiles strong, .fileTiles small {
   display: block;
@@ -289,6 +291,9 @@
   gap: 6px;
 }
 .colorPicker button {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   min-height: 0;
@@ -296,6 +301,7 @@
   padding: 0;
   background: #38383c;
 }
+.colorPicker button svg { width: 13px; height: 13px; }
 .colorPicker button[aria-pressed="true"] {
   box-shadow: 0 0 0 1px #101011, 0 0 0 2px #ddd;
 }

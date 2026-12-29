@@ -19,12 +19,12 @@
   min-width: min(86vw, 420px);
   border-radius: 14px;
   border: 1px solid var(--edge);
-  background: var(--card);
+  background: #141417;
 }
 .galleryAudioBox > svg {
   width: 34px;
   height: 34px;
-  color: var(--accent);
+  color: var(--blue);
 }
 .galleryAudio {
   width: min(76vw, 380px);
@@ -36,7 +36,7 @@
   flex-direction: column;
   border-radius: 12px;
   border: 1px solid var(--edge);
-  background: var(--card);
+  background: #141417;
   overflow: hidden;
 }
 .galleryTextBar {
@@ -54,6 +54,8 @@
   font-size: 12px;
   border-radius: 6px;
   border: 1px solid var(--edge);
+  background: #1c1c21;
+  color: #e6e6eb;
 }
 .galleryTextBar button svg {
   width: 13px;
@@ -76,5 +78,5 @@
   font-size: 12.5px;
   line-height: 1.55;
   white-space: pre;
-  color: var(--ink);
+  color: #e6e6eb;
 }

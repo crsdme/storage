@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Language } from "../../../packages/contracts";
+import { useLibrary } from "../contexts/library-context";
 import { Description } from "./description";
+import { SmartTextarea } from "./smart-textarea";
 import { words } from "../lib/data";
 
 export function DescriptionField({
@@ -17,6 +19,7 @@ export function DescriptionField({
   setMarkdown: (enabled: boolean) => void;
 }) {
   const [preview, setPreview] = useState(false);
+  const { db } = useLibrary();
   const ru = lang === "ru";
   const placeholder = words[lang][24];
   return (
@@ -30,11 +33,16 @@ export function DescriptionField({
           <Description body={body} markdown ru={ru} placeholder={placeholder} />
         </div>
       ) : (
-        <textarea
+        <SmartTextarea
           rows={5}
           placeholder={placeholder}
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          cards={db.items}
+          ru={ru}
+          onChange={setBody}
+          onInsertMarkdown={() => {
+            if (!markdown) setMarkdown(true);
+          }}
         />
       )}
       <div className="descriptionTools">

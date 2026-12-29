@@ -1,5 +1,5 @@
-import type React from "react";
-import { ArrowLeft, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import type {
   Attachment,
   Card,
@@ -48,7 +48,7 @@ export function AppModals(props: {
   alarms: (Card & { remind: string })[];
   past: (Card & { remind: string })[];
   upcoming: (Card & { remind: string })[];
-  draft: Card & { parent?: string };
+  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
   missingDestination: boolean;
   original: Snapshot["folders"][number] | null;
   chooser: React.RefObject<HTMLInputElement | null>;
@@ -65,7 +65,11 @@ export function AppModals(props: {
   setShortcuts: (next: Shortcuts) => void;
   setLanguage: (lang: Language) => void;
   setError: (msg: string) => void;
-  setDraft: React.Dispatch<React.SetStateAction<Card & { parent?: string }>>;
+  setDraft: React.Dispatch<
+    React.SetStateAction<
+      Card & { parent?: string; listIcon?: string; listColor?: string }
+    >
+  >;
   setMissingDestination: (v: boolean) => void;
   choosePage: (page: SettingsPage) => void;
   togglePref: (key: keyof Preferences) => void;
@@ -84,6 +88,31 @@ export function AppModals(props: {
 }) {
   const { db, lang, ru, t, modal, busy, draft } = props;
   const { folders, items } = db;
+  const [shownModal, setShownModal] = useState(modal);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (modal && modal !== "settings") {
+      setShownModal(modal);
+      setClosing(false);
+      return;
+    }
+    if (shownModal && shownModal !== "settings") {
+      if (props.prefs.motionless) {
+        setShownModal("");
+        setClosing(false);
+        return;
+      }
+      setClosing(true);
+      const timer = window.setTimeout(() => {
+        setShownModal("");
+        setClosing(false);
+      }, 135);
+      return () => window.clearTimeout(timer);
+    }
+  }, [modal, shownModal, props.prefs.motionless]);
+
+  const activeModal = modal && modal !== "settings" ? modal : shownModal;
 
   return (
     <>
@@ -170,23 +199,38 @@ export function AppModals(props: {
           }
         />
       )}
-      {modal && modal !== "settings" && (
+      {activeModal && activeModal !== "settings" && (
         <div
-          className={"surface " + (modal === "folder" ? "folderEdit" : modal)}
-          role="region"
+          className={
+            (activeModal === "folder"
+              ? "folderModalBackdrop"
+              : "surface " + activeModal) + (closing ? " closing" : "")
+          }
+          onClick={
+            activeModal === "folder"
+              ? (e) => {
+                  if (e.target === e.currentTarget && !busy) props.setModal("");
+                }
+              : undefined
+          }
+        >
+        <div
+          className={activeModal === "folder" ? "folderModalDialog" : "surfaceInner"}
+          role={activeModal === "folder" ? "dialog" : "region"}
+          aria-modal={activeModal === "folder" ? true : undefined}
           aria-label={
-            modal === "folder"
+            activeModal === "folder"
               ? t[14]
-              : modal === "alarms"
+              : activeModal === "alarms"
                 ? props.reminderLabel
                 : t[35]
           }
         >
           <header>
             <b>
-              {modal === "alarms"
+              {activeModal === "alarms"
                 ? props.reminderLabel
-                : modal === "folder"
+                : activeModal === "folder"
                   ? props.original
                     ? props.folderLabel
                     : t[14]
@@ -199,17 +243,10 @@ export function AppModals(props: {
               disabled={busy}
               onClick={() => props.setModal("")}
             >
-              {modal === "settings" ? (
-                <>
-                  <ArrowLeft />
-                  {ru ? "К библиотеке" : "Back to library"}
-                </>
-              ) : (
-                <X />
-              )}
+              <X />
             </button>
           </header>
-          {modal === "alarms" ? (
+          {activeModal === "alarms" ? (
             <RemindersView
               ru={ru}
               deliveryError={props.deliveryError}
@@ -246,7 +283,7 @@ export function AppModals(props: {
               }}
               missingDestination={props.missingDestination}
               lang={lang}
-              editingCard={modal === "edit"}
+              editingCard={activeModal === "edit"}
               newCard={!items.some((item) => item.id === draft.id)}
               original={props.original}
               folders={folders}
@@ -283,6 +320,7 @@ export function AppModals(props: {
               }
             />
           )}
+        </div>
         </div>
       )}
     </>

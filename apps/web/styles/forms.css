@@ -2,7 +2,7 @@
 @media (min-width: 961px) {
   main {
     --menu-space: min(26vw, var(--menu-width, 256px));
-    --details-space: min(33vw, var(--details-width, clamp(280px, 22vw, 350px)));
+    --details-space: min(33vw, var(--details-width, clamp(340px, 26vw, 400px)));
   }
   main > aside:first-child {
     position: absolute;
@@ -19,8 +19,13 @@
     right: 0;
     width: var(--details-space);
   }
-  .body:has(> .detail) > article {
+  .body:has(> .detail) > article,
+  main:has(.surface:not(.settings)):not(:has(.fileFolders, .grid)) .body > article {
     margin-right: calc(var(--details-space) + 12px);
+  }
+  .surface:not(.settings) {
+    width: var(--details-space);
+    box-shadow: none;
   }
 }
 @media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
@@ -76,12 +81,16 @@ main > aside header.brandBar b {
   margin: 3px 10px 13px;
 }
 .searchLine .search {
-  background: #ffffff07;
-  border-color: #ffffff10;
+  background: transparent;
+  border-color: transparent;
   padding: 0 8px;
 }
+.searchLine .search:hover {
+  background: #ffffff08;
+}
 .searchLine .search:focus-within {
-  border-color: #6688df;
+  background: #ffffff0c;
+  border-color: transparent;
 }
 .searchLine > button {
   margin-left: 4px;
@@ -105,15 +114,23 @@ main {
   --bar-height: 52px;
 }
 .surface:not(.settings) {
-  margin-top: var(--bar-height);
-  border-top: 1px solid #ffffff18;
-  border-top-left-radius: 14px;
+  position: fixed;
+  top: var(--bar-height, 52px);
+  right: 0;
+  bottom: 0;
+  margin-top: 0;
+  border-top: 1px solid var(--edge);
+  border-top-left-radius: 0;
+  width: clamp(340px, 26vw, 400px);
+  max-width: 92vw;
+  z-index: 30;
+  box-shadow: -12px 0 36px #00000088;
 }
 .surface {
-  background: #101011;
+  background: #0e0e0e;
   color: #ededee;
-  border-left: 1px solid #ffffff15;
-  width: var(--sheet-width);
+  border-left: 1px solid var(--edge);
+  width: clamp(340px, 26vw, 400px);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -121,11 +138,12 @@ main {
   z-index: 6;
 }
 .surface > header {
-  height: 52px;
+  height: 54px;
   flex: none;
   justify-content: space-between;
-  padding: 0 18px;
-  font-size: 14px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: #b3b3bb;
 }
 .desktop .surface.settings > header {
   padding-right: 148px;
@@ -143,10 +161,11 @@ main {
 }
 .surface .form {
   overflow: auto;
+  scrollbar-gutter: stable;
   flex: 1;
   min-height: 0;
-  padding: 22px;
-  gap: 16px;
+  padding: 20px 21px;
+  gap: 14px;
 }
 .surface .form .itemTitle {
   font-size: 22px;
@@ -171,12 +190,12 @@ main {
   outline: 1px solid #688fff;
 }
 .surface .form > .actions {
-  margin: auto -22px -22px;
-  padding: 14px 22px;
+  margin: auto -21px -20px;
+  padding: 14px 21px;
   position: sticky;
-  bottom: -22px;
+  bottom: -20px;
   justify-content: flex-end;
-  background: #101011;
+  background: #0e0e0e;
   border-top: 1px solid var(--edge);
 }
 .surface .actions button {
@@ -261,7 +280,7 @@ main {
     sans-serif;
   box-shadow: 0 14px 40px #0008;
   border: 1px solid #39393d;
-  z-index: 30;
+  z-index: 90;
   padding: 5px;
 }
 .choiceMenu {

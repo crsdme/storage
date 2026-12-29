@@ -1,9 +1,11 @@
 .searchLine button {
   color: #999;
 }
-.search:focus-within,
+.search:focus-within {
+  background: #ffffff0c;
+}
 .search:hover {
-  background: #151515;
+  background: #ffffff08;
 }
 .search input::placeholder,
 .quick input::placeholder {

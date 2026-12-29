@@ -1,10 +1,11 @@
+import { RotateCcw } from "lucide-react";
 import type { Card, Language } from "../../../packages/contracts";
 import {
   fileExtension,
   modifiedRange,
   type SearchFilters,
 } from "../../../packages/contracts/search";
-import { Choice } from "./inputs";
+import { Choice, DateField } from "./inputs";
 import { labelColors } from "../../../packages/contracts";
 import { colorName } from "./color-label";
 
@@ -19,6 +20,7 @@ export function searchFilterMatch(
     (!filters.author || card.author === filters.author) &&
     (!filters.tag || card.tags?.includes(filters.tag)) &&
     (!filters.color || card.color === filters.color) &&
+    (!filters.status || (filters.status === "done" ? !!card.done : !card.done)) &&
     (!filters.fileType ||
       card.files.some(
         (file) => fileExtension(file.name) === filters.fileType,
@@ -32,6 +34,8 @@ export function searchFilterMatch(
 
 export function SearchFilterPanel({
   lang,
+  filter,
+  onFilterChange,
   filters,
   folders,
   authors,
@@ -41,6 +45,8 @@ export function SearchFilterPanel({
   change,
 }: {
   lang: Language;
+  filter?: number;
+  onFilterChange?: (next: number) => void;
   filters: SearchFilters;
   folders: [string, string][];
   authors: [string, string][];
@@ -51,7 +57,8 @@ export function SearchFilterPanel({
 }) {
   const ru = lang === "ru";
   const labels = {
-    folder: ru ? "Папка и подпапки" : "Folder and subfolders",
+    status: ru ? "Статус" : "Status",
+    folder: ru ? "Список" : "List",
     author: ru ? "Кто создал" : "Created by",
     tag: ru ? "Тег" : "Tag",
     color: ru ? "Цвет метки" : "Label color",
@@ -61,6 +68,9 @@ export function SearchFilterPanel({
   };
   const update = (key: keyof SearchFilters, value: string) =>
     change({ ...filters, [key]: value || undefined });
+  const hasAny =
+    Object.values(filters).some(Boolean) ||
+    (filter !== undefined && filter !== 9);
   return (
     <div
       id="search-filters"
@@ -68,13 +78,55 @@ export function SearchFilterPanel({
       role="region"
       aria-label={ru ? "Фильтры поиска" : "Search filters"}
     >
+      <div className="searchFilterHead">
+        <b>{ru ? "Фильтры" : "Filters"}</b>
+        {hasAny && (
+          <button
+            type="button"
+            className="searchFilterClear"
+            onClick={() => {
+              change({});
+              onFilterChange?.(9);
+            }}
+          >
+            <RotateCcw />
+            {ru ? "Сбросить" : "Clear"}
+          </button>
+        )}
+      </div>
+      {onFilterChange && filter !== undefined && (
+        <div className="searchFilterField">
+          <span>{ru ? "Тип" : "Type"}</span>
+          <Choice
+            label={ru ? "Тип" : "Type"}
+            value={String(filter)}
+            options={[
+              ["9", ru ? "Все" : "All"],
+              ["32", ru ? "Заметки" : "Notes"],
+              ["31", ru ? "Задачи" : "Tasks"],
+              ["33", ru ? "Файлы" : "Files"],
+            ]}
+            change={(v) => onFilterChange(Number(v))}
+            align="end"
+          />
+        </div>
+      )}
       {(
         [
           [
+            "status",
+            [
+              ["open", ru ? "Активные" : "Open"],
+              ["done", ru ? "Завершённые" : "Completed"],
+            ] as [string, string][],
+            ru ? "Все статусы" : "All statuses",
+            "",
+          ],
+          [
             "folder",
             folders,
-            ru ? "Все папки" : "All folders",
-            ru ? "Удалённая папка" : "Deleted folder",
+            ru ? "Все списки" : "All lists",
+            ru ? "Удалённый список" : "Deleted list",
           ],
           [
             "author",
@@ -118,23 +170,21 @@ export function SearchFilterPanel({
               options={options}
               change={(v) => update(key, v)}
               folder={key === "folder"}
+              align="end"
             />
           </div>
         );
       })}
       {(["from", "to"] as const).map((key) => (
-        <label className="searchFilterField" key={key}>
-          <span>{labels[key]}</span>
-          <input
-            type="date"
+        <div className="searchFilterField searchFilterDate" key={key}>
+          <DateField
+            label={labels[key]}
             value={filters[key] ?? ""}
-            onChange={(e) => update(key, e.target.value)}
+            change={(v) => update(key, v)}
+            russian={ru}
           />
-        </label>
+        </div>
       ))}
-      <button type="button" onClick={() => change({})}>
-        {ru ? "Сбросить фильтры" : "Clear filters"}
-      </button>
       {invalidRange && (
         <small role="alert">
           {ru

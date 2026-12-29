@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
 import { normalizeTags, validTags } from "../../../../packages/contracts/tags";
 import { ColorDot } from "../../components/color-label";
+import { SmartTextarea } from "../../components/smart-textarea";
 
 export function InlineTitle({
   card,
@@ -153,6 +154,95 @@ export function InlineTags({
           <Plus />#
         </button>
       )}
+    </div>
+  );
+}
+
+export function InlineDescription({
+  body,
+  placeholder,
+  markdown,
+  ru,
+  cards,
+  currentCardId,
+  onOpenCard,
+  onSave,
+  renderView,
+}: {
+  body: string;
+  placeholder: string;
+  markdown?: boolean;
+  ru: boolean;
+  cards?: Card[];
+  currentCardId?: Card["id"];
+  onOpenCard?: (card: Card) => void;
+  onSave: (body: string) => void;
+  renderView: React.ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(body);
+
+  useEffect(() => {
+    setValue(body);
+    setEditing(false);
+  }, [currentCardId, body]);
+
+  function commit() {
+    setEditing(false);
+    if (value !== body) onSave(value);
+  }
+
+  void markdown;
+  void cards;
+  void onOpenCard;
+
+  if (editing) {
+    return (
+      <div className="inlineBodyEdit">
+        <SmartTextarea
+          className="inlineBodyInput"
+          aria-label={ru ? "Описание карточки" : "Card description"}
+          autoFocus
+          rows={Math.min(12, Math.max(3, value.split("\n").length + 1))}
+          maxLength={500000}
+          placeholder={placeholder}
+          value={value}
+          cards={cards}
+          currentCardId={currentCardId}
+          ru={ru}
+          onChange={setValue}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setValue(body);
+              setEditing(false);
+            } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.preventDefault();
+              commit();
+            }
+          }}
+        />
+        <small className="inlineBodyHint">
+          {ru
+            ? "Ctrl+Enter — сохранить · [[ссылка]] · #тег · /команда"
+            : "Ctrl+Enter to save · [[link]] · #tag · /command"}
+        </small>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="inlineBodyView"
+      title={ru ? "Нажмите, чтобы изменить описание" : "Click to edit description"}
+      onClick={(e) => {
+        if ((e.target as Element)?.closest("a, button, input")) return;
+        setEditing(true);
+      }}
+    >
+      {renderView}
     </div>
   );
 }
