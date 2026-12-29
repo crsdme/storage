@@ -27,3 +27,4 @@
 | `Badge` | `ui/badge.tsx` | `variant`: `default \| muted \| accent \| danger` |
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | `ui/tabs.tsx` | Вкладки |
 | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent` | `ui/tooltip.tsx` | Подсказки |
+| `VirtualList` | `ui/virtual-list.tsx` | Виртуализация длинных списков (>60 элементов) на `@tanstack/react-virtual` |

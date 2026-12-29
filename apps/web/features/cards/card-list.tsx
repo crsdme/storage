@@ -27,6 +27,7 @@ import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
 import { msg, cardTypeLabel, groupLabel, type Messages } from "../../locales";
+import { VirtualList } from "../../components/ui";
 import type { PopupState } from "../../components/app-popup";
 
 export function CardListView({
@@ -186,15 +187,15 @@ export function CardListView({
   );
   const visibleGroups = React.useMemo(() => {
     let budget = limit;
-    const out: { label: number; total: number; slice: Card[]; groupIds: Card["id"][] }[] = [];
+    const out: { label: number; total: number; slice: Card[]; full: Card[]; groupIds: Card["id"][] }[] = [];
     for (const [label, arr] of activeGroups) {
-      if (!arr.length || budget <= 0) continue;
-      const slice = arr.length > budget ? arr.slice(0, budget) : arr;
-      budget -= slice.length;
-      out.push({ label, total: arr.length, slice, groupIds: arr.map((item) => item.id) });
+      if (!arr.length || (showGrid && budget <= 0)) continue;
+      const slice = showGrid && arr.length > budget ? arr.slice(0, budget) : arr;
+      if (showGrid) budget -= slice.length;
+      out.push({ label, total: arr.length, slice, full: arr, groupIds: arr.map((item) => item.id) });
     }
     return out;
-  }, [activeGroups, limit]);
+  }, [activeGroups, limit, showGrid]);
 
   function renderRow(x: Card, label: number, groupIds: Card["id"][]) {
     return (
@@ -288,15 +289,25 @@ export function CardListView({
       {view === "today" && !searching && (
         <TodayFocus lang={lang} ru={ru} onSelect={onSelect} onCommit={onCommit} />
       )}
-      {visibleGroups.map(({ label, total, slice, groupIds }) => (
+      {visibleGroups.map(({ label, total, slice, full, groupIds }) => (
         <section key={label}>
           <h4>
             {label === 11 && <Pin />}
             {groupLabel(lang, label)} <small>{total}</small>
           </h4>
-          <div className={showGrid ? "grid" : ""}>
-            {slice.map((x) => renderRow(x, label, groupIds))}
-          </div>
+          {showGrid ? (
+            <div className="grid">
+              {slice.map((x) => renderRow(x, label, groupIds))}
+            </div>
+          ) : (
+            <VirtualList
+              items={full}
+              estimateSize={56}
+              threshold={60}
+              getKey={(x) => x.id}
+              renderItem={(x) => renderRow(x, label, groupIds)}
+            />
+          )}
         </section>
       ))}
       {completedCards.length > 0 && (

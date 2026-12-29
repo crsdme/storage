@@ -43,3 +43,4 @@ export { Checkbox } from "./checkbox";
 export { Badge, badgeVariants, type BadgeProps } from "./badge";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 export { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "./tooltip";
+export { VirtualList } from "./virtual-list";
