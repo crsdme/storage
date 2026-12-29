@@ -1,26 +1,14 @@
 import type React from "react";
-import { Description } from "../../components/description";
-import { DateField } from "../../components/inputs";
+import { NotionEditor } from "../../components/notion-editor";
 import { repeatName } from "../../components/repeat-field";
-import {
-  Pin,
-  X,
-  List,
-  User,
-  Clock3,
-  Bell,
-  CalendarDays,
-  Ellipsis,
-  Pencil,
-} from "lucide-react";
+import { Pin, X, User, Clock3, Ellipsis, Pencil } from "lucide-react";
 import { Grip, type useDesktop } from "../../components/desktop";
 import { words } from "../../lib/data";
+import { useLibrary } from "../../contexts/library-context";
+import { findEntityType } from "../../lib/entity-types";
+import { CardProperties } from "./card-properties";
 import type { Card, Language } from "../../../../packages/contracts";
-import {
-  InlineDescription,
-  InlineTags,
-  InlineTitle,
-} from "./card-inline-fields";
+import { InlineTitle } from "./card-inline-fields";
 type Props = {
   card: Card;
   cards?: Card[];
@@ -50,7 +38,6 @@ export function CardDetails({
   cards,
   desktop,
   lang,
-  folder,
   modified,
   reminderTime,
   mark,
@@ -58,7 +45,6 @@ export function CardDetails({
   steps,
   attachments,
   similar,
-  links,
   history,
   onPin,
   onTag,
@@ -71,6 +57,12 @@ export function CardDetails({
 }: Props) {
   const ru = lang === "ru",
     t = words[lang];
+  const { db } = useLibrary();
+  const entityType = findEntityType(db.schema, x, lang);
+  const folderOptions: [string, string][] = [
+    ["inbox", ru ? "Входящие" : "Inbox"],
+    ...db.folders.map(([id, name]): [string, string] => [id, name]),
+  ];
   return (
     <aside className="detail">
       {window.storageDesktop && (
@@ -82,7 +74,7 @@ export function CardDetails({
       )}
       <header>
         {mark}
-        {t[x.type]}
+        {entityType?.name ?? t[x.type]}
         <div className="actions">
           {star}
           <button
@@ -104,32 +96,28 @@ export function CardDetails({
           ru={ru}
           onSave={(name) => onCommit({ ...x, name })}
         />
-        <InlineTags
-          tags={x.tags ?? []}
-          ru={ru}
-          onTag={onTag}
-          onChange={(tags) => onCommit({ ...x, tags })}
-        />
-        <InlineDescription
-          body={x.body}
-          markdown={x.bodyFormat === "markdown"}
-          placeholder={t[24]}
-          ru={ru}
+        <CardProperties
+          card={x}
+          schema={db.schema}
+          lang={lang}
           cards={cards}
-          currentCardId={x.id}
+          folderOptions={folderOptions}
+          onUpdateCard={onCommit}
           onOpenCard={onOpenCard}
-          onSave={(body) => onCommit({ ...x, body })}
-          renderView={
-            <Description
-              body={x.body}
-              markdown={x.bodyFormat === "markdown"}
-              placeholder={t[24]}
-              ru={ru}
-              cards={cards}
-              currentCardId={x.id}
-              onOpenCard={onOpenCard}
-            />
+          onTagClick={onTag}
+        />
+        <NotionEditor
+          key={String(x.id)}
+          value={x.body}
+          placeholder={
+            ru
+              ? "Напишите текст, вставьте Markdown, ссылку или фото…"
+              : "Write text, paste Markdown, links, or images…"
           }
+          onBlurSave={(body) => {
+            if (body !== x.body)
+              onCommit({ ...x, body, bodyFormat: "markdown" });
+          }}
         />
         {steps}
         {x.repeat && <small>{repeatName(x.repeat, ru)}</small>}
@@ -147,7 +135,6 @@ export function CardDetails({
         <dl>
           {(
             [
-              [List, 18, folder],
               [
                 User,
                 20,
@@ -156,8 +143,7 @@ export function CardDetails({
                   .join(" · "),
               ],
               [Clock3, 52, modified],
-              ...(x.remind ? [[Bell, 83, reminderTime(x.remind)]] : []),
-            ] as [typeof Bell, number, string][]
+            ] as [typeof User, number, string][]
           ).map(([Icon, k, v]) => (
             <div key={k}>
               <dt>
@@ -167,24 +153,7 @@ export function CardDetails({
               <dd>{v}</dd>
             </div>
           ))}
-          {x.type === 31 && (
-            <div className="inlineDueRow">
-              <dt>
-                <CalendarDays />
-                {t[21]}
-              </dt>
-              <dd>
-                <DateField
-                  label={t[21]}
-                  value={x.due || ""}
-                  russian={ru}
-                  change={(due) => onCommit({ ...x, due })}
-                />
-              </dd>
-            </div>
-          )}
         </dl>
-        {links}
         {similar}
         {history}
       </div>

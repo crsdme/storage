@@ -220,6 +220,8 @@ export async function serve() {
                   "findFiles",
                   "fileFolders",
                   "digest",
+                  "schema",
+                  "updateProps",
                 )
               : [
                   "sync",
@@ -245,6 +247,12 @@ export async function serve() {
                   "preference",
                   "boardLayout",
                   "fileLayout",
+                  "getSchema",
+                  "schema",
+                  "saveSchema",
+                  "updateProps",
+                  "saveListViews",
+                  "saveSidebarConfig",
                   "focusConfig",
                   "focusSession",
                   "agentAccess",

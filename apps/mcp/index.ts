@@ -9,6 +9,7 @@ import {
   importBatch,
   targetFolder,
 } from "./batch";
+import { registerSchemaTools } from "./schema-tools";
 export async function mcp(script: string) {
   const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
   const { StdioServerTransport } =
@@ -312,9 +313,16 @@ export async function mcp(script: string) {
     ],
     [
       "search",
-      "Find cards, or recent cards with empty query. Five by default, top 50 accessible. Continue with last row's nextOffset as offset.",
+      "Find cards, or recent cards with empty query. Optionally filter by entityType or custom prop {id, value}. Five by default, top 50 accessible. Continue with last row's nextOffset as offset.",
       z.object({
         query: z.string().max(250),
+        entityType: z.string().trim().min(1).max(64).optional(),
+        prop: z
+          .object({
+            id: z.string().trim().min(1).max(64),
+            value: z.union([z.string().max(500), z.number(), z.boolean()]),
+          })
+          .optional(),
         limit,
         offset: z.number().int().min(0).max(49).optional(),
       }),
@@ -355,6 +363,7 @@ export async function mcp(script: string) {
           limit: z.number().int().min(1).max(50).optional(),
           folder: z.string().trim().min(1).max(160).optional(),
           view: z.enum(["inbox", "today", "stars", "tasks"]).optional(),
+          entityType: z.string().trim().min(1).max(64).optional(),
           format: z.enum(["markdown", "json"]).optional(),
         })
         .strict(),
@@ -374,5 +383,6 @@ export async function mcp(script: string) {
       };
     },
   );
+  registerSchemaTools(server, script);
   await server.connect(new StdioServerTransport());
 }

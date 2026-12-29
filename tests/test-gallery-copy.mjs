@@ -174,7 +174,7 @@ try {
   await gallery.waitFor({ state: "detached" });
 
   // 5. Switch to Russian locale and verify localized labels
-  await p.getByRole("button", { name: "Settings" }).click();
+  await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();
   await p.getByText("Язык", { exact: false }).waitFor();

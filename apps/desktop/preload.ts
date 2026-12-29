@@ -48,6 +48,9 @@ const desktop: DesktopBridge = {
       ipcRenderer.removeListener("storage:update-progress", listener);
   },
   openExternal: (href) => ipcRenderer.invoke("storage:open-external", href),
+  openPath: (target) => ipcRenderer.invoke("storage:open-path", target),
+  chooseLocalPath: (kind) =>
+    ipcRenderer.invoke("storage:choose-local-path", kind),
   copyImage: (png) => ipcRenderer.invoke("storage:copy-image", png),
   copyText: (text) => ipcRenderer.send("storage:copy-text", text),
   notify: (title, body) => ipcRenderer.send("storage:notify", title, body),

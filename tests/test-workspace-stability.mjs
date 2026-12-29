@@ -153,9 +153,10 @@ try {
 
   // 3. Open editor, keep draft across background syncs and external edit of the same card
   await page.locator(".detail .editCard").click();
-  const textarea = page.locator(".form textarea");
+  const textarea = page.locator(".form .notionEditorWrap .ProseMirror");
   await textarea.waitFor();
   const localDraft = "Local unsaved draft must not disappear";
+  await textarea.click();
   await textarea.fill(localDraft);
 
   // Background card edits while editor is open must not wipe draft
@@ -170,7 +171,7 @@ try {
     };
     await triggerSync(page);
     await page.locator(".entry").getByText(nextName, { exact: true }).waitFor();
-    assert.equal(await textarea.inputValue(), localDraft);
+    assert.match(await textarea.textContent(), /Local unsaved draft must not disappear/);
   }
 
   // External edit to the SAME card while editor is open
@@ -190,12 +191,12 @@ try {
   await page.locator(".entry").getByText(markerName, { exact: true }).waitFor();
 
   // Draft must still be intact in the open editor
-  assert.equal(await textarea.inputValue(), localDraft);
+  assert.match(await textarea.textContent(), /Local unsaved draft must not disappear/);
 
   // Clicking Save must report conflict and MUST NOT overwrite the external edit
   await page.locator(".form .actions button.primary").click();
   await page.getByText(/Card changed/i).waitFor();
-  assert.equal(await textarea.inputValue(), localDraft);
+  assert.match(await textarea.textContent(), /Local unsaved draft must not disappear/);
   assert.equal(cli("read", mainId).body, externalBody);
 
   // Close editor and verify external edit + steps + attachments are intact
@@ -205,13 +206,16 @@ try {
 
   // 4. Double-click "Save" on new card creation must create exactly one card and one event
   await page.keyboard.press("Control+k");
-  const palette = page.getByRole("combobox");
+  const palette = page.getByRole("combobox", {
+    name: "Commands and navigation",
+  });
   await palette.waitFor();
   await palette.fill("New item");
   await palette.press("Enter");
 
   await page.locator(".form .itemTitle").fill("Double click card");
-  await page.locator(".form textarea").fill("Created once");
+  await page.locator(".form .notionEditorWrap .ProseMirror").click();
+  await page.locator(".form .notionEditorWrap .ProseMirror").fill("Created once");
 
   await page.evaluate(() => {
     const btn = document.querySelector(".form .actions button.primary");
@@ -236,7 +240,8 @@ try {
   // Double-click "Save" on editing existing card must also produce only one edit event
   await page.locator(".entry").getByText("Double click card", { exact: true }).click();
   await page.locator(".detail .editCard").click();
-  await page.locator(".form textarea").fill("Edited once");
+  await page.locator(".form .notionEditorWrap .ProseMirror").click();
+  await page.locator(".form .notionEditorWrap .ProseMirror").fill("Edited once");
   await page.evaluate(() => {
     const btn = document.querySelector(".form .actions button.primary");
     if (!btn) throw new Error("Save button not found");

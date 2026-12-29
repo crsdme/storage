@@ -1,0 +1,322 @@
+.dateMenu.withTime {
+  width: auto;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+.dateCalendarPane {
+  width: 262px;
+  flex: none;
+}
+.timeRail {
+  width: 112px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--edge);
+  padding-left: 10px;
+}
+.timeRailHead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a8a8b4;
+}
+.timeRailHead svg {
+  width: 13px;
+  height: 13px;
+}
+.timeCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+}
+.timeRailList {
+  max-height: 286px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+}
+.timeRailList button {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 4px;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #d8d8e2;
+  font-variant-numeric: tabular-nums;
+}
+.timeRailList button:hover {
+  background: #ffffff12;
+  color: #fff;
+}
+.timeRailList button.active {
+  background: #3469ee;
+  color: #fff;
+  font-weight: 600;
+}
+.timeRailClear {
+  margin-top: 6px;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 8px;
+  justify-content: center;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.timeRailClear:hover {
+  background: #ffffff10;
+  color: #fff;
+}
+.cardProperties {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 14px;
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.cardPropRow {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  min-height: 32px;
+}
+.cardPropLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px 6px 0;
+  font-size: 13px;
+  color: #8c8c98;
+  min-width: 0;
+}
+.cardPropLabel svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0.78;
+}
+.cardPropLabel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardPropVal {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: background 0.12s ease;
+}
+.cardPropVal:hover {
+  background: #ffffff08;
+}
+.cardPropVal .prop {
+  display: contents;
+}
+.cardPropVal .prop > span {
+  display: none;
+}
+.cardPropVal > .choice,
+.cardPropVal > .dateTrigger {
+  width: 100%;
+  justify-content: space-between;
+  border-color: transparent;
+  background: transparent;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cardPropVal .propMulti .choice {
+  width: auto;
+  flex: none;
+  max-width: 100%;
+  border-color: transparent;
+  background: transparent;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  color: #9a9aa8;
+}
+.cardPropVal .choice:hover,
+.cardPropVal .dateTrigger:hover {
+  background: transparent;
+  border-color: transparent;
+}
+.cardPropVal .choice svg:last-child,
+.cardPropVal .dateTrigger svg:last-child {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.cardPropVal:hover .choice svg:last-child,
+.cardPropVal:hover .dateTrigger svg:last-child {
+  opacity: 0.65;
+}
+.propInput,
+.form .propInput {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e9e9ed;
+  font-size: 13px;
+}
+.propInput::placeholder,
+.form .propInput::placeholder {
+  color: #63636e;
+}
+.propInput:focus,
+.form .propInput:focus {
+  background: #ffffff0c;
+  border-color: #ffffff24;
+  outline: none;
+}
+.propUrlRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.propUrlOpen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.propUrlOpen:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+.propUrlOpen svg {
+  width: 13px;
+  height: 13px;
+}
+.propMulti {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.cardPropVal .schemaOptionChip {
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  padding: 3px 7px;
+  line-height: 1.3;
+  overflow: hidden;
+  background: #ffffff12;
+}
+.cardPropVal .schemaOptionChip > span,
+.cardPropVal .propRelLink {
+  display: block;
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  height: auto;
+  min-height: 0;
+  line-height: 1.3;
+}
+.propRelLink {
+  padding: 0;
+  font-size: 12px;
+  color: #aac6ff;
+}
+.propRelLink:hover {
+  text-decoration: underline;
+}
+.cardPropVal .schemaOptionInput,
+.form .cardPropVal .schemaOptionInput {
+  flex: 1 1 90px;
+  min-width: 80px;
+  width: 100%;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: #e9e9ed;
+}
+.cardPropVal .schemaOptionInput:focus,
+.form .cardPropVal .schemaOptionInput:focus {
+  background: #ffffff0c;
+  border-color: #ffffff24;
+  outline: none;
+}
+.propAttachBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: #8c8c98;
+}
+.propAttachBtn:hover {
+  background: #ffffff10;
+  color: #fff;
+}
+.propAttachBtn svg {
+  width: 13px;
+  height: 13px;
+}
+.sheetResizeGrip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 9px;
+  cursor: col-resize;
+  z-index: 5;
+}
+.sheetResizeGrip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.14s ease;
+}
+.sheetResizeGrip:hover::after {
+  background: var(--blue);
+}
+.kindTabs {
+  flex-wrap: wrap;
+}

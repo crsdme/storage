@@ -45,6 +45,9 @@ export function useLibrarySync(
       if (data.cardOrder !== undefined)
         prev = { ...prev, cardOrder: data.cardOrder };
       if (data.focus !== undefined) prev = { ...prev, focus: data.focus };
+      if (data.schema !== undefined) prev = { ...prev, schema: data.schema };
+      if (data.listViews !== undefined) prev = { ...prev, listViews: data.listViews };
+      if (data.sidebarConfig !== undefined) prev = { ...prev, sidebarConfig: data.sidebarConfig };
       if (!data.items || (data.rev ?? 0) <= (prev.rev ?? 0)) return prev;
       if ((data.fileLayout?.version ?? 0) < (prev.fileLayout?.version ?? 0))
         data = { ...data, fileLayout: prev.fileLayout };
@@ -60,6 +63,12 @@ export function useLibrarySync(
         data = { ...data, cardOrder: prev.cardOrder };
       if (data.focus === undefined && prev.focus)
         data = { ...data, focus: prev.focus };
+      if (data.schema === undefined && prev.schema)
+        data = { ...data, schema: prev.schema };
+      if (data.listViews === undefined && prev.listViews)
+        data = { ...data, listViews: prev.listViews };
+      if (data.sidebarConfig === undefined && prev.sidebarConfig)
+        data = { ...data, sidebarConfig: prev.sidebarConfig };
       if (!data.changedIds) return data;
       if (data.base === undefined || data.base > (prev.rev ?? 0)) return prev;
       const replaced = new Set<Card["id"]>(data.changedIds);

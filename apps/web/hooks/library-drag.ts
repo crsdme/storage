@@ -90,6 +90,14 @@ export function useLibraryDrag(options: Options) {
         source.current = value;
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("application/x-storage-entry", value.kind);
+        event.dataTransfer.setData(
+          "application/x-storage-sidebar-item",
+          JSON.stringify(
+            value.kind === "folder"
+              ? { kind: "folder", id: value.row[0] }
+              : { kind: "card", id: String(value.card.id) },
+          ),
+        );
       },
       onDragEnd: clear,
     }),

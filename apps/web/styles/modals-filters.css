@@ -324,10 +324,10 @@
 .cardHistoryRestore { align-self: flex-start; margin-top: 2px; padding: 4px 8px; gap: 5px; font-size: 11.5px; border: 1px solid #ffffff1a; border-radius: 6px; }
 .cardHistoryRestore:hover { background: #ffffff12; }
 .cardHistoryRestore svg { width: 12px; height: 12px; }
-.listMetaPicker { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 2px; }
-.listMetaRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.listMetaRow:first-child { display: grid; grid-template-columns: repeat(12, 26px); justify-content: space-between; gap: 4px; }
-.listMetaIconBtn { width: 26px; height: 26px; min-width: 26px; min-height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid #ffffff14; background: #ffffff06; color: var(--muted); }
+.listMetaPicker { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 2px; width: 100%; }
+.listMetaRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.listMetaGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: 100%; }
+.listMetaIconBtn { width: 100%; aspect-ratio: 1; min-width: 28px; min-height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid #ffffff14; background: #ffffff06; color: var(--muted); }
 .listMetaIconBtn:hover { background: #ffffff12; color: var(--ink); }
 .listMetaIconBtn.active { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, transparent); color: #fff; }
 .listMetaIconBtn svg { width: 14px; height: 14px; flex: none; }

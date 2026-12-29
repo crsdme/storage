@@ -12,7 +12,7 @@ const noteSchema = z.string().trim().max(500).optional();
 
 type ProposalRow = {
   id: string;
-  op: "add" | "import" | "attach";
+  op: "add" | "import" | "attach" | "updateProps";
   actor: string;
   model: string | null;
   folder: string;
@@ -37,7 +37,7 @@ export async function countPendingProposals(tx: Transaction): Promise<number> {
 export async function stageAgentProposal(
   tx: Transaction,
   input: {
-    op: "add" | "import" | "attach";
+    op: "add" | "import" | "attach" | "updateProps";
     actor: string;
     model?: string;
     folder: string;
@@ -123,6 +123,10 @@ export async function listPendingProposals(
         : {}),
       name: row.name,
       ...(p.kind === "task" || p.kind === "note" ? { kind: p.kind } : {}),
+      ...(typeof p.entityType === "string" && p.entityType
+        ? { entityType: p.entityType }
+        : {}),
+      ...(p.props && typeof p.props === "object" ? { props: p.props } : {}),
       ...(typeof p.body === "string" && p.body ? { body: p.body } : {}),
       ...(Array.isArray(p.tags) && p.tags.length ? { tags: p.tags } : {}),
       ...(Array.isArray(p.steps) && p.steps.length ? { steps: p.steps } : {}),

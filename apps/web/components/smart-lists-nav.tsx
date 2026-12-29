@@ -3,7 +3,6 @@ import { Bookmark, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Search as SavedSearch } from "../../../packages/contracts";
-import { resolveListIcon } from "../lib/list-appearance";
 import {
   getHideSmartLists,
   getSmartListMetaMap,
@@ -11,7 +10,7 @@ import {
   type SmartListMeta,
 } from "../lib/ui-state";
 import { Actions, type Point } from "./commands";
-import { ListMetaPicker } from "./list-meta-picker";
+import { ListIconGlyph, ListMetaPicker } from "./list-meta-picker";
 
 type Preset = {
   labelRu: string;
@@ -61,6 +60,7 @@ export function SmartListsNav({
   onOpen,
   onRemove,
   onAddPreset,
+  onHeaderContextMenu,
 }: {
   ru: boolean;
   t: readonly string[];
@@ -71,6 +71,7 @@ export function SmartListsNav({
   onOpen: (search: SavedSearch) => void;
   onRemove: (index: number) => void;
   onAddPreset?: (search: SavedSearch) => void;
+  onHeaderContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<{
@@ -122,7 +123,7 @@ export function SmartListsNav({
 
   return (
     <>
-      <h4>
+      <h4 onContextMenu={onHeaderContextMenu}>
         {ru ? "Умные списки" : "Smart lists"}
         {onAddPreset && (
           <Popover.Root open={open} onOpenChange={setOpen}>
@@ -167,10 +168,17 @@ export function SmartListsNav({
         const meta = metaMap[key] ?? {};
         const fallback = searchLabel(s);
         const label = meta.name || fallback;
-        const Icon = meta.icon ? resolveListIcon(meta.icon) : Search;
         return (
           <div
             key={i}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "copyMove";
+              e.dataTransfer.setData(
+                "application/x-storage-sidebar-item",
+                JSON.stringify({ kind: "smart", id: key }),
+              );
+            }}
             className={"folder " + (savedIndex === i ? "active" : "")}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -184,7 +192,11 @@ export function SmartListsNav({
             }}
           >
             <button title={label} onClick={() => onOpen(s)}>
-              <Icon style={meta.color ? { color: meta.color } : undefined} />
+              <ListIconGlyph
+                icon={meta.icon}
+                color={meta.color}
+                fallback={Search}
+              />
               <span>{label}</span>
               {s.filter !== 9 && !meta.name && <small>{t[s.filter]}</small>}
             </button>

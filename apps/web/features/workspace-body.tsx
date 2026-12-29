@@ -22,6 +22,7 @@ import type { Confirmation } from "../components/confirm-dialog";
 import type { useLibraryDrag } from "../hooks/library-drag";
 import type { PopupState } from "../components/app-popup";
 import { CardListView } from "./cards/card-list";
+import { ListMultiView } from "./views/list-multi-view";
 import { ActivityView } from "./cards/activity-view";
 import { QuickAddBar } from "./cards/quick-add";
 
@@ -113,6 +114,20 @@ export function WorkspaceBody(props: {
 }) {
   const { db, lang, ru, t, activity, trash, focusPage, writing, busy, organizing, board, calendar } = props;
   const special = activity || trash || focusPage;
+  const multiView = !props.searching && !board && !calendar && !organizing && !props.filesPage && (!!props.current || props.view === "inbox");
+  const folderOptions: [string, string][] = [["inbox", ru ? "Входящие" : "Inbox"], ...db.folders.map(([k]): [string, string] => [k, props.pathLabel(k)])];
+  const renderCardList = (asGrid: boolean, listGroups: readonly (readonly [number, Card[]])[], count: number) => (
+    <CardListView
+      groups={listGroups} rowsCount={count} selectedId={props.selectedId} showGrid={asGrid}
+      prefs={props.prefs} lang={lang} ru={ru} t={t} searching={props.searching} current={props.current}
+      view={props.view} filter={props.filter} showingDuplicates={props.showingDuplicates}
+      duplicates={props.duplicates} hasInbox={!!props.inboxInfo} writing={writing} busy={busy}
+      previewToken={props.previewToken} selection={props.selection} drag={props.drag}
+      folderName={props.folderName} date={props.date} when={props.when} reminderTime={props.reminderTime}
+      at={props.at} onSelect={props.onSelect} onCommit={(c) => void props.onCommit(c)}
+      onPop={props.onPop} onImportFiles={props.onImportFiles}
+    />
+  );
   const [notesOpenView, setNotesOpenView] = React.useState<string | null>(null);
   const folderNotes = !props.searching && !!props.current ? db.folderNotes?.[props.view] : undefined;
   const notesExpanded = notesOpenView === props.view;
@@ -283,7 +298,7 @@ export function WorkspaceBody(props: {
                     props.onSelect(null);
                   }}
                 />
-              ) : !props.filesPage ? (
+              ) : !props.filesPage && !multiView ? (
                 <div className="toolbar stickyBar">
                   {[9, 32, 31, 33].map((n, i) => (
                     <button
@@ -311,39 +326,27 @@ export function WorkspaceBody(props: {
                   clear={props.selection.clear}
                 />
               )}
-              {!board && !organizing && (
-                <CardListView
-                  groups={props.groups}
-                  rowsCount={props.rows.length}
-                  selectedId={props.selectedId}
-                  showGrid={props.showGrid}
-                  prefs={props.prefs}
+              {multiView ? (
+                <ListMultiView
+                  folderKey={props.view}
+                  rows={props.rows}
                   lang={lang}
-                  ru={ru}
-                  t={t}
-                  searching={props.searching}
-                  current={props.current}
-                  view={props.view}
-                  filter={props.filter}
-                  showingDuplicates={props.showingDuplicates}
-                  duplicates={props.duplicates}
-                  hasInbox={!!props.inboxInfo}
-                  writing={writing}
-                  busy={busy}
-                  previewToken={props.previewToken}
-                  selection={props.selection}
-                  drag={props.drag}
-                  folderName={props.folderName}
-                  date={props.date}
-                  when={props.when}
-                  reminderTime={props.reminderTime}
-                  at={props.at}
+                  selectedId={props.selectedId}
+                  doneTitle={t[55]}
+                  folderOptions={folderOptions}
+                  rightActions={toolbarActions}
                   onSelect={props.onSelect}
                   onCommit={(c) => void props.onCommit(c)}
-                  onPop={props.onPop}
-                  onImportFiles={props.onImportFiles}
+                  onNewCard={props.onNewCard}
+                  renderList={(asGrid, filtered) => {
+                    const useCustom = filtered.length !== props.rows.length || filtered.some((c, i) => c.id !== props.rows[i]?.id);
+                    const g = useCustom ? ([[11, filtered.filter((x) => x.pin)], [filtered.some((x) => x.pin) ? 12 : 59, filtered.filter((x) => !x.pin)]] as const) : props.groups;
+                    return renderCardList(asGrid, g, filtered.length);
+                  }}
                 />
-              )}
+              ) : !board && !organizing ? (
+                renderCardList(props.showGrid, props.groups, props.rows.length)
+              ) : null}
             </>
           ) : (
             <ActivityView

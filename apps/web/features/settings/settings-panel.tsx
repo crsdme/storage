@@ -1,7 +1,7 @@
 import {
   AlignLeft, ArrowLeft, Bell, Bot, Calendar, CalendarDays, CheckCircle2, Clock,
   Columns3, Copy, Folder, HardDrive, History, Image, Images, Inbox, Keyboard,
-  ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal, SquareCheckBig,
+  Layers, ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal, SquareCheckBig,
   Star, Sun, Timer, Trash2, User, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -24,17 +24,14 @@ import { Updates } from "../../components/updates";
 import { SettingsStorage } from "./settings-storage";
 import { SettingsAgents } from "./settings-agents";
 import { SettingsSnap } from "./settings-snap";
-import {
-  getHideSmartLists,
-  getHideTodaySummary,
-  setHideSmartLists,
-  setHideTodaySummary,
-} from "../../lib/ui-state";
+import { SettingsSchema } from "./settings-schema";
+import { getHideSmartLists, getHideTodaySummary, setHideSmartLists, setHideTodaySummary } from "../../lib/ui-state";
 import { getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
 export type SettingsPage =
   | "general"
+  | "entities"
   | "look"
   | "storage"
   | "agents"
@@ -125,6 +122,7 @@ export function SettingsPanel({
   };
   const tabs = [
     ["general", t[16], SlidersHorizontal],
+    ["entities", ru ? "Сущности" : "Entities", Layers],
     ["look", ru ? "Вид" : "Appearance", Palette],
     ["sidebar", ru ? "Боковая панель" : "Sidebar", PanelLeft],
     ["storage", ru ? "Хранилище" : "Storage", HardDrive],
@@ -133,6 +131,7 @@ export function SettingsPanel({
   ] as const;
   const headings: Record<SettingsPage, string> = {
     general: ru ? "Основные настройки" : "General settings",
+    entities: ru ? "Типы сущностей и поля" : "Entity types & properties",
     look: ru ? "Внешний вид" : "Customize appearance",
     sidebar: ru ? "Разделы боковой панели" : "Sidebar sections",
     storage: ru ? "Локальная библиотека" : "Local library",
@@ -238,6 +237,8 @@ export function SettingsPanel({
               </div>
             )}
           </>
+        ) : settingsPage === "entities" ? (
+          <SettingsSchema lang={lang} live={live} busy={busy} />
         ) : settingsPage === "sidebar" ? (
           <>
             <small>

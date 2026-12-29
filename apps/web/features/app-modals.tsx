@@ -112,6 +112,32 @@ export function AppModals(props: {
     }
   }, [modal, shownModal, props.prefs.motionless]);
 
+  const [sheetWidth, setSheetWidth] = useState<number | null>(() => {
+    try {
+      const raw = Number(localStorage.getItem("storage:sheet-width"));
+      return Number.isFinite(raw) && raw >= 360 ? raw : null;
+    } catch {
+      return null;
+    }
+  });
+  function startResizeSheet(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    const startX = e.clientX;
+    const panel = e.currentTarget.parentElement;
+    const startW = panel ? panel.getBoundingClientRect().width : (sheetWidth ?? 420);
+    const maxW = Math.min(960, Math.round(window.innerWidth * 0.85));
+    const onMove = (ev: PointerEvent) => {
+      setSheetWidth(Math.max(360, Math.min(maxW, Math.round(startW + (startX - ev.clientX)))));
+    };
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      const next = Math.max(360, Math.min(maxW, Math.round(startW + (startX - ev.clientX))));
+      try { localStorage.setItem("storage:sheet-width", String(next)); } catch {}
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
   const activeModal = modal && modal !== "settings" ? modal : shownModal;
 
   return (
@@ -206,6 +232,11 @@ export function AppModals(props: {
               ? "folderModalBackdrop"
               : "surface " + activeModal) + (closing ? " closing" : "")
           }
+          style={
+            activeModal === "edit" && sheetWidth
+              ? { width: `${sheetWidth}px`, maxWidth: "85vw" }
+              : undefined
+          }
           onClick={
             activeModal === "folder"
               ? (e) => {
@@ -214,6 +245,19 @@ export function AppModals(props: {
               : undefined
           }
         >
+        {activeModal === "edit" && (
+          <div
+            className="sheetResizeGrip"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={ru ? "Изменить ширину панели" : "Resize panel"}
+            onPointerDown={startResizeSheet}
+            onDoubleClick={() => {
+              setSheetWidth(null);
+              try { localStorage.removeItem("storage:sheet-width"); } catch {}
+            }}
+          />
+        )}
         <div
           className={activeModal === "folder" ? "folderModalDialog" : "surfaceInner"}
           role={activeModal === "folder" ? "dialog" : "region"}

@@ -1,0 +1,289 @@
+.emojiGlyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  font-size: 13px;
+  line-height: 1;
+  flex: none;
+}
+
+.listMetaTabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff10;
+}
+
+.listMetaTabs button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.listMetaTabs button.active {
+  background: #ffffff16;
+  color: #fff;
+}
+
+.listMetaEmojiWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.listMetaEmojiBtn {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.listMetaEmojiInput {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff18;
+  background: #0e0e11;
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.listMetaColorCustom {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--muted);
+  background: #202026;
+  border: 1px dashed #ffffff35;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.listMetaColorCustom input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.sidebarDropBlock.over,
+.sidebarSectionBlock.over {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.sidebarSectionBlock {
+  margin: 2px 0 4px;
+}
+
+.sidebarSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 7px;
+  padding-right: 2px;
+}
+
+.sidebarSectionHeader:hover {
+  background: var(--line);
+}
+
+.sidebarSectionToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebarSectionToggle > svg:first-child {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  transition: transform 0.14s ease;
+  flex: none;
+}
+
+.sidebarSectionToggle > svg:first-child.down {
+  transform: rotate(90deg);
+}
+
+.sidebarSectionToggle > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebarSectionAddLink {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.sidebarSectionHeader:hover .sidebarSectionAddLink {
+  opacity: 1;
+}
+
+.sidebarSectionAddLink:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.sidebarSectionAddLink svg {
+  width: 13px;
+  height: 13px;
+}
+
+.sidebarSectionItems {
+  padding-left: 12px;
+}
+
+.sidebarSectionEmpty {
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.sidebarLinkRow .sidebarLinkExt,
+.sidebarLinkBtn .sidebarLinkExt {
+  width: 11px;
+  height: 11px;
+  margin-left: auto;
+  color: var(--muted);
+  opacity: 0;
+  flex: none;
+}
+
+.sidebarLinkRow:hover .sidebarLinkExt,
+.sidebarLinkBtn:hover .sidebarLinkExt {
+  opacity: 0.8;
+}
+
+.sidebarKindSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.sidebarKindSwitch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #ffffff16;
+  background: #0e0e11;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.sidebarKindSwitch button.active {
+  border-color: var(--blue);
+  color: #fff;
+  background: color-mix(in srgb, var(--blue) 16%, #0e0e11);
+}
+
+.sidebarKindSwitch button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sidebarPathRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+
+.sidebarPathRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebarBrowseBtn {
+  height: 35px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #ffffff1a;
+  background: #ffffff0a;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sidebarBrowseBtn:hover {
+  background: #ffffff14;
+}
+
+.sidebarCustomSep {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+  border-radius: 6px;
+}
+
+.sidebarCustomSep:active {
+  cursor: grabbing;
+}
+
+.sidebarCustomSep.line {
+  padding: 6px 8px;
+}
+
+.sidebarCustomSep.line i {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: var(--edge);
+}
+
+.sidebarCustomSep.labeled {
+  padding: 10px 8px 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.sidebarCustomSep.labeled:hover,
+.sidebarCustomSep.line:hover {
+  background: #ffffff08;
+}

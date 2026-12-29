@@ -10,6 +10,9 @@ import { all } from "./library-schema";
 import { readAgentAccess, setAgentAccess } from "./agent-access";
 import { countPendingProposals } from "./agent-proposals";
 import { logFocusSession, readFocus, setFocusConfig } from "./focus";
+import { readLibrarySchema, saveLibrarySchema } from "./schema";
+import { readListViews, saveListViews } from "./list-views";
+import { readSidebarConfig, saveSidebarConfig } from "./sidebar";
 import {
   readCardOrder,
   readFolderOrder,
@@ -76,6 +79,9 @@ export async function snapshot(tx: Transaction, rev: number, base?: number) {
     language,
     boardLayout: await boardLayout(tx),
     fileLayout: await fileLayout(tx),
+    schema: await readLibrarySchema(tx),
+    listViews: await readListViews(tx),
+    sidebarConfig: await readSidebarConfig(tx),
     focus: await readFocus(tx),
     agentAccess: await readAgentAccess(tx),
     pendingProposals: await countPendingProposals(tx),
@@ -311,6 +317,18 @@ export async function runPreferenceOp(
       [JSON.stringify(layout)],
     );
     return { boardLayout: layout };
+  }
+  if (op === "getSchema") {
+    return { schema: await readLibrarySchema(tx) };
+  }
+  if (op === "saveSchema") {
+    return { schema: await saveLibrarySchema(tx, arg.schema) };
+  }
+  if (op === "saveListViews") {
+    return { listViews: await saveListViews(tx, arg) };
+  }
+  if (op === "saveSidebarConfig") {
+    return { sidebarConfig: await saveSidebarConfig(tx, arg.config) };
   }
   return undefined;
 }

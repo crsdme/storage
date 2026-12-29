@@ -68,24 +68,7 @@ try {
   await detailCheck.click();
   assert.equal(await listCheck.isChecked(), false);
 
-  // 3. Editor Markdown checkbox
-  await p.locator(".detail").getByRole("button", { name: "Edit" }).click();
-  const mdCheck = p.getByRole("checkbox", { name: "Markdown" });
-  await mdCheck.waitFor();
-  const baseMd = await readBox(mdCheck);
-  assert.equal(baseMd.w, 17);
-  assert.equal(baseMd.h, 17);
-  assert.equal(baseMd.appearance, "none");
-  assert.equal(baseMd.radius, "5px");
-  await mdCheck.hover();
-  assert.equal((await readBox(mdCheck)).outlineWidth, "2px");
-  await mdCheck.check();
-  const checkedMd = await readBox(mdCheck);
-  assert.equal(checkedMd.bg, CHECKED_BG);
-  assert.equal(checkedMd.afterContent, '""');
-  await p.keyboard.press("Escape");
-
-  // 4. Settings switches (hover, size, checked color)
+  // 3. Settings switches (hover, size, checked color)
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("button", { name: "Appearance" }).click();
   const sw = p.getByRole("switch", { name: "Compact rows" });

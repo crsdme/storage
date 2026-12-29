@@ -241,7 +241,7 @@ try {
   await page.goto(session.origin + "/#" + encodeURIComponent(session.key), {
     waitUntil: "domcontentloaded",
   });
-  await page.getByRole("button", { name: /Settings/i }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: /^Agents$/i }).click();
   await page.getByRole("heading", { name: /Agent folder permissions/i }).waitFor();
 

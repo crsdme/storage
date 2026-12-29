@@ -2,6 +2,7 @@ import type { PGlite, Transaction } from "@electric-sql/pglite";
 import type { Card } from "../../packages/contracts";
 import { z } from "zod";
 import { attachment } from "./objects";
+import { cardPropsSchema, entityTypeIdSchema } from "./schema";
 
 export const id = z.uuid();
 export const idOfEvent = (value: unknown) =>
@@ -22,6 +23,8 @@ export const folderConflict =
 
 export const fields = {
   name: title,
+  entityType: entityTypeIdSchema.optional(),
+  props: cardPropsSchema.optional(),
   model: z.string().trim().min(1).max(96).optional(),
   body: z.string().max(500000).default(""),
   folder: z.union([id, z.literal("inbox")]).default("inbox"),

@@ -300,6 +300,10 @@ export function useAppController(initial: Snapshot) {
       setSearchFilters({});
     },
     onClearSelected: () => setSelectedId(null),
+    onEditSelected: selected ? () => edit(selected) : undefined,
+    onMoveSelected: selected ? () => pop({ kind: "move", key: selected.id }) : undefined,
+    onToggleDoneSelected: selected?.type === 31 ? () => void mutations.commit({ ...selected, done: !selected.done }) : undefined,
+    onToggleStarSelected: selected ? () => void mutations.commit({ ...selected, star: !selected.star }) : undefined,
   });
 
   const moveFolder = (row: Folder, parent?: string) => folderActions.saveFolder(row, row[1], parent);

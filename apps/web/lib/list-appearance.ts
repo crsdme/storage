@@ -2,15 +2,23 @@ import {
   Bookmark,
   BookOpen,
   Briefcase,
+  Calendar,
   Code,
+  Database,
   Flame,
   Folder,
+  FolderOpen,
+  Globe,
   Heart,
   Home,
   Lightbulb,
   List,
+  Music,
   Rocket,
   ShoppingBag,
+  Sparkles,
+  Star,
+  Terminal,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,6 +30,9 @@ export const LIST_ICONS: { id: string; icon: LucideIcon; label: string }[] = [
   { id: "home", icon: Home, label: "Home" },
   { id: "book", icon: BookOpen, label: "Study" },
   { id: "code", icon: Code, label: "Code" },
+  { id: "terminal", icon: Terminal, label: "Terminal" },
+  { id: "globe", icon: Globe, label: "Web" },
+  { id: "folder-open", icon: FolderOpen, label: "Local folder" },
   { id: "lightbulb", icon: Lightbulb, label: "Ideas" },
   { id: "heart", icon: Heart, label: "Health" },
   { id: "shopping", icon: ShoppingBag, label: "Shopping" },
@@ -29,7 +40,35 @@ export const LIST_ICONS: { id: string; icon: LucideIcon; label: string }[] = [
   { id: "folder", icon: Folder, label: "Folder" },
   { id: "flame", icon: Flame, label: "Urgent" },
   { id: "bookmark", icon: Bookmark, label: "Saved" },
+  { id: "star", icon: Star, label: "Star" },
+  { id: "sparkles", icon: Sparkles, label: "Sparkles" },
+  { id: "calendar", icon: Calendar, label: "Calendar" },
+  { id: "database", icon: Database, label: "Database" },
+  { id: "music", icon: Music, label: "Media" },
 ];
+
+export const LIST_EMOJIS = [
+  "🚀",
+  "📌",
+  "🔥",
+  "💡",
+  "📚",
+  "💼",
+  "🏠",
+  "🎯",
+  "🛠️",
+  "📁",
+  "🌐",
+  "⭐",
+  "🎨",
+  "🧠",
+  "⚡",
+  "🎵",
+  "🧪",
+  "💰",
+  "📝",
+  "❤️",
+] as const;
 
 export const LIST_COLORS = [
   "",
@@ -40,9 +79,17 @@ export const LIST_COLORS = [
   "#a78bfa",
   "#f472b6",
   "#38bdf8",
+  "#fb923c",
+  "#a3e635",
 ] as const;
 
 const iconById = new Map(LIST_ICONS.map((item) => [item.id, item.icon]));
+
+export function extractEmoji(iconId?: string): string | null {
+  if (!iconId) return null;
+  if (iconId.startsWith("emoji:")) return iconId.slice(6) || null;
+  return null;
+}
 
 export function resolveListIcon(iconId?: string): LucideIcon {
   return (iconId && iconById.get(iconId)) || List;

@@ -1,0 +1,356 @@
+import {
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Globe,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react";
+import React, { type DragEvent } from "react";
+import type {
+  Card,
+  Folder as FolderRow,
+  Preferences,
+  Search as SavedSearch,
+  SidebarLink,
+  SidebarSectionItem,
+} from "../../../../packages/contracts";
+import { ListIconGlyph } from "../../components/list-meta-picker";
+import type { ListMeta, SmartListMeta } from "../../lib/ui-state";
+import type { SidebarMenuState } from "./sidebar-section-item";
+
+export type TopRowDnd = {
+  draggable: boolean;
+  onDragStart: (e: DragEvent) => void;
+  onDragOver: (e: DragEvent) => void;
+  onDragLeave: (e: DragEvent) => void;
+  onDrop: (e: DragEvent) => void;
+  onDragEnd: () => void;
+};
+
+export function SidebarTopRow({
+  ru,
+  item,
+  itemKey,
+  views,
+  icons,
+  labels,
+  prefs,
+  view,
+  searching,
+  writing,
+  busy,
+  items,
+  pendingProposals,
+  focusBadge,
+  matches,
+  folderById,
+  searchByKey,
+  cardById,
+  linkById,
+  listMeta,
+  smartMeta,
+  searchLabel,
+  dragCls,
+  hintCls,
+  dataDrop,
+  dnd,
+  onGo,
+  onOpenSearch,
+  onOpenCard,
+  onOpenLink,
+  onEditLink,
+  onDeleteLink,
+  onOpenViewMenu,
+  onEditSeparator,
+  onRemoveFromTop,
+  onMenu,
+}: {
+  ru: boolean;
+  item: SidebarSectionItem;
+  itemKey: string;
+  views: readonly string[];
+  icons: readonly React.ComponentType[];
+  labels: readonly string[];
+  prefs: Preferences;
+  view: string;
+  searching: boolean;
+  writing: boolean;
+  busy: boolean;
+  items: Card[];
+  pendingProposals?: number;
+  focusBadge?: string | null;
+  matches: (card: Card, view: string) => boolean;
+  folderById: Map<string, FolderRow>;
+  searchByKey: Map<string, SavedSearch>;
+  cardById: Map<string, Card>;
+  linkById: Map<string, SidebarLink>;
+  listMeta: Record<string, ListMeta>;
+  smartMeta: Record<string, SmartListMeta>;
+  searchLabel: (s: SavedSearch) => string;
+  dragCls: string;
+  hintCls: string;
+  dataDrop?: string;
+  dnd: TopRowDnd;
+  onGo: (key: string) => void;
+  onOpenSearch: (s: SavedSearch) => void;
+  onOpenCard: (card: Card) => void;
+  onOpenLink: (link: SidebarLink) => void;
+  onEditLink: (link: SidebarLink) => void;
+  onDeleteLink: (id: string) => void;
+  onOpenViewMenu: (viewKey: string, e: React.MouseEvent) => void;
+  onEditSeparator: (it: SidebarSectionItem) => void;
+  onRemoveFromTop: (it: SidebarSectionItem) => void;
+  onMenu: (menu: SidebarMenuState | null) => void;
+}) {
+  const baseCls = [dragCls, hintCls].filter(Boolean).join(" ");
+
+  if (item.kind === "separator") {
+    const label = item.label?.trim();
+    return (
+      <div
+        key={itemKey}
+        {...dnd}
+        className={[
+          "sidebarCustomSep",
+          label ? "labeled" : "line",
+          baseCls,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({
+            title: label || (ru ? "Разделитель" : "Separator"),
+            point: { left: e.clientX, top: e.clientY },
+            actions: [
+              {
+                icon: Pencil,
+                label: ru ? "Редактировать разделитель" : "Edit separator",
+                run: () => {
+                  onEditSeparator(item);
+                  onMenu(null);
+                },
+              },
+              {
+                icon: Trash2,
+                danger: true,
+                label: ru ? "Удалить разделитель" : "Delete separator",
+                run: () => {
+                  onRemoveFromTop(item);
+                  onMenu(null);
+                },
+              },
+            ],
+          });
+        }}
+      >
+        {label ? <span>{label}</span> : <i />}
+      </div>
+    );
+  }
+
+  if (item.kind === "view") {
+    const isTrash = item.id === "trash";
+    const i = views.indexOf(item.id);
+    const Icon = isTrash ? Trash2 : icons[i];
+    if (!Icon) return null;
+    const label = isTrash ? (ru ? "Корзина" : "Trash") : (labels[i] ?? item.id);
+    const cls = [view === item.id && !searching ? "active" : "", baseCls]
+      .filter(Boolean)
+      .join(" ");
+    return (
+      <button
+        key={itemKey}
+        data-drop={dataDrop}
+        {...dnd}
+        disabled={isTrash && (writing || busy)}
+        className={cls}
+        onClick={() => onGo(item.id)}
+        onContextMenu={(e) => onOpenViewMenu(item.id, e)}
+      >
+        <Icon />
+        {label}
+        {!isTrash && (
+          <small
+            className={
+              item.id === "activity" && (pendingProposals ?? 0) > 0
+                ? "proposalBadge"
+                : item.id === "focus" && focusBadge
+                  ? "focusNavBadge"
+                  : undefined
+            }
+          >
+            {item.id === "activity" && (pendingProposals ?? 0) > 0
+              ? pendingProposals
+              : item.id === "focus" && focusBadge
+                ? focusBadge
+                : (prefs.counts &&
+                    !["activity", "calendar", "focus"].includes(item.id) &&
+                    items.filter((y) => matches(y, item.id)).length) ||
+                  ""}
+          </small>
+        )}
+      </button>
+    );
+  }
+
+  if (item.kind === "folder") {
+    const f = folderById.get(item.id);
+    if (!f) return null;
+    const meta = listMeta[f[0]];
+    return (
+      <button
+        key={itemKey}
+        {...dnd}
+        className={[!searching && view === f[0] ? "active" : "", baseCls]
+          .filter(Boolean)
+          .join(" ")}
+        onClick={() => onGo(f[0])}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({
+            title: f[1],
+            point: { left: e.clientX, top: e.clientY },
+            actions: [
+              {
+                icon: Trash2,
+                danger: true,
+                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                run: () => {
+                  onRemoveFromTop(item);
+                  onMenu(null);
+                },
+              },
+            ],
+          });
+        }}
+      >
+        <ListIconGlyph icon={meta?.icon} color={meta?.color} />
+        <span>{f[1]}</span>
+      </button>
+    );
+  }
+
+  if (item.kind === "smart") {
+    const s = searchByKey.get(item.id);
+    if (!s) return null;
+    const meta = smartMeta[item.id] ?? {};
+    const label = meta.name || searchLabel(s);
+    return (
+      <button
+        key={itemKey}
+        {...dnd}
+        className={baseCls}
+        onClick={() => onOpenSearch(s)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({
+            title: label,
+            point: { left: e.clientX, top: e.clientY },
+            actions: [
+              {
+                icon: Trash2,
+                danger: true,
+                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                run: () => {
+                  onRemoveFromTop(item);
+                  onMenu(null);
+                },
+              },
+            ],
+          });
+        }}
+      >
+        <ListIconGlyph
+          icon={meta.icon}
+          color={meta.color}
+          fallback={Search}
+        />
+        <span>{label}</span>
+      </button>
+    );
+  }
+
+  if (item.kind === "card") {
+    const card = cardById.get(item.id);
+    if (!card) return null;
+    return (
+      <button
+        key={itemKey}
+        {...dnd}
+        className={baseCls}
+        title={card.name}
+        onClick={() => onOpenCard(card)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({
+            title: card.name,
+            point: { left: e.clientX, top: e.clientY },
+            actions: [
+              {
+                icon: Trash2,
+                danger: true,
+                label: ru ? "Убрать из верхнего меню" : "Remove from top",
+                run: () => {
+                  onRemoveFromTop(item);
+                  onMenu(null);
+                },
+              },
+            ],
+          });
+        }}
+      >
+        <FileText />
+        <span>{card.name}</span>
+      </button>
+    );
+  }
+
+  const link = linkById.get(item.id);
+  if (!link) return null;
+  return (
+    <button
+      key={itemKey}
+      {...dnd}
+      className={["sidebarLinkBtn", baseCls].filter(Boolean).join(" ")}
+      title={link.target}
+      onClick={() => onOpenLink(link)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu({
+          title: link.label,
+          point: { left: e.clientX, top: e.clientY },
+          actions: [
+            {
+              icon: Pencil,
+              label: ru ? "Редактировать ссылку" : "Edit link",
+              run: () => {
+                onEditLink(link);
+                onMenu(null);
+              },
+            },
+            {
+              icon: Trash2,
+              danger: true,
+              label: ru ? "Удалить ссылку" : "Delete link",
+              run: () => {
+                onDeleteLink(link.id);
+                onMenu(null);
+              },
+            },
+          ],
+        });
+      }}
+    >
+      <ListIconGlyph
+        icon={link.icon}
+        color={link.color}
+        fallback={link.kind === "path" ? FolderOpen : Globe}
+      />
+      <span>{link.label}</span>
+      <ExternalLink className="sidebarLinkExt" />
+    </button>
+  );
+}

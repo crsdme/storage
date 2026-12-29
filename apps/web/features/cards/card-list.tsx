@@ -8,7 +8,6 @@ import {
   Paperclip,
   Pin,
   SquareCheckBig,
-  Star,
 } from "lucide-react";
 import type {
   Attachment,
@@ -19,55 +18,15 @@ import type {
 } from "../../../../packages/contracts";
 import { day } from "../../lib/data";
 import { stripWikiBrackets } from "../../lib/wiki-links";
-import { types } from "./editor-form";
 import { AttachmentImage, canPreview } from "../files/attachment-gallery";
+import { CardMark, CardStar } from "./card-mark";
+export { CardMark, CardStar } from "./card-mark";
 import { TodayFocus } from "./today-focus";
 import { ColorDot } from "../../components/color-label";
 import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
 import type { PopupState } from "../../components/app-popup";
-
-export function CardMark({
-  card,
-  doneTitle,
-  onToggleDone,
-}: {
-  card: Card;
-  doneTitle: string;
-  onToggleDone: () => void;
-}) {
-  if (card.type === 31) {
-    return (
-      <input
-        type="checkbox"
-        className="taskCheck"
-        checked={card.done}
-        title={doneTitle}
-        aria-label={doneTitle}
-        onChange={onToggleDone}
-      />
-    );
-  }
-  const Icon = types[card.type];
-  return <Icon className={"type" + card.type} />;
-}
-
-export function CardStar({
-  card,
-  starTitle,
-  onToggleStar,
-}: {
-  card: Card;
-  starTitle: string;
-  onToggleStar: () => void;
-}) {
-  return (
-    <button title={starTitle} onClick={onToggleStar}>
-      <Star className={card.star ? "gold" : ""} />
-    </button>
-  );
-}
 
 export function CardListView({
   groups,

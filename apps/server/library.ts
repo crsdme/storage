@@ -166,7 +166,10 @@ export async function library(home: string) {
       if (op === "restoreFile")
         return runRestoreFile(tx, store, arg, actor, rev);
 
-      if (!["add", "import", "attach"].includes(op) && arg.rev !== rev) {
+      if (
+        !["add", "import", "attach", "updateProps"].includes(op) &&
+        arg.rev !== rev
+      ) {
         // A concurrent capture in another card must not invalidate this draft.
         const unaffected =
           ["put", "remove"].includes(op) &&
@@ -218,7 +221,13 @@ export async function library(home: string) {
           JSON.stringify(payload),
         ],
       );
-      if (op === "add" || op === "import" || op === "attach") return summary;
+      if (
+        op === "add" ||
+        op === "import" ||
+        op === "attach" ||
+        op === "updateProps"
+      )
+        return summary;
       return snapshot(
         tx,
         await revision(tx),

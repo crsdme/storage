@@ -20,6 +20,7 @@ import {
 } from "../server/file-export";
 import { readAutoBackupConfig } from "../server/auto-backup";
 import { registerAutoBackupIpc } from "./auto-backup-scheduler";
+import { registerSidebarIpc } from "./sidebar-ipc";
 import { mcpConfig } from "../mcp/config";
 import { downloadUpdate, updateStatus } from "./updates";
 import type { QuickCaptureConfig } from "./quick-capture";
@@ -67,6 +68,7 @@ export function registerDesktopIpc(
     args: ["--hidden"],
     name: "Storage.Desktop",
   };
+  registerSidebarIpc(window);
   ipcMain.handle("storage:open-external", async (event, href: unknown) => {
     if (
       event.senderFrame !== window.webContents.mainFrame ||

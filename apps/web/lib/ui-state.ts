@@ -15,6 +15,7 @@ export type PersistedUiState = {
   smartListMeta?: Record<string, { name?: string; icon?: string; color?: string }>;
   hideSmartLists?: boolean;
   hideTodaySummary?: boolean;
+  activeListViewByFolder?: Record<string, string>;
 };
 
 export function loadUiState(): PersistedUiState {
@@ -116,4 +117,14 @@ export function getHideTodaySummary(): boolean {
 export function setHideTodaySummary(hidden: boolean) {
   saveUiState({ hideTodaySummary: hidden });
   window.dispatchEvent(new CustomEvent("storage:list-meta"));
+}
+
+export function getActiveListView(folder: string): string | undefined {
+  return loadUiState().activeListViewByFolder?.[folder];
+}
+
+export function setActiveListView(folder: string, viewId: string) {
+  const prev = loadUiState().activeListViewByFolder ?? {};
+  if (prev[folder] === viewId) return;
+  saveUiState({ activeListViewByFolder: { ...prev, [folder]: viewId } });
 }

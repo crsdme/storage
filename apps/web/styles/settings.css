@@ -101,3 +101,152 @@
   background: #ffffff14;
   border-color: #ffffff35;
 }
+.schemaTypeTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.schemaTypeTab,
+.schemaTypeAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  background: #ffffff06;
+  font-size: 13px;
+  color: #ccc;
+}
+.schemaTypeTab.active {
+  background: #ffffff16;
+  border-color: #ffffff38;
+  color: #fff;
+}
+.schemaTypeAdd {
+  color: var(--muted);
+  border-style: dashed;
+}
+.schemaTypeAdd:hover,
+.schemaTypeTab:hover {
+  background: #ffffff12;
+  color: #fff;
+}
+.schemaTypeHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.schemaTypeHeader input {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.schemaPropsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+}
+.schemaPropsHead button {
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #ffffff08;
+  font-size: 12.5px;
+}
+.schemaPropsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.schemaPropItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #ffffff05;
+  border: 1px solid #ffffff0c;
+}
+.schemaPropRow {
+  display: grid;
+  grid-template-columns: 1fr 140px auto auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.schemaPropRow input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.schemaIconBtn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.schemaIconBtn:hover:not(:disabled) {
+  background: #ffffff14;
+  color: #fff;
+}
+.schemaIconBtn.danger:hover:not(:disabled),
+.dangerBtn:hover:not(:disabled) {
+  background: #ff5b5b22;
+  color: #ff8080;
+}
+.dangerBtn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.schemaOptionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-top: 4px;
+}
+.schemaOptionChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #ffffff12;
+  font-size: 12px;
+  color: #ddd;
+}
+.schemaOptionChip button {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  justify-content: center;
+  color: var(--muted);
+}
+.schemaOptionChip button svg {
+  width: 11px;
+  height: 11px;
+}
+.schemaOptionInput {
+  width: 130px;
+  height: 24px;
+  padding: 0 7px;
+  font-size: 12px;
+  border-radius: 6px;
+}

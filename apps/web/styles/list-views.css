@@ -1,0 +1,364 @@
+.listViewsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.listViewTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.listViewTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.listViewTab svg {
+  width: 14px;
+  height: 14px;
+}
+.listViewTab:hover {
+  background: #ffffff0e;
+  color: #e4e4ec;
+}
+.listViewTab.active {
+  background: #ffffff16;
+  color: #fff;
+  font-weight: 500;
+}
+.listViewAddBtn,
+.listViewCfgBtn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.listViewAddBtn:hover,
+.listViewCfgBtn:hover {
+  background: #ffffff12;
+  color: #fff;
+}
+.listViewsRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.viewConfigMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  width: 264px;
+}
+.viewKindGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.viewKindBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  background: #ffffff06;
+  font-size: 12.5px;
+  color: #ccc;
+}
+.viewKindBtn.active {
+  border-color: var(--blue);
+  background: #3469ee22;
+  color: #fff;
+}
+.viewKindBtn svg {
+  width: 14px;
+  height: 14px;
+}
+.viewCfgField {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.viewCfgCols {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--edge);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.viewCfgColsList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.viewColCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #ddd;
+  cursor: pointer;
+}
+.viewDeleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: 7px;
+  color: #ff8080;
+  background: #ff5b5b14;
+  font-size: 12.5px;
+}
+.viewDeleteBtn:hover {
+  background: #ff5b5b26;
+}
+.notionTableWrap {
+  margin-top: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.notionTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.notionTable th,
+.notionTable td {
+  border-bottom: 1px solid var(--edge);
+  border-right: 1px solid #ffffff0a;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+.notionTable th:last-child,
+.notionTable td:last-child {
+  border-right: 0;
+}
+.notionTable thead th {
+  background: #ffffff05;
+  padding: 0;
+  white-space: nowrap;
+}
+.notionTable thead th button {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  border-radius: 0;
+}
+.notionTable thead th button:hover {
+  background: #ffffff08;
+  color: #fff;
+}
+.notionTable thead th svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.75;
+}
+.notionTable tbody tr:hover {
+  background: #ffffff06;
+}
+.notionTable tbody tr.active {
+  background: #3469ee18;
+}
+.notionTable tbody tr.done .tableTitleBtn {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.notionTable .titleCol {
+  min-width: 220px;
+}
+.tableTitleInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tableTitleBtn {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 2px 4px;
+  height: auto;
+  min-height: 26px;
+  font-weight: 500;
+  color: #eeeef4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notionTable .propCell {
+  min-width: 120px;
+  max-width: 220px;
+}
+.notionTable .propCell .choice,
+.notionTable .propCell .dateTrigger {
+  width: 100%;
+  justify-content: space-between;
+  border-color: transparent;
+  background: transparent;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+.tableColorCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tableChips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.tableMuted {
+  color: #6c6c78;
+}
+.notionTable tfoot td {
+  border-bottom: 0;
+  background: #ffffff04;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 7px 10px;
+}
+.multiKanban {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  overflow-x: auto;
+  padding-bottom: 14px;
+}
+.multiKanbanCol {
+  flex: 0 0 264px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.multiKanbanCol.dragOver {
+  border-color: var(--blue);
+  background: #3469ee10;
+}
+.multiKanbanCol > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  font-size: 13px;
+}
+.multiKanbanCol > header small {
+  color: var(--muted);
+}
+.multiKanbanCards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 32px;
+}
+.multiKanbanCard {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #ffffff07;
+  border: 1px solid #ffffff0f;
+  cursor: grab;
+}
+.multiKanbanCard:hover {
+  background: #ffffff0d;
+  border-color: #ffffff22;
+}
+.multiKanbanCard.active {
+  border-color: var(--blue);
+}
+.multiKanbanCard.done .multiKanbanTitle {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.multiKanbanCardHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.multiKanbanTitle {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0;
+  min-height: 22px;
+  height: auto;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: #eeeef4;
+}
+.multiKanbanTitle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.multiKanbanMeta {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.multiKanbanAdd {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.multiKanbanAdd:hover {
+  background: #ffffff0c;
+  color: #fff;
+}
+.kanbanEmptyHint {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+}

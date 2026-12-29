@@ -84,7 +84,8 @@ try {
   await p.getByPlaceholder("Search", { exact: true }).fill("");
   await p.locator(".entry").click();
   await p.getByText("Edit", { exact: true }).click();
-  await p.locator("textarea").fill("Сохранить черновик");
+  await p.locator(".form .notionEditorWrap .ProseMirror").click();
+  await p.locator(".form .notionEditorWrap .ProseMirror").fill("Сохранить черновик");
   await agent.connect(
     new StdioClientTransport({
       command: process.execPath,
@@ -101,7 +102,7 @@ try {
     assert.ok(Buffer.byteLength(result.content[0].text) <= 4096);
     return JSON.parse(result.content[0].text);
   };
-  assert.equal((await agent.listTools()).tools.length, 11);
+  assert.equal((await agent.listTools()).tools.length, 13);
   const m = await invoke("add", {
     name: "Another card",
     model: "Sample model",
@@ -916,11 +917,11 @@ try {
     chosen,
   );
   await p.getByPlaceholder("Название").fill("Проверить даты");
-  await p.locator(".form details summary").first().click();
   await p.locator(".dateTrigger").last().click();
   await p.locator(".dateMenu").getByText("Завтра", { exact: true }).click();
-  await p.getByLabel("Время", { exact: true }).fill("16:45");
-  await p.getByText("Применить", { exact: true }).click();
+  await p.getByRole("listbox", { name: "Часы" }).getByRole("option", { name: "16", exact: true }).click();
+  await p.getByRole("listbox", { name: "Минуты" }).getByRole("option", { name: "45", exact: true }).click();
+  await p.keyboard.press("Escape");
   const expectedReminder = (
     await p.locator(".dateTrigger").last().getAttribute("data-value")
   ).slice(0, 10);
@@ -1217,6 +1218,7 @@ try {
     );
     assert.deepEqual(Object.keys(found[0]).sort(), [
       "due",
+      "entityType",
       "folder",
       "id",
       "kind",
@@ -1373,12 +1375,15 @@ try {
     .locator(".monthDays [aria-pressed=true]")
     .getAttribute("data-day");
   await p.getByText("Создать", { exact: true }).click();
-  await p.locator(".form details summary").first().click();
-  await p.getByRole("button", { name: "Баг", exact: true }).click();
-  await p.getByLabel("Теги", { exact: true }).fill("Срочно, #срочно, Релиз");
+  await p.getByPlaceholder("Название").fill("Баг");
+  const ruTagInput = p.locator(".form .cardPropVal input.schemaOptionInput");
+  await ruTagInput.fill("срочно");
+  await ruTagInput.press("Enter");
+  await ruTagInput.fill("релиз");
+  await ruTagInput.press("Enter");
   await p.getByRole("button", { name: "Синий", exact: true }).click();
-  await p.getByRole("combobox", { name: "Повтор", exact: true }).click();
-  await p.getByRole("option", { name: "Ежедневно" }).click();
+  await p.getByText("Добавить шаг").click();
+  await p.getByPlaceholder("Шаг", { exact: true }).fill("Проверить исправление");
   await p.getByText("Сохранить", { exact: true }).click();
   await p.locator(".detail h2").getByText("Баг").waitFor();
   await p.locator(".detail footer").getByTitle("Другие действия").click();
@@ -1389,11 +1394,10 @@ try {
   const text = readFileSync(await exported.path(), "utf8");
   assert.ok(text.includes(templateDay));
   assert.ok(text.includes("срочно, релиз"));
-  assert.ok(text.includes("Ежедневно"));
   assert.ok(text.includes("- [ ] Проверить исправление"));
   const bug = cli("read", cli("search", "Баг")[0].id);
   assert.equal(bug.due, templateDay);
-  assert.equal(bug.steps.length, 3);
+  assert.equal(bug.steps.length, 1);
   assert.ok(bug.steps.every((step) => !step.done));
   assert.equal("tags" in bug, false);
   assert.equal("color" in bug, false);
@@ -1426,13 +1430,7 @@ try {
     .waitFor();
   const snapshot = await ui("sync");
   const task = snapshot.items.find((item) => item.id === bug.id);
-  assert.equal(task.repeat, "daily");
   const putTask = (rev, item) => ui("put", { rev, item });
-  assert.equal(
-    (await requestOp("put", { rev: snapshot.rev, item: { ...task, due: "" } }))
-      .status,
-    400,
-  );
   const scheduled = await putTask(snapshot.rev, {
     ...task,
     repeat: "monthly",

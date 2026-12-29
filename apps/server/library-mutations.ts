@@ -24,6 +24,7 @@ import {
 import { boardLayout, fileLayout } from "./library-layouts";
 import { resolveAgentWriteMode } from "./agent-access";
 import { stageAgentProposal } from "./agent-proposals";
+import { prepareUpdateProps } from "./update-props";
 
 export type CardMutationResult =
   | { early: unknown }
@@ -49,7 +50,7 @@ export async function runCardMutation(
   let next: any, key: string, action: number | undefined;
   let trashed = false;
   let stageReview: {
-    op: "add" | "import" | "attach";
+    op: "add" | "import" | "attach" | "updateProps";
     folder: string;
     cardId?: string;
     name: string;
@@ -205,6 +206,10 @@ export async function runCardMutation(
       ...existing,
       files: [...existing.files, ...payload.files],
     };
+  } else if (op === "updateProps") {
+    const prep = await prepareUpdateProps(tx, arg, actor, options?.bypassReview);
+    if ("early" in prep) return { early: prep.early };
+    ({ key, next, payload, requestId, stageReview } = prep);
   } else if (op === "put" || op === "remove") {
     key = id.parse(arg.item.id);
     next = op === "put" ? card.parse(arg.item) : null;

@@ -23,6 +23,10 @@ export function useAppShortcuts({
   onCloseFilters,
   onClearSearch,
   onClearSelected,
+  onEditSelected,
+  onMoveSelected,
+  onToggleDoneSelected,
+  onToggleStarSelected,
 }: {
   blocked: boolean;
   modal: string;
@@ -48,6 +52,10 @@ export function useAppShortcuts({
   onCloseFilters: () => void;
   onClearSearch: () => void;
   onClearSelected: () => void;
+  onEditSelected?: () => void;
+  onMoveSelected?: () => void;
+  onToggleDoneSelected?: () => void;
+  onToggleStarSelected?: () => void;
 }) {
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -113,6 +121,60 @@ export function useAppShortcuts({
       if (matchesShortcut(e, shortcuts.sidebar)) {
         e.preventDefault();
         onToggleSidebar();
+      }
+      if (
+        !busy &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !document.querySelector("dialog[open], .choiceMenu, .dateMenu") &&
+        !(e.target as HTMLElement | null)?.closest(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        if (e.code === "KeyC") {
+          e.preventDefault();
+          onNewCard();
+          return;
+        }
+        if (e.code === "KeyE" && onEditSelected) {
+          e.preventDefault();
+          onEditSelected();
+          return;
+        }
+        if (e.code === "KeyM" && onMoveSelected) {
+          e.preventDefault();
+          onMoveSelected();
+          return;
+        }
+        if (e.code === "KeyX" && onToggleDoneSelected) {
+          e.preventDefault();
+          onToggleDoneSelected();
+          return;
+        }
+        if (e.code === "KeyS" && onToggleStarSelected) {
+          e.preventDefault();
+          onToggleStarSelected();
+          return;
+        }
+        if (e.code === "KeyL") {
+          const btn = document.querySelector<HTMLButtonElement>(".detail .inlineTagAdd");
+          if (btn) {
+            e.preventDefault();
+            btn.click();
+            return;
+          }
+        }
+        if (e.code === "KeyD") {
+          const btn = document.querySelector<HTMLButtonElement>(".detail .inlineDueRow .dateTrigger");
+          if (btn) {
+            e.preventDefault();
+            btn.click();
+            return;
+          }
+        }
       }
       if (e.key === "Escape") {
         if (selectionEnabled) {

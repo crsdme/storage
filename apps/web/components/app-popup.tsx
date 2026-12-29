@@ -8,16 +8,20 @@ import {
   ListPlus,
   Pencil,
   Pin,
+  PinOff,
   Sparkles,
   Star,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import type {
-  Card,
-  Search as SavedSearch,
-  Snapshot,
+import {
+  emptySidebarConfig,
+  type Card,
+  type Search as SavedSearch,
+  type Snapshot,
 } from "../../../packages/contracts";
+import { useLibrary } from "../contexts/library-context";
+import { live } from "../lib/api";
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
 import { Actions, type Action, type Point } from "./commands";
 import { buildCommandActions } from "./command-actions";
@@ -84,6 +88,20 @@ type Props = {
 
 export function AppPopup(p: Props) {
   const { popup, ru, t } = p;
+  const lib = useLibrary();
+  const sidebarCfg = lib.db.sidebarConfig ?? emptySidebarConfig();
+  function toggleSidebarPin(cardId: Card["id"]) {
+    const id = String(cardId);
+    const has = sidebarCfg.pinnedCards.includes(id);
+    const next = {
+      ...sidebarCfg,
+      pinnedCards: has
+        ? sidebarCfg.pinnedCards.filter((x) => x !== id)
+        : [id, ...sidebarCfg.pinnedCards],
+    };
+    if (live) void lib.change("saveSidebarConfig", { config: next });
+    else lib.save({ ...lib.db, sidebarConfig: next });
+  }
   let actions: Action[] = [];
   let title = p.moreLabel;
   let point: Point | undefined;
@@ -165,6 +183,17 @@ export function AppPopup(p: Props) {
           icon: Pin,
           label: t[card.pin ? 46 : 45],
           run: () => p.commit({ ...card, pin: !card.pin }),
+        },
+        {
+          icon: sidebarCfg.pinnedCards.includes(String(card.id)) ? PinOff : Pin,
+          label: sidebarCfg.pinnedCards.includes(String(card.id))
+            ? ru
+              ? "Убрать из сайдбара"
+              : "Unpin from sidebar"
+            : ru
+              ? "Закрепить в сайдбаре"
+              : "Pin to sidebar",
+          run: () => toggleSidebarPin(card.id),
         },
         {
           icon: Star,

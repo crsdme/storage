@@ -11,3 +11,7 @@
 @import "./styles/polish.css";
 @import "./styles/modals-filters.css";
 @import "./styles/settings.css";
+@import "./styles/schema.css";
+@import "./styles/editor.css";
+@import "./styles/list-views.css";
+@import "./styles/sidebar-custom.css";

@@ -1,21 +1,18 @@
 import type React from "react";
-import {
-  ChevronRight,
-  Circle,
-  FileText,
-  Image,
-  List,
-  Paperclip,
-} from "lucide-react";
-import { Choice, DateField } from "../../components/inputs";
-import { localTime } from "../calendar/calendar";
+import { Circle, FileText, Image, List } from "lucide-react";
+import { Choice } from "../../components/inputs";
 import { words } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
-import { CardTemplates } from "./card-templates";
-import { RepeatField } from "../../components/repeat-field";
-import { ColorPicker } from "../../components/color-label";
 import { ListMetaPicker } from "../../components/list-meta-picker";
 import { getListMeta } from "../../lib/ui-state";
+import { useLibrary } from "../../contexts/library-context";
+import { resolveListIcon } from "../../lib/list-appearance";
+import {
+  applyEntityTypeDefaults,
+  getEntityTypes,
+} from "../../lib/entity-types";
+import { resolveEntityTypeId } from "../../../../packages/contracts";
+import { CardProperties } from "./card-properties";
 import type {
   Card,
   Folder as FolderRow,
@@ -54,24 +51,26 @@ export function EditorForm({
   update,
   lang,
   editingCard,
-  newCard,
   missingDestination,
   original,
   folders,
   pathTo,
   pathLabel,
-  live,
   busy,
-  chooser,
   attach,
   submit,
   cancel,
   steps,
-  attachments,
-  links,
 }: Props) {
   const ru = lang === "ru",
     t = words[lang];
+  const { db } = useLibrary();
+  const entityTypes = getEntityTypes(db.schema, lang);
+  const activeTypeId = resolveEntityTypeId(draft);
+  const folderOptions: [string, string][] = [
+    "inbox",
+    ...folders.map((f) => f[0]),
+  ].map((k) => [k, pathLabel(k)]);
   return (
     <form
       className="form"
@@ -94,56 +93,43 @@ export function EditorForm({
       {editingCard ? (
         <>
           <div className="kindTabs">
-            {[32, 31, 33].map((n) => {
-              const Icon = types[n];
+            {entityTypes.map((et) => {
+              const Icon = resolveListIcon(et.icon);
               return (
                 <button
-                  key={n}
+                  key={et.id}
                   type="button"
-                  aria-pressed={draft.type === n}
+                  aria-pressed={activeTypeId === et.id}
                   onClick={() => {
-                    if (n !== draft.type)
-                      update({
-                        ...draft,
-                        type: n,
-                        due: "",
-                        done: false,
-                        repeat: null,
-                      });
+                    if (activeTypeId !== et.id)
+                      update(applyEntityTypeDefaults(draft, et));
                   }}
                 >
-                  <Icon />
-                  {t[n]}
+                  <Icon style={et.color ? { color: et.color } : undefined} />
+                  {et.name}
                 </button>
               );
             })}
           </div>
-          <DescriptionField
-            key={draft.id}
-            body={draft.body}
-            markdown={draft.bodyFormat === "markdown"}
+          <CardProperties
+            card={draft}
+            schema={db.schema}
             lang={lang}
-            setBody={(body) => update({ ...draft, body })}
-            setMarkdown={(enabled) =>
-              update({ ...draft, bodyFormat: enabled ? "markdown" : undefined })
-            }
+            cards={db.items}
+            folderOptions={folderOptions}
+            immediate
+            onUpdateCard={(next) => update({ ...draft, ...next })}
+            onAttachFiles={(files, single) => {
+              if (!files?.length) return;
+              if (single && files.length > 1) {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                attach(dt.files);
+              } else {
+                attach(files);
+              }
+            }}
           />
-          <div className="prop">
-            <span>
-              <List />
-              {t[18]}
-            </span>
-            <Choice
-              folder
-              label={t[18]}
-              value={draft.folder}
-              options={["inbox", ...folders.map((f) => f[0])].map((k) => [
-                k,
-                pathLabel(k),
-              ])}
-              change={(folder) => update({ ...draft, folder })}
-            />
-          </div>
           {missingDestination && (
             <small role="status">
               {ru
@@ -151,91 +137,15 @@ export function EditorForm({
                 : "The original folder was deleted. Inbox is selected for this draft."}
             </small>
           )}
-          {draft.type === 31 && (
-            <DateField
-              label={t[21]}
-              russian={ru}
-              value={draft.due}
-              change={(due) =>
-                update({ ...draft, due, repeat: due ? draft.repeat : null })
-              }
-            />
-          )}
           {(draft.type === 31 || !!draft.steps?.length) && steps}
-
-          <input
-            hidden
-            type="file"
-            multiple
-            ref={chooser}
-            onChange={(e) => {
-              attach(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            className="attachFiles"
-            onClick={() => chooser.current?.click()}
-          >
-            <Paperclip />
-            {t[41]}
-          </button>
-          {attachments}
-          <details
-            className="editorMore"
-            open={
-              !!(
-                draft.tags?.length ||
-                draft.color ||
-                draft.repeat ||
-                draft.remind ||
-                draft.linkedIds?.length
-              )
+          <DescriptionField
+            key={draft.id}
+            body={draft.body}
+            lang={lang}
+            setBody={(body) =>
+              update({ ...draft, body, bodyFormat: "markdown" })
             }
-          >
-            <summary>
-              <ChevronRight className="disclosureChevron" />
-              <span>{ru ? "Дополнительно" : "More options"}</span>
-            </summary>
-            <div className="editorMoreBody">
-              {newCard && !busy && (
-                <CardTemplates draft={draft} update={update} ru={ru} />
-              )}
-              <label className="prop cardTags">
-                <span>{ru ? "Теги" : "Tags"}</span>
-                <input
-                  placeholder={ru ? "Через запятую" : "Separate with commas"}
-                  value={draft.tags?.join(",") ?? ""}
-                  onChange={(event) =>
-                    update({ ...draft, tags: event.target.value.split(",") })
-                  }
-                />
-              </label>
-              <ColorPicker
-                color={draft.color}
-                ru={ru}
-                change={(color) => update({ ...draft, color })}
-              />
-              {draft.type === 31 && (
-                <RepeatField draft={draft} update={update} ru={ru} />
-              )}
-              <DateField
-                alarm
-                label={t[83]}
-                russian={ru}
-                value={localTime(draft.remind)}
-                change={(v) =>
-                  update({
-                    ...draft,
-                    remind: v ? new Date(v).toISOString() : "",
-                  })
-                }
-              />
-              {draft.remind && <small>{live ? t[85] : t[86]}</small>}
-              {links}
-            </div>
-          </details>
+          />
         </>
       ) : (
         <>

@@ -133,7 +133,9 @@ for (const first of [true, false]) {
     );
     if (first) {
       await p.keyboard.press("Control+k");
-      const palette = p.getByRole("combobox");
+      const palette = p.getByRole("combobox", {
+        name: "Commands and navigation",
+      });
       await palette.fill("Keyboard shortcuts");
       await palette.press("Enter");
       await p.locator(".shortcuts").waitFor();
@@ -262,8 +264,7 @@ for (const first of [true, false]) {
         await p.getByPlaceholder("Title").inputValue(),
         "Review sketches",
       );
-      const attach = await p.locator(".attachFiles").boundingBox();
-      assert.ok(attach.height >= 48 && attach.width > 300);
+      await p.locator(".form .notionEditorWrap .ProseMirror").waitFor();
       await p.keyboard.press("Escape");
       assert.equal(await quick.inputValue(), "Review sketches");
       await quick.press("Enter");
@@ -365,7 +366,7 @@ for (const first of [true, false]) {
         await agent.connect(
           new StdioClientTransport({ ...config, cwd: sandbox }),
         );
-        assert.equal((await agent.listTools()).tools.length, 11);
+        assert.equal((await agent.listTools()).tools.length, 13);
         const folders = await agent.callTool({
           name: "storage_folders",
           arguments: {},
@@ -445,17 +446,10 @@ for (const first of [true, false]) {
         1,
       );
       await p.getByText("Edit", { exact: true }).click();
-      const linkedDraft =
-        "**Draft**\n\n[Sample thread](t3-thread://v2/sample/project)";
-      await p.locator("textarea").fill(linkedDraft);
-      await p.getByRole("checkbox", { name: "Markdown" }).check();
-      await p.locator("textarea").press("Control+a");
-      assert.deepEqual(
-        await p
-          .locator("textarea")
-          .evaluate((field) => [field.selectionStart, field.selectionEnd]),
-        [0, linkedDraft.length],
-      );
+      const linkedDraft = "Draft body preserved across tray hide";
+      const editor = p.locator(".form .notionEditorWrap .ProseMirror");
+      await editor.click();
+      await editor.fill(linkedDraft);
       await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].close(),
       );
@@ -466,13 +460,12 @@ for (const first of [true, false]) {
         false,
       );
       await app.evaluate(({ app }) => app.emit("second-instance"));
-      assert.equal(await p.locator("textarea").inputValue(), linkedDraft);
-      await p.locator("textarea").press("Control+Shift+Enter");
+      assert.match(await editor.textContent(), /Draft body preserved across tray hide/);
+      await p.getByRole("button", { name: "Save", exact: true }).click();
       await p
-        .locator(".detail .markdownBody strong")
-        .getByText("Draft")
+        .locator(".detail")
+        .getByText("Draft body preserved across tray hide")
         .waitFor();
-      await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
       const markdownPath = join(sandbox, "export.md");
       await app.evaluate(({ session }, path) => {
@@ -486,9 +479,10 @@ for (const first of [true, false]) {
         await sleep(100);
       assert.ok(readFileSync(markdownPath, "utf8").includes(linkedDraft));
       await p.waitForTimeout(150);
-      assert.equal(
-        cli("read", cli("search", "Integration test")[0].id).body,
-        linkedDraft,
+      assert.ok(
+        cli("read", cli("search", "Integration test")[0].id).body.includes(
+          linkedDraft,
+        ),
       );
       for (const suffix of ["first", "second", "third"])
         cli("add", "Batch desktop " + suffix);
@@ -560,7 +554,7 @@ for (const first of [true, false]) {
         .filter({ hasText: "Trash fixture" })
         .getByRole("button", { name: "Restore" })
         .click();
-      await p.locator(".detail").getByText("trash.txt").waitFor();
+      await p.locator(".detail").getByText("trash.txt").first().waitFor();
       const restoredFile = join(sandbox, "restored.txt");
       await app.evaluate(({ session }, path) => {
         session.defaultSession.once("will-download", (_event, item) =>
@@ -583,10 +577,9 @@ for (const first of [true, false]) {
       assert.ok(moved.every((card) => card.folder === archive.id));
       await p.locator(".entry").getByText("Integration test").click();
       await p
-        .locator(".detail .markdownBody strong")
-        .getByText("Draft")
+        .locator(".detail")
+        .getByText("Draft body preserved across tray hide")
         .waitFor();
-      await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.keyboard.press("Control+Shift+f");
       await p.waitForFunction(
         () => document.activeElement?.getAttribute("placeholder") === "Search",
