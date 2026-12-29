@@ -5,7 +5,6 @@ import { sidebarViews } from "../../../packages/contracts";
 import {
   hasSearchFilters,
   sameSearchFilters,
-  type SearchFilters,
 } from "../../../packages/contracts/search";
 import { defaults as defaultShortcuts } from "../../../packages/contracts/shortcuts";
 import { emptyDraft, live } from "../lib/api";
@@ -27,10 +26,10 @@ import { createCopyActions } from "../lib/clipboard";
 import { useDesktop } from "../components/desktop";
 import { loadShortcuts } from "../components/shortcuts";
 import { useCardSelection } from "../features/cards/card-selection";
-import type { FolderTarget, PopupState } from "../components/app-popup";
-import { useToast } from "../components/toast";
+import type { FolderTarget } from "../components/app-popup";
+import { useUiStore } from "../stores/ui-store";
+import { useToastStore } from "../stores/toast-store";
 import type { Confirmation } from "../components/confirm-dialog";
-import type { SettingsPage } from "../features/settings/settings-panel";
 
 export function useAppController(initial: Snapshot) {
   const desktop = useDesktop();
@@ -53,25 +52,32 @@ export function useAppController(initial: Snapshot) {
   const [lang, setLang] = use<Language>(
     initial.language || (localStorage.language === "ru" ? "ru" : "en"),
   );
-  const [error, setErrorState] = use("");
-  const { toast, showToast, dismissToast } = useToast();
-  const setError = (msg: string) => {
-    setErrorState(msg);
-    if (msg) showToast(msg, undefined, undefined, undefined, "error");
+  const uiStore = useUiStore();
+  const {
+    error, setErrorState, popup, setPopup: pop, settingsPage, setSettingsPage: choosePage,
+    selectedId, setSelectedId, q, setQ, searchFilters, setSearchFilters,
+    filtersOpen, setFiltersOpen, modal, setModal, side, setSide,
+    quick, setQuick, tasksMode, setTasksMode, busy, setBusy, dragging, setDragging,
+  } = uiStore;
+  const showToast = useToastStore.getState().showToast;
+  const setError = (msgText: string) => {
+    setErrorState(msgText);
+    if (msgText) showToast(msgText, undefined, undefined, undefined, "error");
   };
+  useEffect(() => {
+    if (!live) useUiStore.getState().initSelected(1);
+  }, []);
   const m = getMessages(lang);
   const sync = useLibrarySync(initial, lang, m.saveFailed, setError);
   const { db, indexRev, inboxInfo, deliveryError, applyRemote, change, save } =
     sync;
 
-  const [popup, pop] = use<PopupState>(null);
   const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
   const [reviewSeq, reviewEvent] = use<number | null>(null);
   const [confirmation, ask] = use<Confirmation | null>(null);
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
   const [originalNotes, setOriginalNotes] = use("");
-  const [settingsPage, choosePage] = use<SettingsPage>("general");
   const [shortcuts, setShortcuts] = use(() =>
     live ? (initial.shortcuts ?? defaultShortcuts) : loadShortcuts(),
   );
@@ -83,19 +89,9 @@ export function useAppController(initial: Snapshot) {
   const [today, refreshDate] = use(() => day());
   const ui = usePersistedUi(start, live);
   const { view, setView, fileFolder, chooseFileFolder, collapsed, setCollapsed, viewOrder, setViewOrder, grid, setGrid, filter, setFilter } = ui;
-  const [selectedId, setSelectedId] = use<Card["id"] | null>(live ? null : 1);
-  const [q, setQ] = use("");
-  const [searchFilters, setSearchFilters] = use<SearchFilters>({});
-  const [filtersOpen, setFiltersOpen] = use(false);
-  const [modal, setModal] = use("");
   const [draft, setDraft] = use<Card & { parent?: string }>(emptyDraft());
-  const [side, setSide] = use(innerWidth > 960);
   const [nav, setNav] = use({ stack: [ui.initialView], pos: 0 });
-  const [quick, setQuick] = use("");
   const [quickId, setQuickId] = use<Card["id"] | null>(null);
-  const [tasksMode, setTasksMode] = use<"all" | "unsorted">("all");
-  const [busy, setBusy] = use(false);
-  const [dragging, setDragging] = use(false);
   const [overrideKind, setOverrideKind] = use<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLInputElement>(null);
@@ -376,7 +372,7 @@ export function useAppController(initial: Snapshot) {
 
   return {
     desktop, prefs, lang, setLang, error, setError, m, db, inboxInfo, today, focusTimer,
-    tasksMode, setTasksMode, toast, dismissToast, copyIds, copyAiContext,
+    tasksMode, setTasksMode, copyIds, copyAiContext,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
     setFolderDeletion, reviewSeq, reviewEvent,
     confirmation, ask, missingDestination, setMissingDestination, original,

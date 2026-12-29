@@ -121,6 +121,7 @@ for (const file of files) {
     ) {
       if (
         imp.startsWith("apps/web/hooks/") ||
+        imp.startsWith("apps/web/stores/") ||
         imp.startsWith("apps/web/contexts/") ||
         imp.startsWith("apps/web/components/") ||
         imp.startsWith("apps/web/features/") ||
@@ -130,6 +131,7 @@ for (const file of files) {
       }
     } else if (
       rel.startsWith("apps/web/hooks/") ||
+      rel.startsWith("apps/web/stores/") ||
       rel.startsWith("apps/web/contexts/") ||
       rel.startsWith("apps/web/components/") ||
       rel.startsWith("apps/web/features/")

@@ -1,37 +1,16 @@
-import { useCallback, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Timer, X } from "lucide-react";
+import { useToastStore, type ToastMessage } from "../stores/toast-store";
 
-export type ToastMessage = {
-  id: number;
-  title: string;
-  body?: string;
-  kind?: "info" | "error" | "timer";
-  onAction?: () => void;
-  actionLabel?: string;
-};
+export type { ToastMessage };
 
 export function useToast() {
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const showToast = useCallback(
-    (
-      title: string,
-      body?: string,
-      onAction?: () => void,
-      actionLabel?: string,
-      kind: ToastMessage["kind"] = "info",
-    ) => {
-      clearTimeout(timer.current);
-      setToast({ id: Date.now(), title, body, kind, onAction, actionLabel });
-      timer.current = window.setTimeout(() => setToast(null), 5500);
-    },
-    [],
-  );
-  const dismissToast = useCallback(() => {
-    clearTimeout(timer.current);
-    setToast(null);
-  }, []);
-  return { toast, showToast, dismissToast };
+  return useToastStore();
+}
+
+export function GlobalToast() {
+  const toast = useToastStore((s) => s.toast);
+  const dismissToast = useToastStore((s) => s.dismissToast);
+  return <AppToast toast={toast} onDismiss={dismissToast} />;
 }
 
 export function AppToast({

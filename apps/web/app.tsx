@@ -25,7 +25,7 @@ import { AppPopup } from "./components/app-popup";
 import { WorkspaceBody } from "./features/workspace-body";
 import { TrashView } from "./features/trash/trash-view";
 import { FocusView } from "./features/focus/focus-view";
-import { AppToast } from "./components/toast";
+import { GlobalToast } from "./components/toast";
 import { AppModals } from "./features/app-modals";
 import { CardDetailsSlot } from "./features/cards/card-details-slot";
 import { ErrorBoundary } from "./components/error-boundary";
@@ -443,7 +443,7 @@ function AppShell() {
         attach={mutations.attach} submit={mutations.submit}
         downloadAttachment={mutations.downloadAttachment}
       />
-      <AppToast toast={c.toast} onDismiss={c.dismissToast} />
+      <GlobalToast />
     </main>
   );
 }
