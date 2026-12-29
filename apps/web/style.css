@@ -1,8 +1,9 @@
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "./styles/base.css" layer(base);
+@import "./styles/cards.css" layer(components);
+@import "./styles/controls.css" layer(components);
+@import "./styles/palette.css" layer(components);
+@import "./styles/ui-kit.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "./";
-@import "./styles/base.css";
-@import "./styles/cards.css";
-@import "./styles/controls.css";
-@import "./styles/palette.css";
-@import "./styles/ui-kit.css";
