@@ -1,8 +1,23 @@
-import { msg, t } from "../../locales";
-import { useEffect, useState } from "react";
-import { Save, X } from "lucide-react";
+import { useState } from "react";
+import { Save } from "lucide-react";
 import type { FocusData } from "../../../../packages/contracts";
-import { Choice } from "../../components/inputs";
+import { msg, t } from "../../locales";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui";
 
 const GOAL_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
 
@@ -29,6 +44,7 @@ export function FocusGoalModal({
   ) => void;
   onClose: () => void;
 }) {
+  const m = msg(ru);
   const [goal, setGoal] = useState(
     GOAL_OPTIONS.includes(data.dailyGoalMinutes)
       ? data.dailyGoalMinutes
@@ -44,96 +60,76 @@ export function FocusGoalModal({
     data.includeWeekends !== false,
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".choiceMenu")) {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const goalChoices: [string, string][] = GOAL_OPTIONS.map((m) => [
-    String(m),
-    goalLabel(m, ru),
-  ]);
-  const hourChoices: [string, string][] = Array.from({ length: 24 }, (_, h) => [
-    String(h),
-    `${String(h).padStart(2, "0")}:00`,
-  ]);
-
   return (
-    <div
-      className="focusGoalBackdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="focusGoalDialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={msg(ru).focusEditYourDailyGoal}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="max-w-[380px]"
+        closeLabel={m.close}
+        aria-label={m.focusEditYourDailyGoal}
       >
-        <div className="focusGoalModalBody">
-          <h2>{msg(ru).focusEditYourDailyGoal}</h2>
-          <div className="focusGoalField">
-            <span>{msg(ru).focusDailyGoal}</span>
-            <Choice
-              label={msg(ru).focusDailyGoal}
-              value={String(goal)}
-              options={goalChoices}
-              change={(v) => setGoal(Number(v))}
-            />
-          </div>
-          <div className="focusGoalField">
-            <span>
-              {msg(ru).focusClearDailyProgressAt}
-            </span>
-            <Choice
-              label={
-                msg(ru).focusClearDailyProgressAt
-              }
+        <DialogHeader>
+          <DialogTitle>{m.focusEditYourDailyGoal}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field label={m.focusDailyGoal}>
+            <Select value={String(goal)} onValueChange={(v) => setGoal(Number(v))}>
+              <SelectTrigger aria-label={m.focusDailyGoal}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {GOAL_OPTIONS.map((mins) => (
+                  <SelectItem key={mins} value={String(mins)}>
+                    {goalLabel(mins, ru)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label={m.focusClearDailyProgressAt}>
+            <Select
               value={String(resetHour)}
-              options={hourChoices}
-              change={(v) => setResetHour(Number(v))}
-            />
-          </div>
-          <label className="focusGoalCheck">
-            <input
-              type="checkbox"
-              checked={includeWeekends}
-              onChange={(e) => setIncludeWeekends(e.target.checked)}
-            />
-            <span>
-              {msg(ru).focusIncludeWeekendsInStreaks}
-            </span>
-          </label>
-          <div className="focusGoalActions">
-            <button
-              type="button"
-              className="focusPrimaryBtn"
-              onClick={() => {
-                onSave({
-                  dailyGoalMinutes: goal,
-                  resetHour,
-                  includeWeekends,
-                });
-                onClose();
-              }}
+              onValueChange={(v) => setResetHour(Number(v))}
             >
-              <Save />
-              {msg(ru).save}
-            </button>
-            <button type="button" onClick={onClose}>
-              <X />
-              {msg(ru).cancel}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+              <SelectTrigger aria-label={m.focusClearDailyProgressAt}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 24 }, (_, h) => (
+                  <SelectItem key={h} value={String(h)}>
+                    {`${String(h).padStart(2, "0")}:00`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <label className="flex items-center gap-2.5 text-[13px] cursor-pointer pt-1">
+            <Checkbox
+              checked={includeWeekends}
+              onCheckedChange={(v) => setIncludeWeekends(v === true)}
+            />
+            <span>{m.focusIncludeWeekendsInStreaks}</span>
+          </label>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {m.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onSave({
+                dailyGoalMinutes: goal,
+                resetHour,
+                includeWeekends,
+              });
+              onClose();
+            }}
+          >
+            <Save />
+            {m.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

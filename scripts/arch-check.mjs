@@ -88,6 +88,14 @@ for (const file of files) {
         );
       }
     }
+    if (
+      !rel.startsWith("apps/web/components/ui/") &&
+      /from\s+["']@radix-ui\//.test(text)
+    ) {
+      errors.push(
+        `${rel}: direct @radix-ui/* imports are forbidden outside apps/web/components/ui/; use UI kit wrappers.`,
+      );
+    }
   }
 
   for (const imp of importsOf(file, text)) {

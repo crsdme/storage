@@ -245,11 +245,11 @@
   background: var(--ui-surface);
   color: var(--ui-fg);
   box-shadow: var(--ui-shadow);
-  animation: ui-pop-in 110ms ease-out;
+  animation: ui-fade-in 90ms ease-out;
 }
 .ui-popover { padding: 10px; }
-.ui-menu,
-.ui-select-content { padding: 4px; min-width: 170px; max-height: 280px; overflow-y: auto; }
+.ui-menu { padding: 4px; min-width: 170px; max-height: 280px; overflow-y: auto; }
+.ui-select-content { padding: 4px; min-width: var(--radix-select-trigger-width); max-height: 280px; overflow-y: auto; }
 
 .ui-menu-item,
 .ui-select-item {

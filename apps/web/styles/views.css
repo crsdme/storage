@@ -51,25 +51,6 @@
 .operationReview footer button {
   color: #ffadad;
 }
-.folderDelete {
-  padding: 20px;
-}
-.folderDelete p {
-  overflow-wrap: anywhere;
-}
-.folderDelete footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.folderDelete button {
-  padding: 8px 12px;
-  border: 1px solid #36363b;
-  border-radius: 7px;
-}
-.folderDelete button:last-child:not(:disabled) {
-  color: #ff9b9b;
-}
 .selectionBar {
   position: sticky;
   top: 6px;
@@ -95,7 +76,7 @@
 .selectionBar button:last-child {
   margin-left: auto;
 }
-.selectionBar .removeSelected, .confirmDialog [role="alert"] { color: #ff9999; }
+.selectionBar .removeSelected { color: #ff9999; }
 .selectionBar .removeSelected:hover { background: #ef44441a; }
 .scroll { scrollbar-gutter: stable; scroll-padding-top: 64px; }
 .detailBody, nav { scrollbar-gutter: stable; }
@@ -112,18 +93,6 @@ main:has(.fileFolders, .grid) .surface:not(.settings) {
   max-width: 92vw;
   box-shadow: -12px 0 36px #00000088;
 }
-.confirmDialog {
-  width: min(390px,94vw);
-  padding: 20px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.confirmDialog h2 { font-size: 16px; max-height: 30vh; overflow: auto; }
-.confirmDialog p { color: #b0b0b9; line-height: 1.5; margin: 10px 0; font-size: 13px; }
-.confirmDialog footer { padding: 0; height: auto; justify-content: flex-end; margin-top: 18px; border: none; }
-.confirmDialog button { padding: 8px 12px; gap: 6px; background: #ffffff0d; border: 1px solid var(--edge); }
-.confirmDialog .confirmAction { background: #b52c3c; color: white; }
-.confirmDialog .confirmAction:hover { background: #cb3545; }
 .attachment button.attachmentPreview {
   width: 100%;
   min-height: 42px;

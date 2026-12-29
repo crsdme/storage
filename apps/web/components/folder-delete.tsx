@@ -1,6 +1,15 @@
-import { useLayoutEffect, useRef } from "react";
-import { getMessages } from "../lib/data";
 import type { Language } from "../../../packages/contracts";
+import { getMessages } from "../locales";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui";
 
 export function FolderDelete({
   lang,
@@ -17,35 +26,39 @@ export function FolderDelete({
   close: () => void;
   remove: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const label = getMessages(lang).deleteList;
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  const m = getMessages(lang);
+  const label = m.deleteList;
+
   return (
-    <dialog
-      ref={ref}
-      className="folderDelete"
-      aria-label={label}
-      aria-describedby="folder-delete-path"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <h2>{label}</h2>
-      <p id="folder-delete-path">{path}</p>
-      {issue && <p role="alert">{issue}</p>}
-      <footer>
-        <button autoFocus disabled={busy} onClick={close}>
-          {getMessages(lang).cancel}
-        </button>
-        <button disabled={busy || !!issue} onClick={remove}>
-          {label}
-        </button>
-      </footer>
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && !busy && close()}>
+      <DialogContent
+        className="folderDelete max-w-[400px]"
+        hideClose
+        aria-label={label}
+        onEscapeKeyDown={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{label}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <DialogDescription>{path}</DialogDescription>
+          {issue && (
+            <p role="alert" className="text-[12.5px] text-[var(--ui-danger)]">
+              {issue}
+            </p>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          <Button autoFocus variant="ghost" disabled={busy} onClick={close}>
+            {m.cancel}
+          </Button>
+          <Button variant="danger" disabled={busy || !!issue} onClick={remove}>
+            {label}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

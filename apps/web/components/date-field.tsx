@@ -1,6 +1,6 @@
 import { msg } from "../locales";
 import { useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { enUS, ru } from "date-fns/locale";
@@ -76,7 +76,7 @@ export function DateField({
         : month.toLocaleDateString(locale, { month: "long", year: "numeric" });
 
   const popover = (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         if (next) {
@@ -91,7 +91,7 @@ export function DateField({
         setOpen(next);
       }}
     >
-      <Popover.Trigger
+      <PopoverTrigger
         className="dateTrigger"
         data-value={value}
         type="button"
@@ -101,9 +101,8 @@ export function DateField({
           ? formatted(base) + (alarm ? " · " + value.slice(11, 16) : "")
           : msg(russian).chooseDate}
         <ChevronDown />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
+      </PopoverTrigger>
+      <PopoverContent
           className={"dateMenu" + (alarm ? " withTime" : "")}
           align="end"
           sideOffset={6}
@@ -263,9 +262,8 @@ export function DateField({
               )}
             </div>
           )}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverContent>
+    </Popover>
   );
 
   if (bare) return popover;

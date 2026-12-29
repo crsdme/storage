@@ -1,5 +1,5 @@
 import { msg, type MessageKey } from "../../locales";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import {
   Columns3,
   LayoutGrid,
@@ -124,8 +124,8 @@ export function ListViewsBar({
           </button>
         ))}
 
-        <Popover.Root open={addOpen} onOpenChange={setAddOpen}>
-          <Popover.Trigger asChild>
+        <Popover open={addOpen} onOpenChange={setAddOpen}>
+          <PopoverTrigger asChild>
             <button
               type="button"
               className="listViewAddBtn"
@@ -133,9 +133,8 @@ export function ListViewsBar({
             >
               <Plus />
             </button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content className="folderPickerMenu viewConfigMenu" align="start" sideOffset={6} collisionPadding={12}>
+          </PopoverTrigger>
+          <PopoverContent className="folderPickerMenu viewConfigMenu" align="start" sideOffset={6} collisionPadding={12}>
               <input
                 className="propInput addPropName"
                 placeholder={msg(ru).viewsViewName}
@@ -165,15 +164,14 @@ export function ListViewsBar({
               <button type="button" className="primary addPropSubmit" onClick={addView}>
                 {msg(ru).viewsCreateView}
               </button>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+          </PopoverContent>
+        </Popover>
       </div>
 
       <div className="listViewsRight">
         {active && (
-          <Popover.Root open={cfgOpen} onOpenChange={setCfgOpen}>
-            <Popover.Trigger asChild>
+          <Popover open={cfgOpen} onOpenChange={setCfgOpen}>
+            <PopoverTrigger asChild>
               <button
                 type="button"
                 className="listViewCfgBtn"
@@ -181,9 +179,8 @@ export function ListViewsBar({
               >
                 <Settings2 />
               </button>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content className="folderPickerMenu viewConfigMenu" align="end" sideOffset={6} collisionPadding={12}>
+            </PopoverTrigger>
+            <PopoverContent className="folderPickerMenu viewConfigMenu" align="end" sideOffset={6} collisionPadding={12}>
                 <label className="viewCfgField">
                   <span>{msg(ru).viewsName}</span>
                   <input
@@ -261,9 +258,8 @@ export function ListViewsBar({
                     {msg(ru).viewsDeleteView}
                   </button>
                 )}
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+            </PopoverContent>
+          </Popover>
         )}
         {rightActions}
       </div>

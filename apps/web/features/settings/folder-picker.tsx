@@ -1,6 +1,6 @@
 import { msg } from "../../locales";
 import { useMemo, useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import { Check, ChevronDown, Folder, Search } from "lucide-react";
 import type { FileLayout } from "../../../../packages/contracts";
 
@@ -59,22 +59,21 @@ export function FolderPicker({
   };
 
   return (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setQuery("");
       }}
     >
-      <Popover.Trigger type="button" className="choice folderPickerTrigger">
+      <PopoverTrigger type="button" className="choice folderPickerTrigger">
         <span className="folderPickerLabel">
           <Folder />
           {selected ? selected.path : rootLabel}
         </span>
         <ChevronDown />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
+      </PopoverTrigger>
+      <PopoverContent
           className="folderPickerMenu"
           align="end"
           sideOffset={6}
@@ -123,8 +122,7 @@ export function FolderPicker({
               </small>
             )}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverContent>
+    </Popover>
   );
 }

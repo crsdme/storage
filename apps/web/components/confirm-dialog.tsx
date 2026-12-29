@@ -1,6 +1,16 @@
-import { msg } from "../locales";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { msg } from "../locales";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui";
 
 export type Confirmation = {
   title: string;
@@ -19,14 +29,10 @@ export function ConfirmDialog({
   ru: boolean;
   close: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const m = msg(ru);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
+
   async function accept() {
     if (busy) return;
     wait(true);
@@ -34,34 +40,48 @@ export function ConfirmDialog({
       await request.accept();
       close();
     } catch (e) {
-      fail(e.message);
+      fail(e instanceof Error ? e.message : String(e));
       wait(false);
     }
   }
+
   return (
-    <dialog
-      ref={ref}
-      className="confirmDialog"
-      aria-labelledby="confirmTitle"
-      aria-describedby={request.message ? "confirmText" : undefined}
-      onKeyDown={(event) => event.stopPropagation()}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <h2 id="confirmTitle">{request.title}</h2>
-      {request.message && <p id="confirmText">{request.message}</p>}
-      {error && <p role="alert">{error}</p>}
-      <footer>
-        <button disabled={busy} onClick={close}>
-          {msg(ru).cancel}
-        </button>
-        <button className="confirmAction" disabled={busy} onClick={accept}>
-          {request.trash && <Trash2 />}
-          {request.action}
-        </button>
-      </footer>
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && !busy && close()}>
+      <DialogContent
+        className="confirmDialog max-w-[400px]"
+        hideClose
+        onKeyDown={(e) => e.stopPropagation()}
+        onEscapeKeyDown={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{request.title}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {request.message && (
+            <DialogDescription>{request.message}</DialogDescription>
+          )}
+          {error && (
+            <p role="alert" className="text-[12.5px] text-[var(--ui-danger)]">
+              {error}
+            </p>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" disabled={busy} onClick={close}>
+            {m.cancel}
+          </Button>
+          <Button
+            variant={request.trash ? "danger" : "primary"}
+            disabled={busy}
+            onClick={accept}
+          >
+            {request.trash && <Trash2 />}
+            {request.action}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

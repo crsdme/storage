@@ -1,13 +1,25 @@
-import { msg } from "../../locales";
-import { FolderOpen, Globe, X } from "lucide-react";
+import { FolderOpen, Globe } from "lucide-react";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import type {
   SidebarGroup,
   SidebarLink,
   SidebarLinkKind,
 } from "../../../../packages/contracts";
+import { msg } from "../../locales";
 import { ListMetaPicker } from "../../components/list-meta-picker";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui";
 
 export function SectionEditorModal({
   ru,
@@ -20,90 +32,53 @@ export function SectionEditorModal({
   onSave: (patch: { name: string; icon?: string; color?: string }) => void;
   onClose: () => void;
 }) {
+  const m = msg(ru);
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState(initial?.icon ?? "folder");
   const [color, setColor] = useState(initial?.color ?? "");
-  const [closing, setClosing] = useState(false);
+  const title = initial ? m.sidebarEditSection : m.sidebarNewSection;
 
-  function dismiss() {
-    if (closing) return;
-    if (document.querySelector("main.motionless")) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    window.setTimeout(onClose, 130);
-  }
-
-  return createPortal(
-    <div
-      className={"folderModalBackdrop" + (closing ? " closing" : "")}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          dismiss();
-        }
-      }}
-    >
-      <div
-        className="folderModalDialog"
-        role="dialog"
-        aria-modal
-        aria-label={
-          initial
-            ? msg(ru).sidebarEditSection
-            : msg(ru).sidebarNewSection
-        }
-      >
-        <header>
-          <b>
-            {initial
-              ? msg(ru).sidebarEditSection
-              : msg(ru).sidebarNewSection}
-          </b>
-          <button type="button" onClick={dismiss}>
-            <X />
-          </button>
-        </header>
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={m.close} aria-label={title}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
         <form
-          className="form"
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
             onSave({ name: name.trim(), icon, color: color || undefined });
-            dismiss();
+            onClose();
           }}
         >
-          <input
-            autoFocus
-            className="smartListNameInput"
-            maxLength={80}
-            value={name}
-            placeholder={msg(ru).sidebarSectionNameEG}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <ListMetaPicker
-            ru={ru}
-            icon={icon}
-            color={color}
-            onIcon={setIcon}
-            onColor={setColor}
-          />
-          <div className="actions">
-            <button type="button" onClick={dismiss}>
-              {msg(ru).cancel}
-            </button>
-            <button type="submit" className="primary" disabled={!name.trim()}>
-              {msg(ru).save}
-            </button>
-          </div>
+          <DialogBody>
+            <Input
+              autoFocus
+              maxLength={80}
+              value={name}
+              placeholder={m.sidebarSectionNameEG}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <ListMetaPicker
+              ru={ru}
+              icon={icon}
+              color={color}
+              onIcon={setIcon}
+              onColor={setColor}
+            />
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose}>
+              {m.cancel}
+            </Button>
+            <Button type="submit" variant="primary" disabled={!name.trim()}>
+              {m.save}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -118,6 +93,7 @@ export function LinkEditorModal({
   onSave: (patch: Omit<SidebarLink, "id">) => void;
   onClose: () => void;
 }) {
+  const m = msg(ru);
   const [kind, setKind] = useState<SidebarLinkKind>(initial?.kind ?? "url");
   const [label, setLabel] = useState(initial?.label ?? "");
   const [target, setTarget] = useState(initial?.target ?? "");
@@ -125,17 +101,6 @@ export function LinkEditorModal({
     initial?.icon ?? (kind === "path" ? "folder-open" : "globe"),
   );
   const [color, setColor] = useState(initial?.color ?? "");
-  const [closing, setClosing] = useState(false);
-
-  function dismiss() {
-    if (closing) return;
-    if (document.querySelector("main.motionless")) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    window.setTimeout(onClose, 130);
-  }
 
   async function browse(pick: "folder" | "file") {
     const picked = await window.storageDesktop?.chooseLocalPath?.(pick);
@@ -148,42 +113,15 @@ export function LinkEditorModal({
   }
 
   const valid = !!label.trim() && !!target.trim();
+  const title = initial ? m.sidebarEditLink : m.sidebarNewLink;
 
-  return createPortal(
-    <div
-      className={"folderModalBackdrop" + (closing ? " closing" : "")}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          dismiss();
-        }
-      }}
-    >
-      <div
-        className="folderModalDialog"
-        role="dialog"
-        aria-modal
-        aria-label={
-          initial
-            ? msg(ru).sidebarEditLink
-            : msg(ru).sidebarNewLink
-        }
-      >
-        <header>
-          <b>
-            {initial
-              ? msg(ru).sidebarEditLink
-              : msg(ru).sidebarNewLink}
-          </b>
-          <button type="button" onClick={dismiss}>
-            <X />
-          </button>
-        </header>
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={m.close} aria-label={title}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
         <form
-          className="form"
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
@@ -194,95 +132,76 @@ export function LinkEditorModal({
               icon,
               color: color || undefined,
             });
-            dismiss();
+            onClose();
           }}
         >
-          <div className="sidebarKindSwitch" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === "url"}
-              className={kind === "url" ? "active" : ""}
-              onClick={() => {
-                setKind("url");
-                if (icon === "folder-open") setIcon("globe");
+          <DialogBody>
+            <Tabs
+              value={kind}
+              onValueChange={(v) => {
+                const next = v as SidebarLinkKind;
+                setKind(next);
+                if (next === "url" && icon === "folder-open") setIcon("globe");
+                if (next === "path" && icon === "globe") setIcon("folder-open");
               }}
             >
-              <Globe />
-              {msg(ru).sidebarWebUrl}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={kind === "path"}
-              className={kind === "path" ? "active" : ""}
-              onClick={() => {
-                setKind("path");
-                if (icon === "globe") setIcon("folder-open");
-              }}
-            >
-              <FolderOpen />
-              {msg(ru).sidebarLocalFolderFile}
-            </button>
-          </div>
-          <input
-            autoFocus
-            className="smartListNameInput"
-            maxLength={120}
-            value={label}
-            placeholder={
-              kind === "url"
-                ? msg(ru).sidebarLabelEGGithub
-                : msg(ru).sidebarLabelEGWork
-            }
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <div className="sidebarPathRow">
-            <input
-              className="smartListNameInput"
-              maxLength={2000}
-              value={target}
-              placeholder={kind === "url" ? "https://..." : "C:\\Users\\..."}
-              onChange={(e) => setTarget(e.target.value)}
+              <TabsList className="w-full grid grid-cols-2">
+                <TabsTrigger value="url" className="gap-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  {m.sidebarWebUrl}
+                </TabsTrigger>
+                <TabsTrigger value="path" className="gap-1.5">
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  {m.sidebarLocalFolderFile}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Input
+              autoFocus
+              maxLength={120}
+              value={label}
+              placeholder={
+                kind === "url" ? m.sidebarLabelEGGithub : m.sidebarLabelEGWork
+              }
+              onChange={(e) => setLabel(e.target.value)}
             />
-            {kind === "path" && window.storageDesktop?.chooseLocalPath && (
-              <>
-                <button
-                  type="button"
-                  className="sidebarBrowseBtn"
-                  onClick={() => void browse("folder")}
-                >
-                  {msg(ru).sidebarFolder}
-                </button>
-                <button
-                  type="button"
-                  className="sidebarBrowseBtn"
-                  onClick={() => void browse("file")}
-                >
-                  {msg(ru).file}
-                </button>
-              </>
-            )}
-          </div>
-          <ListMetaPicker
-            ru={ru}
-            icon={icon}
-            color={color}
-            onIcon={setIcon}
-            onColor={setColor}
-          />
-          <div className="actions">
-            <button type="button" onClick={dismiss}>
-              {msg(ru).cancel}
-            </button>
-            <button type="submit" className="primary" disabled={!valid}>
-              {msg(ru).save}
-            </button>
-          </div>
+            <div className="flex items-center gap-2">
+              <Input
+                maxLength={2000}
+                value={target}
+                placeholder={kind === "url" ? "https://..." : "C:\\Users\\..."}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+              {kind === "path" && window.storageDesktop?.chooseLocalPath && (
+                <>
+                  <Button size="sm" onClick={() => void browse("folder")}>
+                    {m.sidebarFolder}
+                  </Button>
+                  <Button size="sm" onClick={() => void browse("file")}>
+                    {m.file}
+                  </Button>
+                </>
+              )}
+            </div>
+            <ListMetaPicker
+              ru={ru}
+              icon={icon}
+              color={color}
+              onIcon={setIcon}
+              onColor={setColor}
+            />
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose}>
+              {m.cancel}
+            </Button>
+            <Button type="submit" variant="primary" disabled={!valid}>
+              {m.save}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -297,77 +216,43 @@ export function SeparatorEditorModal({
   onSave: (label: string) => void;
   onClose: () => void;
 }) {
+  const m = msg(ru);
   const [label, setLabel] = useState(initialLabel ?? "");
-  const [closing, setClosing] = useState(false);
+  const title =
+    initialLabel !== undefined ? m.sidebarEditSeparator : m.sidebarNewSeparator;
 
-  function dismiss() {
-    if (closing) return;
-    if (document.querySelector("main.motionless")) {
-      onClose();
-      return;
-    }
-    setClosing(true);
-    window.setTimeout(onClose, 130);
-  }
-
-  return createPortal(
-    <div
-      className={"folderModalBackdrop" + (closing ? " closing" : "")}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          dismiss();
-        }
-      }}
-    >
-      <div
-        className="folderModalDialog"
-        role="dialog"
-        aria-modal
-        aria-label={msg(ru).sidebarSeparator}
-      >
-        <header>
-          <b>
-            {initialLabel !== undefined
-              ? msg(ru).sidebarEditSeparator
-              : msg(ru).sidebarNewSeparator}
-          </b>
-          <button type="button" onClick={dismiss}>
-            <X />
-          </button>
-        </header>
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={m.close} aria-label={m.sidebarSeparator}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
         <form
-          className="form"
           onSubmit={(e) => {
             e.preventDefault();
             onSave(label.trim());
-            dismiss();
+            onClose();
           }}
         >
-          <input
-            autoFocus
-            className="smartListNameInput"
-            maxLength={80}
-            value={label}
-            placeholder={
-              msg(ru).sidebarLabelOrLeaveEmpty
-            }
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <div className="actions">
-            <button type="button" onClick={dismiss}>
-              {msg(ru).cancel}
-            </button>
-            <button type="submit" className="primary">
-              {msg(ru).save}
-            </button>
-          </div>
+          <DialogBody>
+            <Input
+              autoFocus
+              maxLength={80}
+              value={label}
+              placeholder={m.sidebarLabelOrLeaveEmpty}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose}>
+              {m.cancel}
+            </Button>
+            <Button type="submit" variant="primary">
+              {m.save}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }

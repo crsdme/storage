@@ -1,5 +1,5 @@
 import { msg, type MessageKey } from "../locales";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui";
 import { Bookmark, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -122,17 +122,16 @@ export function SmartListsNav({
       <h4 onContextMenu={onHeaderContextMenu}>
         {msg(ru).sidebarSmartLists}
         {onAddPreset && (
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger asChild>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
               <button
                 type="button"
                 title={msg(ru).sidebarAddSmartList}
               >
                 <Plus />
               </button>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content
+            </PopoverTrigger>
+            <PopoverContent
                 className="folderPickerMenu"
                 side="right"
                 align="start"
@@ -154,9 +153,8 @@ export function SmartListsNav({
                     </button>
                   ))}
                 </div>
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+            </PopoverContent>
+          </Popover>
         )}
       </h4>
       {searches.map((s, i) => {

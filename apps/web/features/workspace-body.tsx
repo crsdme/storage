@@ -1,6 +1,6 @@
 import { msg } from "../locales";
 import React from "react";
-import * as Popover from "@radix-ui/react-popover";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui";
 import { Folder, LayoutGrid, List, Pencil, Pin, Plus, SlidersHorizontal } from "lucide-react";
 import type {
   Card,
@@ -143,14 +143,13 @@ export function WorkspaceBody(props: {
           <Pin className={props.savedIndex !== -1 ? "blue" : ""} />
         </button>
       )}
-      <Popover.Root open={props.filtersOpen && !writing} onOpenChange={props.onToggleFilters}>
-        <Popover.Trigger asChild>
+      <Popover open={props.filtersOpen && !writing} onOpenChange={props.onToggleFilters}>
+        <PopoverTrigger asChild>
           <button type="button" disabled={writing} title={msg(ru).viewsFilters} className={props.filtersActive ? "active" : ""}>
             <SlidersHorizontal className={props.filtersActive ? "blue" : ""} />
           </button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content className="searchFilterPopover" align="end" sideOffset={6} collisionPadding={12}>
+        </PopoverTrigger>
+        <PopoverContent className="searchFilterPopover" align="end" sideOffset={6} collisionPadding={12}>
             <SearchFilterPanel
               tags={[...new Set(db.items.flatMap((c) => c.tags ?? []))].sort((a, b) => a.localeCompare(b, lang))}
               lang={lang}
@@ -163,9 +162,8 @@ export function WorkspaceBody(props: {
               fileTypes={[...new Set(db.items.flatMap((c) => c.files.map((f) => fileExtension(f.name))))].filter((ext) => ext && ext.length <= 60).sort().map((ext) => [ext, "." + ext])}
               change={(next) => { props.onSearchFiltersChange(next); props.onSelect(null); }}
             />
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+        </PopoverContent>
+      </Popover>
       {[List, LayoutGrid].map((Icon, i) => (
         <button
           key={i}
