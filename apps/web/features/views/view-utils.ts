@@ -9,6 +9,7 @@ import {
   type PropertyValue,
 } from "../../../../packages/contracts";
 import { getEntityTypes } from "../../lib/entity-types";
+import { day } from "../../lib/data";
 
 export function allSchemaProperties(
   schema: LibrarySchema | undefined,
@@ -84,6 +85,21 @@ export function filterAndSortForView(
   let list = view.entityTypeId
     ? cards.filter((c) => resolveEntityTypeId(c) === view.entityTypeId)
     : cards;
+
+  if (view.dueFilter) {
+    const today = day();
+    list = list.filter((c) => {
+      if (view.dueFilter === "none") return !c.due;
+      if (c.done) return false;
+      if (view.dueFilter === "overdue") return !!c.due && c.due < today;
+      if (view.dueFilter === "upcoming") return !!c.due && c.due > today;
+      if (view.dueFilter === "today") {
+        const remindDay = c.remind ? c.remind.slice(0, 10) : "";
+        return (!!c.due && c.due <= today) || remindDay === today;
+      }
+      return true;
+    });
+  }
 
   if (!view.sortBy) return list;
   const dir = view.sortDir === "desc" ? -1 : 1;

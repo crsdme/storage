@@ -1,11 +1,14 @@
 export const listViewKinds = ["list", "table", "board", "gallery"] as const;
 export type ListViewKind = (typeof listViewKinds)[number];
 
+export type ListViewDueFilter = "today" | "overdue" | "upcoming" | "none";
+
 export type ListViewDefinition = {
   id: string;
   name: string;
   kind: ListViewKind;
   entityTypeId?: string;
+  dueFilter?: ListViewDueFilter;
   groupBy?: string;
   sortBy?: string;
   sortDir?: "asc" | "desc";

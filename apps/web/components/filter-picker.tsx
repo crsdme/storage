@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, Search, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui";
 import { ListIconGlyph } from "./list-meta-picker";
 import { msg } from "../locales";
@@ -20,6 +20,9 @@ export function FilterPicker({
   onChange,
   russian = false,
   searchable = true,
+  allowCustom = false,
+  customPlaceholder,
+  formatCustom,
   align = "end",
   className = "",
 }: {
@@ -29,24 +32,47 @@ export function FilterPicker({
   onChange: (value: string) => void;
   russian?: boolean;
   searchable?: boolean;
+  allowCustom?: boolean;
+  customPlaceholder?: string;
+  formatCustom?: (raw: string) => { value: string; label: string } | null;
   align?: "start" | "center" | "end";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const current = options.find((o) => o.value === value) ?? options[0];
-  const showSearch = searchable && options.length > 4;
+  const showSearch = allowCustom || (searchable && options.length > 4);
   const q = query.trim().toLowerCase();
   const filtered = q
-    ? options.filter((o) => o.label.toLowerCase().includes(q))
+    ? options.filter(
+        (o) =>
+          o.label.toLowerCase().includes(q) ||
+          o.value.toLowerCase().includes(q),
+      )
     : options;
+
+  const customEntry =
+    allowCustom && q
+      ? formatCustom
+        ? formatCustom(query)
+        : { value: q, label: query.trim() }
+      : null;
+  const showCustomAdd =
+    !!customEntry &&
+    !options.some((o) => o.value.toLowerCase() === customEntry.value.toLowerCase());
+
+  function pick(nextVal: string) {
+    onChange(nextVal);
+    setOpen(false);
+    setQuery("");
+  }
 
   function renderLead(opt?: FilterPickerOption) {
     if (!opt) return null;
     if (opt.swatch) {
       return (
         <span
-          className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
+          className="filterSwatch"
           style={{ backgroundColor: opt.swatch }}
           aria-hidden="true"
         />
@@ -98,8 +124,18 @@ export function FilterPicker({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={msg(russian).search + "…"}
+              placeholder={customPlaceholder ?? msg(russian).search + "…"}
               autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (showCustomAdd && customEntry) {
+                    pick(customEntry.value);
+                  } else if (filtered.length > 0) {
+                    pick(filtered[0].value);
+                  }
+                }
+              }}
             />
           </div>
         )}
@@ -113,11 +149,7 @@ export function FilterPicker({
                 role="option"
                 aria-selected={active}
                 className={"folderPickerItem" + (active ? " active" : "")}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                  setQuery("");
-                }}
+                onClick={() => pick(opt.value)}
               >
                 {renderLead(opt)}
                 <span>{opt.label}</span>
@@ -125,7 +157,21 @@ export function FilterPicker({
               </button>
             );
           })}
-          {!filtered.length && <small className="folderPickerEmpty">—</small>}
+          {showCustomAdd && customEntry && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={false}
+              className="folderPickerItem"
+              onClick={() => pick(customEntry.value)}
+            >
+              <Plus aria-hidden="true" />
+              <span>{customEntry.label}</span>
+            </button>
+          )}
+          {!filtered.length && !showCustomAdd && (
+            <small className="folderPickerEmpty">—</small>
+          )}
         </div>
       </PopoverContent>
     </Popover>

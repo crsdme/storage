@@ -116,7 +116,8 @@ export function WorkspaceBody(props: {
 }) {
   const { db, lang, ru, m, activity, trash, focusPage, writing, busy, organizing, board, calendar } = props;
   const special = activity || trash || focusPage;
-  const multiView = !props.searching && !board && !calendar && !organizing && !props.filesPage && (!!props.current || props.view === "inbox");
+  const multiViewViews = new Set(["inbox", "stars", "today", "tasks"]);
+  const multiView = !props.searching && !board && !calendar && !organizing && !props.filesPage && (!!props.current || multiViewViews.has(props.view));
   const folderOptions: [string, string][] = [["inbox", msg(ru).inbox], ...db.folders.map(([k]): [string, string] => [k, props.pathLabel(k)])];
   const renderCardList = (asGrid: boolean, listGroups: readonly (readonly [number, Card[]])[], count: number) => (
     <CardListView
@@ -220,11 +221,7 @@ export function WorkspaceBody(props: {
           <div className="heading tracking-tight">
             <h1>{props.title}</h1>
             {!special && (
-              <button
-                className="primary"
-                disabled={writing}
-                onClick={props.onNewCard}
-              >
+              <button className="primary" disabled={writing} onClick={props.onNewCard}>
                 <Plus />
                 {m.newButton}
               </button>

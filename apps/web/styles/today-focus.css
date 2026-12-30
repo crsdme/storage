@@ -3,7 +3,7 @@
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--edge);
-  background: #111114;
+  background: var(--surface);
   display: grid;
   gap: 10px;
 }
@@ -20,7 +20,7 @@
   gap: 7px;
   font-size: 13px;
   font-weight: 550;
-  color: #e8e8ee;
+  color: var(--fg);
   text-transform: capitalize;
 }
 .todayFocusDate svg {
@@ -42,7 +42,7 @@
   gap: 4px;
 }
 .todayStat b {
-  color: #e4e4ec;
+  color: var(--fg);
   font-weight: 600;
 }
 .todayStat svg {
@@ -52,11 +52,11 @@
 }
 .todayStat.overdue,
 .todayStat.overdue b {
-  color: #e58b8b;
+  color: var(--ui-danger);
 }
 .todayStat.done,
 .todayStat.done b {
-  color: #86c99b;
+  color: #22c55e;
 }
 .todayProgressRow {
   display: flex;
@@ -67,13 +67,13 @@
   flex: 1;
   height: 4px;
   border-radius: 99px;
-  background: #ffffff14;
+  background: var(--chip-bg);
   overflow: hidden;
 }
 .todayProgressFill {
   height: 100%;
   border-radius: 99px;
-  background: #d4d4dc;
+  background: var(--blue);
   transition: width 180ms ease;
 }
 .todayProgressRow small {
@@ -108,13 +108,13 @@
   border-radius: 6px;
 }
 .todayCompactRow:hover {
-  background: #ffffff0a;
+  background: var(--hover);
 }
 .todayCompactRow button {
   flex: 1;
   text-align: left;
   font-size: 13px;
-  color: #e2e2e8;
+  color: var(--fg);
   justify-content: flex-start;
 }
 .todayCompactRow.done button {
@@ -125,8 +125,8 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: #08080ad9;
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(5px);
   display: grid;
   place-items: center;
 }
@@ -134,8 +134,10 @@
   width: min(420px, 90vw);
   padding: 22px 24px;
   border-radius: 14px;
-  border: 1px solid #ffffff1f;
-  background: #141417;
+  border: 1px solid var(--edge-strong);
+  background: var(--popover-bg);
+  color: var(--fg);
+  box-shadow: var(--ui-shadow);
   display: grid;
   gap: 10px;
 }
@@ -145,7 +147,7 @@
   gap: 8px;
   margin: 0;
   font-size: 15px;
-  color: #f3f3f6;
+  color: var(--fg);
 }
 .updateOverlayCard h4 svg {
   width: 17px;
@@ -155,18 +157,18 @@
 .updateOverlayCard p {
   margin: 0;
   font-size: 13px;
-  color: #d0d0d8;
+  color: var(--fg-soft);
 }
 .updateProgressTrack {
   height: 5px;
   border-radius: 99px;
-  background: #ffffff16;
+  background: var(--chip-bg);
   overflow: hidden;
 }
 .updateProgressFill {
   height: 100%;
   border-radius: 99px;
-  background: #e4e4ec;
+  background: var(--blue);
   transition: width 150ms ease;
 }
 .updateOverlayCard small {
@@ -186,7 +188,7 @@
   user-select: none;
 }
 .editorMore > summary:hover {
-  color: #e6e6eb;
+  color: var(--fg);
 }
 .editorMoreBody {
   display: grid;

@@ -123,15 +123,40 @@ export function SearchFilterPanel({
     })),
   ];
 
+  const commonExts = [
+    "pdf",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "svg",
+    "doc",
+    "docx",
+    "xls",
+    "xlsx",
+    "csv",
+    "txt",
+    "md",
+    "zip",
+    "mp4",
+    "mp3",
+    "json",
+  ];
+  const mergedExts = new Map<string, string>();
+  for (const [id, text] of fileTypes) mergedExts.set(id.toLowerCase(), text);
+  for (const ext of commonExts) {
+    if (!mergedExts.has(ext)) mergedExts.set(ext, "." + ext);
+  }
   const fileTypeOptions: FilterPickerOption[] = [
     { value: "", label: m.viewsAllTypes },
-    ...fileTypes.map(([id, text]) => ({
+    ...[...mergedExts.entries()].map(([id, text]) => ({
       value: id,
       label: text,
       icon: Paperclip,
     })),
   ];
-  if (filters.fileType && !fileTypes.some(([id]) => id === filters.fileType)) {
+  if (filters.fileType && !mergedExts.has(filters.fileType.toLowerCase())) {
     fileTypeOptions.push({
       value: filters.fileType,
       label: "." + filters.fileType,
@@ -242,6 +267,17 @@ export function SearchFilterPanel({
           options={fileTypeOptions}
           onChange={(v) => update("fileType", v)}
           russian={ru}
+          allowCustom
+          customPlaceholder={m.viewsCustomExtPlaceholder}
+          formatCustom={(raw) => {
+            const cleaned = raw
+              .trim()
+              .replace(/^\.+/, "")
+              .toLowerCase()
+              .replace(/[^a-z0-9_-]/g, "");
+            if (!cleaned) return null;
+            return { value: cleaned, label: "." + cleaned };
+          }}
         />
       </div>
 

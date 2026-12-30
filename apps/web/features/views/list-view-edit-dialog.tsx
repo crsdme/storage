@@ -15,6 +15,7 @@ import {
   type Language,
   type LibrarySchema,
   type ListViewDefinition,
+  type ListViewDueFilter,
   type ListViewKind,
 } from "../../../../packages/contracts";
 import {
@@ -106,6 +107,14 @@ export function ListViewEditDialog({
     };
   });
 
+  const dueOptions: FilterPickerOption[] = [
+    { value: "", label: m.viewsDueAll },
+    { value: "today", label: m.viewsDueToday, swatch: "#f59e0b" },
+    { value: "overdue", label: m.viewsDueOverdue, swatch: "#ef4444" },
+    { value: "upcoming", label: m.viewsDueUpcoming, swatch: "#3b82f6" },
+    { value: "none", label: m.viewsDueNone, swatch: "#71717a" },
+  ];
+
   const sortOptions: FilterPickerOption[] = [
     { value: "", label: m.sidebarDefault, icon: Sparkles },
     { value: "title", label: m.title, icon: ArrowDownAZ },
@@ -181,6 +190,21 @@ export function ListViewEditDialog({
               options={entityOptions}
               onChange={(v) => onUpdate({ entityTypeId: v || undefined })}
               russian={ru}
+              align="end"
+            />
+          </div>
+
+          <div className="viewCfgField">
+            <span>{m.viewsDueFilter}</span>
+            <FilterPicker
+              label={m.viewsDueFilter}
+              value={view.dueFilter ?? ""}
+              options={dueOptions}
+              onChange={(v) =>
+                onUpdate({ dueFilter: (v || undefined) as ListViewDueFilter | undefined })
+              }
+              russian={ru}
+              searchable={false}
               align="end"
             />
           </div>

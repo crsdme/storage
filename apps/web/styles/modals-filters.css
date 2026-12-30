@@ -296,11 +296,18 @@
   flex: none;
   color: var(--muted);
 }
-.folderPickerItem span {
+.folderPickerItem > span:not(.filterSwatch) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+.filterSwatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  display: inline-block;
 }
 .folderPickerCheck {
   color: var(--blue) !important;
