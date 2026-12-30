@@ -54,7 +54,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "today",
       name: ru ? "Сегодня" : "Today",
-      icon: "Sun",
+      icon: "sun",
       color: "#f59e0b",
       views: [
         {
@@ -77,7 +77,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "important",
       name: ru ? "Важное" : "Important",
-      icon: "Star",
+      icon: "star",
       color: "#eab308",
       views: [
         {
@@ -99,7 +99,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "tasks",
       name: ru ? "Задачи" : "Tasks",
-      icon: "CheckSquare",
+      icon: "check-square",
       color: "#3b82f6",
       views: [
         {
@@ -129,7 +129,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "board",
       name: ru ? "Доска" : "Board",
-      icon: "Columns3",
+      icon: "columns",
       color: "#8b5cf6",
       views: [
         {
@@ -152,7 +152,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "calendar",
       name: ru ? "Календарь" : "Calendar",
-      icon: "Calendar",
+      icon: "calendar",
       color: "#ec4899",
       views: [
         {
@@ -173,7 +173,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "notes",
       name: ru ? "Заметки" : "Notes",
-      icon: "FileText",
+      icon: "file-text",
       color: "#10b981",
       views: [
         {
@@ -195,7 +195,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "images",
       name: ru ? "С картинками" : "With images",
-      icon: "Image",
+      icon: "image",
       color: "#06b6d4",
       views: [
         {
@@ -210,7 +210,7 @@ export function listPresets(lang: "en" | "ru" = "en"): ListPreset[] {
     {
       id: "pdfs",
       name: ru ? "С PDF" : "With PDFs",
-      icon: "BookOpen",
+      icon: "book",
       color: "#f97316",
       views: [
         {

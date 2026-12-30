@@ -111,6 +111,7 @@ export function useQuickCapture(ctx: {
       body: notes,
       name: row?.[1] ?? "",
       parent: row?.[2] ?? parent ?? "",
+      ...(!row ? { presetViews: [] } : {}),
     });
     ctx.setModal("folder");
   };

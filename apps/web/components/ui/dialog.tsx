@@ -4,7 +4,12 @@ import { X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { Button } from "./button";
 
-export const Dialog = RadixDialog.Root;
+export function Dialog({
+  modal = false,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof RadixDialog.Root>) {
+  return <RadixDialog.Root modal={modal} {...props} />;
+}
 export const DialogTrigger = RadixDialog.Trigger;
 export const DialogClose = RadixDialog.Close;
 
@@ -14,30 +19,50 @@ export const DialogContent = React.forwardRef<
     hideClose?: boolean;
     closeLabel?: string;
   }
->(({ className, children, hideClose, closeLabel = "Close", ...props }, ref) => (
-  <RadixDialog.Portal>
-    <RadixDialog.Overlay className="ui-dialog-overlay" />
-    <RadixDialog.Content
-      ref={ref}
-      className={cn("ui-dialog-content", className)}
-      {...props}
-    >
-      {children}
-      {!hideClose && (
-        <RadixDialog.Close asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={closeLabel}
-            className="absolute top-3 right-3"
-          >
-            <X />
-          </Button>
-        </RadixDialog.Close>
-      )}
-    </RadixDialog.Content>
-  </RadixDialog.Portal>
-));
+>(({ className, children, hideClose, closeLabel = "Close", onInteractOutside, onPointerDownOutside, ...props }, ref) => {
+  const isPopperTarget = (target: EventTarget | null) =>
+    target instanceof Element && !!target.closest("[data-radix-popper-content-wrapper]");
+  return (
+    <RadixDialog.Portal>
+      <RadixDialog.Close asChild>
+        <div className="ui-dialog-overlay" aria-hidden="true" />
+      </RadixDialog.Close>
+      <RadixDialog.Content
+        ref={ref}
+        className={cn("ui-dialog-content", className)}
+        onPointerDownOutside={(e) => {
+          if (isPopperTarget(e.target)) {
+            e.preventDefault();
+            return;
+          }
+          onPointerDownOutside?.(e);
+        }}
+        onInteractOutside={(e) => {
+          if (isPopperTarget(e.target)) {
+            e.preventDefault();
+            return;
+          }
+          onInteractOutside?.(e);
+        }}
+        {...props}
+      >
+        {children}
+        {!hideClose && (
+          <RadixDialog.Close asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={closeLabel}
+              className="absolute top-3 right-3"
+            >
+              <X />
+            </Button>
+          </RadixDialog.Close>
+        )}
+      </RadixDialog.Content>
+    </RadixDialog.Portal>
+  );
+});
 DialogContent.displayName = "DialogContent";
 
 export function DialogHeader({

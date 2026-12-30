@@ -106,6 +106,13 @@ export const viewsEn = {
   viewsShowTodaySummary: "Daily progress bar",
   viewsPresetLabel: "Start from preset",
   viewsPresetBlank: "Blank list",
+  viewsEmptyTitle: "No views yet",
+  viewsEmptyDesc: "Add your first view to start organizing cards in this list.",
+  viewsAddFirstView: "Add first view",
+  viewsOrder: "Tab position",
+  viewsMoveLeft: "Move left",
+  viewsMoveRight: "Move right",
+  deleteListConfirm: "Delete list “{name}”? This action cannot be undone.",
   dropUploadFolder: "Drop files to upload to this folder",
   dropCreateCard: "Drop files to create a card",
 } as const;

@@ -80,7 +80,7 @@ export function useFolderActions(ctx: {
         }))
       )
         return;
-      if (!previous && presetViews?.length) {
+      if (!previous && presetViews !== undefined) {
         await ctx.change("saveListViews", { folder: k, views: presetViews });
       }
     } else
@@ -91,7 +91,7 @@ export function useFolderActions(ctx: {
             ? db.folderNotes
             : { ...db.folderNotes, [k]: notes },
         listViews:
-          !previous && presetViews?.length
+          !previous && presetViews !== undefined
             ? { ...(db.listViews ?? {}), [k]: presetViews }
             : db.listViews,
         folders: [

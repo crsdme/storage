@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import {
   ArrowDownAZ,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Columns3,
   FileText,
@@ -26,6 +28,7 @@ import {
 } from "../../../../packages/contracts";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogBody,
   DialogContent,
@@ -58,22 +61,28 @@ export const VIEW_KIND_LABELS: Record<ListViewKind, MessageKey> = {
 
 export function ListViewEditDialog({
   view,
+  viewIndex,
+  totalViews,
   canDelete,
   schema,
   lang,
   folderOptions,
   tags,
   onUpdate,
+  onMove,
   onDelete,
   onClose,
 }: {
   view: ListViewDefinition | null;
+  viewIndex?: number;
+  totalViews?: number;
   canDelete: boolean;
   schema?: LibrarySchema;
   lang: Language;
   folderOptions?: [string, string][];
   tags?: string[];
   onUpdate: (patch: Partial<ListViewDefinition>) => void;
+  onMove?: (dir: -1 | 1) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
@@ -274,23 +283,30 @@ export function ListViewEditDialog({
               <FilterPicker label={m.viewsTag} value={view.tagFilter ?? ""} options={tagOptions} onChange={(v) => onUpdate({ tagFilter: v || undefined })} russian={ru} align="end" />
             </div>
           )}
+          {onMove && totalViews !== undefined && totalViews > 1 && viewIndex !== undefined && (
+            <div className="viewCfgField">
+              <span>{m.viewsOrder}</span>
+              <div className="flex items-center gap-1.5">
+                <Button type="button" variant="ghost" size="icon-sm" title={m.viewsMoveLeft} disabled={viewIndex <= 0} onClick={() => onMove(-1)}>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </Button>
+                <span className="min-w-[42px] text-center text-[12px] text-[var(--muted)] tabular-nums">
+                  {viewIndex + 1} / {totalViews}
+                </span>
+                <Button type="button" variant="ghost" size="icon-sm" title={m.viewsMoveRight} disabled={viewIndex >= totalViews - 1} onClick={() => onMove(1)}>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="viewCfgField">
             <span>{m.viewsStarOnly}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={!!view.starOnly}
-              onChange={(e) => onUpdate({ starOnly: e.target.checked || undefined })}
-            />
+            <Checkbox checked={!!view.starOnly} onCheckedChange={(v) => onUpdate({ starOnly: v === true || undefined })} />
           </div>
           <div className="viewCfgField">
             <span>{m.viewsShowTodaySummary}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={!!view.showTodaySummary}
-              onChange={(e) => onUpdate({ showTodaySummary: e.target.checked || undefined })}
-            />
+            <Checkbox checked={!!view.showTodaySummary} onCheckedChange={(v) => onUpdate({ showTodaySummary: v === true || undefined })} />
           </div>
 
           {view.kind === "board" && groupProps.length > 0 && (
@@ -325,11 +341,9 @@ export function ListViewEditDialog({
               <div className="viewCfgColsList">
                 {allProps.map((p) => (
                   <label key={p.id} className="viewColCheck">
-                    <input
-                      type="checkbox"
-                      className="taskCheck"
+                    <Checkbox
                       checked={visibleCols.includes(p.id)}
-                      onChange={() => toggleColumn(p.id)}
+                      onCheckedChange={() => toggleColumn(p.id)}
                     />
                     <span>{p.name}</span>
                   </label>

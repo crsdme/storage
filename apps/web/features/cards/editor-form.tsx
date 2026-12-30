@@ -236,7 +236,7 @@ export function EditorForm({
                   onClick={() =>
                     update({
                       ...draft,
-                      presetViews: undefined,
+                      presetViews: [],
                       listIcon: "list",
                       listColor: "",
                     })

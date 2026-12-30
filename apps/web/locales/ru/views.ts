@@ -108,6 +108,13 @@ export const viewsRu: Record<keyof typeof viewsEn, string> = {
   viewsShowTodaySummary: "Сводка прогресса за день",
   viewsPresetLabel: "Создать из пресета",
   viewsPresetBlank: "Пустой список",
+  viewsEmptyTitle: "Пока нет видов",
+  viewsEmptyDesc: "Добавьте первый вид, чтобы настроить отображение карточек в этом списке.",
+  viewsAddFirstView: "Добавить первый вид",
+  viewsOrder: "Позиция вкладки",
+  viewsMoveLeft: "Сдвинуть влево",
+  viewsMoveRight: "Сдвинуть вправо",
+  deleteListConfirm: "Удалить список «{name}»? Это действие нельзя отменить.",
   dropUploadFolder: "Отпустите файлы, чтобы загрузить в эту папку",
   dropCreateCard: "Отпустите файлы, чтобы создать карточку",
 };

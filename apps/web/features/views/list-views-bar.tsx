@@ -24,35 +24,45 @@ export function ListViewsBar({
   lang,
   folderOptions,
   tags,
+  addOpen: controlledAddOpen,
+  onAddOpenChange,
   rightActions,
   onSelect,
   onSaveViews,
 }: {
   views: ListViewDefinition[];
-  activeId: string;
+  activeId?: string;
   schema?: LibrarySchema;
   lang: Language;
   folderOptions?: [string, string][];
   tags?: string[];
+  addOpen?: boolean;
+  onAddOpenChange?: (open: boolean) => void;
   rightActions?: React.ReactNode;
   onSelect: (id: string) => void;
   onSaveViews: (next: ListViewDefinition[]) => void;
 }) {
   const ru = lang === "ru";
   const m = msg(ru);
-  const [addOpen, setAddOpen] = useState(false);
+  const [internalAddOpen, setInternalAddOpen] = useState(false);
+  const addOpen = controlledAddOpen ?? internalAddOpen;
+  const setAddOpen = (v: boolean) => {
+    setInternalAddOpen(v);
+    onAddOpenChange?.(v);
+  };
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [tabMenu, setTabMenu] = useState<{
     view: ListViewDefinition;
     point: Point;
   } | null>(null);
   const [newName, setNewName] = useState("");
-  const [newKind, setNewKind] = useState<ListViewKind>("board");
+  const [newKind, setNewKind] = useState<ListViewKind>("list");
 
   const active = views.find((v) => v.id === activeId) ?? views[0];
-  const editingView = editingId
-    ? (views.find((v) => v.id === editingId) ?? null)
-    : null;
+  const editingIndex = editingId ? views.findIndex((v) => v.id === editingId) : -1;
+  const editingView = editingIndex >= 0 ? views[editingIndex] : null;
   const groupProps = groupableProperties(schema, lang, active?.entityTypeId);
 
   function addView() {
@@ -74,6 +84,27 @@ export function ListViewsBar({
     onSaveViews(views.map((v) => (v.id === id ? { ...v, ...patch } : v)));
   }
 
+  function moveView(id: string, dir: -1 | 1) {
+    const idx = views.findIndex((v) => v.id === id);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= views.length) return;
+    const next = [...views];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    onSaveViews(next);
+  }
+
+  function reorderView(fromId: string, toId: string) {
+    if (fromId === toId) return;
+    const fromIdx = views.findIndex((v) => v.id === fromId);
+    const toIdx = views.findIndex((v) => v.id === toId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...views];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onSaveViews(next);
+  }
+
   function duplicateView(src: ListViewDefinition) {
     const id = `view_${Math.random().toString(36).slice(2, 8)}`;
     const copy: ListViewDefinition = {
@@ -90,10 +121,9 @@ export function ListViewsBar({
   }
 
   function removeView(id: string) {
-    if (views.length <= 1) return;
     const rest = views.filter((v) => v.id !== id);
     onSaveViews(rest);
-    if (active?.id === id) onSelect(rest[0].id);
+    if (active?.id === id && rest[0]) onSelect(rest[0].id);
     if (editingId === id) setEditingId(null);
   }
 
@@ -105,9 +135,42 @@ export function ListViewsBar({
             key={v.id}
             type="button"
             role="tab"
+            draggable={views.length > 1}
             aria-selected={v.id === active?.id}
-            className={"listViewTab" + (v.id === active?.id ? " active" : "")}
+            className={
+              "listViewTab" +
+              (v.id === active?.id ? " active" : "") +
+              (dragOverId === v.id && draggedId !== v.id
+                ? " ring-1 ring-[var(--blue)]"
+                : "") +
+              (draggedId === v.id ? " opacity-50" : "")
+            }
             onClick={() => onSelect(v.id)}
+            onDragStart={(e) => {
+              setDraggedId(v.id);
+              e.dataTransfer.effectAllowed = "move";
+              e.dataTransfer.setData("application/x-storage-list-view", v.id);
+            }}
+            onDragOver={(e) => {
+              if (!draggedId || draggedId === v.id) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              if (dragOverId !== v.id) setDragOverId(v.id);
+            }}
+            onDragLeave={() => {
+              if (dragOverId === v.id) setDragOverId(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const from = draggedId || e.dataTransfer.getData("application/x-storage-list-view");
+              if (from) reorderView(from, v.id);
+              setDraggedId(null);
+              setDragOverId(null);
+            }}
+            onDragEnd={() => {
+              setDraggedId(null);
+              setDragOverId(null);
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
               setTabMenu({
@@ -207,30 +270,29 @@ export function ListViewsBar({
                 setTabMenu(null);
               },
             },
-            ...(views.length > 1
-              ? [
-                  {
-                    icon: Trash2,
-                    label: m.viewsDeleteView,
-                    danger: true,
-                    run: () => {
-                      removeView(tabMenu.view.id);
-                      setTabMenu(null);
-                    },
-                  },
-                ]
-              : []),
+            {
+              icon: Trash2,
+              label: m.viewsDeleteView,
+              danger: true,
+              run: () => {
+                removeView(tabMenu.view.id);
+                setTabMenu(null);
+              },
+            },
           ]}
         />
       )}
 
       <ListViewEditDialog
         view={editingView}
-        canDelete={views.length > 1}
+        viewIndex={editingIndex}
+        totalViews={views.length}
+        canDelete={true}
         schema={schema}
         lang={lang}
         folderOptions={folderOptions}
         tags={tags}
+        onMove={(dir) => editingView && moveView(editingView.id, dir)}
         onUpdate={(patch) => {
           if (!editingView) return;
           const clean =

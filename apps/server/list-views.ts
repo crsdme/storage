@@ -27,7 +27,7 @@ const listViewSchema = z.object({
 
 const saveListViewsInput = z.object({
   folder: z.string().trim().min(1).max(64),
-  views: z.array(listViewSchema).min(1).max(20),
+  views: z.array(listViewSchema).min(0).max(20),
 });
 
 export async function readListViews(tx: Transaction): Promise<ListViewsMap> {

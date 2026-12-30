@@ -1,5 +1,6 @@
+import { AlertTriangle, Trash2 } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
-import { getMessages } from "../locales";
+import { getMessages, t } from "../locales";
 import {
   Button,
   Dialog,
@@ -26,6 +27,7 @@ export function FolderDelete({
   close: () => void;
   remove: () => void;
 }) {
+  const ru = lang === "ru";
   const m = getMessages(lang);
   const label = m.deleteList;
 
@@ -40,13 +42,22 @@ export function FolderDelete({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{label}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Trash2 className="w-4 h-4 text-[var(--ui-danger)]" />
+            <span>{label}</span>
+          </DialogTitle>
         </DialogHeader>
-        <DialogBody>
-          <DialogDescription>{path}</DialogDescription>
+        <DialogBody className="gap-3">
+          <DialogDescription>
+            {t(ru, "deleteListConfirm", { name: path })}
+          </DialogDescription>
           {issue && (
-            <p role="alert" className="text-[12.5px] text-[var(--ui-danger)]">
-              {issue}
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-[var(--ui-danger)]/30 bg-[var(--ui-danger-soft)] px-3 py-2 text-[12.5px] text-[var(--ui-danger)]"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{issue}</span>
             </p>
           )}
         </DialogBody>
