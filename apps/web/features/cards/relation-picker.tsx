@@ -123,12 +123,12 @@ export function RelationPicker({
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="relPickerMenu"
+            className="folderPickerMenu relPickerMenu p-0"
             align="start"
             sideOffset={6}
             collisionPadding={12}
           >
-            <div className="relPickerSearch">
+            <div className="folderPickerSearch">
               <Search aria-hidden="true" />
               <input
                 type="text"
@@ -148,9 +148,9 @@ export function RelationPicker({
                 </button>
               )}
             </div>
-            <div className="relPickerList" role="listbox" aria-label={prop.name}>
+            <div className="folderPickerList" role="listbox" aria-label={prop.name}>
               {candidates.length === 0 ? (
-                <div className="relPickerEmpty">{m.cardsNoMatchingCards}</div>
+                <small className="folderPickerEmpty">{m.cardsNoMatchingCards}</small>
               ) : (
                 candidates.map((c) => {
                   const folder = folderMap.get(c.folder);

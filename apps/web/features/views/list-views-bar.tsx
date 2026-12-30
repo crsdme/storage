@@ -1,4 +1,4 @@
-import { msg } from "../../locales";
+import { msg, t } from "../../locales";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import { Copy, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import React, { useState } from "react";
@@ -10,6 +10,7 @@ import {
   type ListViewKind,
 } from "../../../../packages/contracts";
 import { Actions, type Point } from "../../components/commands";
+import { ConfirmDialog } from "../../components/confirm-dialog";
 import { groupableProperties } from "./view-utils";
 import {
   ListViewEditDialog,
@@ -51,6 +52,7 @@ export function ListViewsBar({
     onAddOpenChange?.(v);
   };
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ListViewDefinition | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [tabMenu, setTabMenu] = useState<{
@@ -275,7 +277,7 @@ export function ListViewsBar({
               label: m.viewsDeleteView,
               danger: true,
               run: () => {
-                removeView(tabMenu.view.id);
+                setPendingDelete(tabMenu.view);
                 setTabMenu(null);
               },
             },
@@ -301,9 +303,23 @@ export function ListViewsBar({
               : patch;
           updateView(editingView.id, clean);
         }}
-        onDelete={() => editingView && removeView(editingView.id)}
+        onDelete={() => editingView && setPendingDelete(editingView)}
         onClose={() => setEditingId(null)}
       />
+
+      {pendingDelete && (
+        <ConfirmDialog
+          ru={ru}
+          close={() => setPendingDelete(null)}
+          request={{
+            title: m.confirmDeleteViewTitle,
+            message: t(ru, "confirmDeleteViewBody", { name: pendingDelete.name }),
+            action: m.viewsDeleteView,
+            trash: true,
+            accept: () => removeView(pendingDelete.id),
+          }}
+        />
+      )}
     </div>
   );
 }

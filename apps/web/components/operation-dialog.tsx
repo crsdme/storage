@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "./confirm-dialog";
+import { Choice } from "./inputs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   Activity,
@@ -178,20 +179,19 @@ export function OperationDialog({
       {event && (
         <div className="reviewBody">
           {count > 1 ? (
-            <select
-              aria-label={msg(ru).operationCard}
-              value={selected}
-              onChange={(e) => {
+            <Choice
+              label={msg(ru).operationCard}
+              value={String(selected)}
+              options={(review?.events ?? []).map((ev) => [
+                String(ev.seq),
+                `#${ev.seq} · ${ev.name}`,
+              ])}
+              change={(v) => {
                 setPair(undefined);
-                select(Number(e.target.value));
+                select(Number(v));
               }}
-            >
-              {review?.events.map((e) => (
-                <option key={e.seq} value={e.seq}>
-                  #{e.seq} · {e.name}
-                </option>
-              ))}
-            </select>
+              align="start"
+            />
           ) : (
             <strong>{event.name}</strong>
           )}

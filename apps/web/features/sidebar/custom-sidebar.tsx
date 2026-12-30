@@ -1,4 +1,4 @@
-import { msg } from "../../locales";
+import { msg, t } from "../../locales";
 import {
   Eye,
   Link2 as LinkIcon,
@@ -226,6 +226,11 @@ export function CustomSidebar({
   const deleteLink = (linkId: string) =>
     saveConfig(deleteSidebarLink(cfg, linkId));
 
+  function confirmDeleteLink(id: string) {
+    const link = cfg.links.find((l) => l.id === id);
+    c.ask({ title: msg(ru).confirmDeleteLinkTitle, message: t(ru, "confirmDeleteLinkBody", { name: link?.label ?? "" }), action: msg(ru).delete, trash: true, accept: () => deleteLink(id) });
+  }
+
   return (
     <>
       <SidebarTopNav
@@ -314,23 +319,12 @@ export function CustomSidebar({
         onSetDropTarget={setDropTarget}
         onDropIntoSection={dropIntoSection}
         onEditSection={(section) => setSectionModal({ mode: "edit", section })}
-        onDeleteSection={(id) =>
-          saveConfig({
-            ...cfg,
-            sections: cfg.sections.filter((s) => s.id !== id),
-          })
-        }
-        onToggleCollapse={(id) =>
-          saveConfig({
-            ...cfg,
-            sections: cfg.sections.map((s) =>
-              s.id === id ? { ...s, collapsed: !s.collapsed } : s,
-            ),
-          })
-        }
-        onAddLinkToSection={(sectionId) =>
-          setLinkModal({ mode: "create", sectionId })
-        }
+        onDeleteSection={(id) => {
+          const sec = cfg.sections.find((s) => s.id === id);
+          c.ask({ title: msg(ru).confirmDeleteSectionTitle, message: t(ru, "confirmDeleteSectionBody", { name: sec?.name ?? "" }), action: msg(ru).delete, trash: true, accept: () => saveConfig({ ...cfg, sections: cfg.sections.filter((s) => s.id !== id) }) });
+        }}
+        onToggleCollapse={(id) => saveConfig({ ...cfg, sections: cfg.sections.map((s) => (s.id === id ? { ...s, collapsed: !s.collapsed } : s)) })}
+        onAddLinkToSection={(sectionId) => setLinkModal({ mode: "create", sectionId })}
         onOpenFolder={onGo}
         onOpenSearch={onOpenSearch}
         onOpenCard={c.openRelated}
@@ -338,7 +332,7 @@ export function CustomSidebar({
         onRemoveFromSection={removeItemFromSection}
         onHideView={(vk) => c.togglePref(`hide:${vk}` as keyof Preferences)}
         onEditLink={(link) => setLinkModal({ mode: "edit", link })}
-        onDeleteLink={deleteLink}
+        onDeleteLink={confirmDeleteLink}
         onMenu={setMenu}
       />
       <StandaloneLinksBlock
@@ -348,7 +342,7 @@ export function CustomSidebar({
         onAddLink={() => setLinkModal({ mode: "create" })}
         onOpenLink={openLink}
         onEditLink={(link) => setLinkModal({ mode: "edit", link })}
-        onDeleteLink={deleteLink}
+        onDeleteLink={confirmDeleteLink}
         onMenu={setMenu}
       />
       {menu && (

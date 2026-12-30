@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Save } from "lucide-react";
 import type { FocusData } from "../../../../packages/contracts";
 import { msg, t } from "../../locales";
+import { Choice } from "../../components/inputs";
 import {
   Button,
   Checkbox,
@@ -12,11 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "../../components/ui";
 
 const GOAL_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
@@ -72,35 +68,26 @@ export function FocusGoalModal({
         </DialogHeader>
         <DialogBody>
           <Field label={m.focusDailyGoal}>
-            <Select value={String(goal)} onValueChange={(v) => setGoal(Number(v))}>
-              <SelectTrigger aria-label={m.focusDailyGoal}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {GOAL_OPTIONS.map((mins) => (
-                  <SelectItem key={mins} value={String(mins)}>
-                    {goalLabel(mins, ru)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Choice
+              label={m.focusDailyGoal}
+              value={String(goal)}
+              options={GOAL_OPTIONS.map((mins) => [String(mins), goalLabel(mins, ru)])}
+              change={(v) => setGoal(Number(v))}
+              searchable={false}
+              align="start"
+            />
           </Field>
           <Field label={m.focusClearDailyProgressAt}>
-            <Select
+            <Choice
+              label={m.focusClearDailyProgressAt}
               value={String(resetHour)}
-              onValueChange={(v) => setResetHour(Number(v))}
-            >
-              <SelectTrigger aria-label={m.focusClearDailyProgressAt}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 24 }, (_, h) => (
-                  <SelectItem key={h} value={String(h)}>
-                    {`${String(h).padStart(2, "0")}:00`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              options={Array.from({ length: 24 }, (_, h) => [
+                String(h),
+                `${String(h).padStart(2, "0")}:00`,
+              ])}
+              change={(v) => setResetHour(Number(v))}
+              align="start"
+            />
           </Field>
           <label className="flex items-center gap-2.5 text-[13px] cursor-pointer pt-1">
             <Checkbox

@@ -175,12 +175,12 @@ export function OptionPicker({
           </button>
         </PopoverTrigger>
         <PopoverContent
-          className="optPickerMenu"
+          className="folderPickerMenu p-0"
           align="start"
           sideOffset={6}
           collisionPadding={12}
         >
-          <div className="relPickerSearch">
+          <div className="folderPickerSearch">
             <Search aria-hidden="true" />
             <input
               type="text"
@@ -207,16 +207,16 @@ export function OptionPicker({
               </button>
             )}
           </div>
-          <div className="relPickerList" role="listbox" aria-label={label}>
+          <div className="folderPickerList" role="listbox" aria-label={label}>
             {!multiple && value.length > 0 && !query.trim() && (
               <button
                 type="button"
                 role="option"
                 aria-selected={false}
-                className="ui-color-item optClearItem"
+                className="folderPickerItem"
                 onClick={() => toggleValue("")}
               >
-                <span className="ui-color-item-label">{clearLabel}</span>
+                <span>{clearLabel}</span>
               </button>
             )}
             {filtered.map((opt) => {
@@ -227,18 +227,18 @@ export function OptionPicker({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className={"ui-color-item" + (selected ? " is-selected" : "")}
+                  className={"folderPickerItem" + (selected ? " active" : "")}
                   onClick={() => toggleValue(opt.value)}
                 >
                   {opt.color && (
                     <span
-                      className="ui-color-swatch"
+                      className="filterSwatch"
                       style={{ backgroundColor: colorPalette[opt.color][0] }}
                       aria-hidden="true"
                     />
                   )}
-                  <span className="ui-color-item-label">{opt.label}</span>
-                  {selected && <Check className="ui-color-check" aria-hidden="true" />}
+                  <span>{opt.label}</span>
+                  {selected && <Check className="folderPickerCheck" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -247,19 +247,19 @@ export function OptionPicker({
                 type="button"
                 role="option"
                 aria-selected={false}
-                className="ui-color-item"
+                className="folderPickerItem"
                 onClick={() => {
                   onChange([...value, trimmedQuery]);
                   setQuery("");
                 }}
               >
-                <span className="ui-color-item-label">
+                <span>
                   + {isTags ? `#${trimmedQuery}` : trimmedQuery}
                 </span>
               </button>
             )}
             {filtered.length === 0 && !canQuickCreate && (
-              <div className="relPickerEmpty">{emptyLabel}</div>
+              <small className="folderPickerEmpty">{emptyLabel}</small>
             )}
           </div>
         </PopoverContent>

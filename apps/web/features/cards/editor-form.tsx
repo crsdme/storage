@@ -287,6 +287,7 @@ export function EditorForm({
             </span>
             <Choice
               folder
+              align="end"
               label={m.parentFolder}
               value={draft.parent || ""}
               options={[

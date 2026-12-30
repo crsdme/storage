@@ -63,6 +63,7 @@ export function SettingsSchema({
     baseSchema.entityTypes[0]?.id ?? "task",
   );
   const [saving, setSaving] = useState(false);
+  const [pendingProp, setPendingProp] = useState<PropertyDefinition | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<{ text: string; err?: boolean } | null>(null);
   const [newOptionByProp, setNewOptionByProp] = useState<Record<string, string>>({});
@@ -298,7 +299,7 @@ export function SettingsSchema({
                 }
                 onUpdate={(patch) => updateProp(prop.id, patch)}
                 onMove={(delta) => moveProp(idx, delta)}
-                onRemove={() => removeProp(prop.id)}
+                onRemove={() => setPendingProp(prop)}
                 onAddOption={() => addOption(prop)}
                 onRemoveOption={(optId) => removeOption(prop, optId)}
               />
@@ -341,6 +342,34 @@ export function SettingsSchema({
                 {m.cancel}
               </Button>
               <Button variant="danger" onClick={removeActiveType}>
+                {m.delete}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+      {pendingProp && (
+        <Dialog open onOpenChange={(open) => !open && setPendingProp(null)}>
+          <DialogContent closeLabel={m.close}>
+            <DialogHeader>
+              <DialogTitle>{m.confirmDeletePropTitle}</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>
+                {t(ru, "confirmDeletePropBody", { name: pendingProp.name })}
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setPendingProp(null)}>
+                {m.cancel}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  removeProp(pendingProp.id);
+                  setPendingProp(null);
+                }}
+              >
                 {m.delete}
               </Button>
             </DialogFooter>

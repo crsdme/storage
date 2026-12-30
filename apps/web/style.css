@@ -9,3 +9,27 @@
 @import "./styles/ui-kit.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "./";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-popover: var(--popover-bg);
+  --color-input: var(--input-bg);
+  --color-subtle: var(--subtle-bg);
+  --color-chip: var(--chip-bg);
+  --color-hover: var(--hover);
+  --color-active: var(--active-bg);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-muted: var(--muted);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-accent: var(--blue);
+  --color-accent-soft: var(--ui-accent-soft);
+  --color-primary: var(--primary-bg);
+  --color-primary-fg: var(--primary-fg);
+  --color-danger: var(--ui-danger);
+  --color-danger-soft: var(--ui-danger-soft);
+}
