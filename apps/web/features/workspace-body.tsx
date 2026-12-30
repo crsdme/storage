@@ -60,7 +60,7 @@ export function WorkspaceBody(props: {
   calendar: boolean;
   selectedDay: string;
   activity: boolean; trash: boolean; focusPage: boolean;
-  focusView?: React.ReactNode; tasksModeBar?: React.ReactNode; trashView?: React.ReactNode;
+  focusView?: React.ReactNode; trashView?: React.ReactNode;
   showingDuplicates: boolean;
   duplicates: Map<Card["id"], string>;
   rows: Card[];
@@ -237,7 +237,6 @@ export function WorkspaceBody(props: {
               </button>
             </div>
           )}
-          {props.tasksModeBar}
           {props.filesPage && (
             <div className="fileModes stickyBar">
               <button

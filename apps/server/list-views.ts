@@ -12,6 +12,7 @@ const listViewSchema = z.object({
   name: z.string().trim().min(1).max(64),
   kind: z.enum(listViewKinds),
   entityTypeId: z.string().trim().min(1).max(64).optional(),
+  folderFilter: z.string().trim().min(1).max(64).optional(),
   dueFilter: z.enum(["today", "overdue", "upcoming", "none"]).optional(),
   groupBy: z.string().trim().min(1).max(64).optional(),
   sortBy: z.string().trim().min(1).max(64).optional(),

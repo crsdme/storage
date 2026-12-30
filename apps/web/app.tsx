@@ -1,4 +1,3 @@
-import { msg } from "./locales";
 import type React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -225,12 +224,6 @@ function AppShell() {
             trash={derived.trash}
             focusPage={derived.focusPage}
             focusView={<FocusView focus={c.focusTimer} cards={db.items} onOpenCard={c.openRelated} lang={c.lang} ru={derived.ru} />}
-            tasksModeBar={c.view === "tasks" && !derived.searching ? (
-              <div className="fileModes">
-                <button type="button" aria-pressed={c.tasksMode === "all"} onClick={() => c.setTasksMode("all")}>{msg(derived.ru).allTasks}</button>
-                <button type="button" aria-pressed={c.tasksMode === "unsorted"} onClick={() => c.setTasksMode("unsorted")}>{msg(derived.ru).unsorted}{derived.unsortedTasksCount > 0 ? ` (${derived.unsortedTasksCount})` : ""}</button>
-              </div>
-            ) : null}
             trashView={<TrashView />}
             showingDuplicates={derived.showingDuplicates}
             duplicates={derived.duplicates}

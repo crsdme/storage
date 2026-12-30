@@ -8,6 +8,7 @@ export type ListViewDefinition = {
   name: string;
   kind: ListViewKind;
   entityTypeId?: string;
+  folderFilter?: string;
   dueFilter?: ListViewDueFilter;
   groupBy?: string;
   sortBy?: string;

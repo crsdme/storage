@@ -22,6 +22,7 @@ export function ListViewsBar({
   activeId,
   schema,
   lang,
+  folderOptions,
   rightActions,
   onSelect,
   onSaveViews,
@@ -30,6 +31,7 @@ export function ListViewsBar({
   activeId: string;
   schema?: LibrarySchema;
   lang: Language;
+  folderOptions?: [string, string][];
   rightActions?: React.ReactNode;
   onSelect: (id: string) => void;
   onSaveViews: (next: ListViewDefinition[]) => void;
@@ -225,6 +227,7 @@ export function ListViewsBar({
         canDelete={views.length > 1}
         schema={schema}
         lang={lang}
+        folderOptions={folderOptions}
         onUpdate={(patch) => {
           if (!editingView) return;
           const clean =

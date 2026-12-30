@@ -87,6 +87,7 @@ export function ListMultiView({
         activeId={activeView.id}
         schema={db.schema}
         lang={lang}
+        folderOptions={folderOptions}
         rightActions={rightActions}
         onSelect={selectView}
         onSaveViews={saveViews}

@@ -57,7 +57,7 @@ export function useAppController(initial: Snapshot) {
     error, setErrorState, popup, setPopup: pop, settingsPage, setSettingsPage: choosePage,
     selectedId, setSelectedId, q, setQ, searchFilters, setSearchFilters,
     filtersOpen, setFiltersOpen, modal, setModal, side, setSide,
-    quick, setQuick, tasksMode, setTasksMode, busy, setBusy, dragging, setDragging,
+    quick, setQuick, busy, setBusy, dragging, setDragging,
   } = uiStore;
   const showToast = useToastStore.getState().showToast;
   const setError = (msgText: string) => {
@@ -138,7 +138,6 @@ export function useAppController(initial: Snapshot) {
     selectedDay,
     today,
     now,
-    tasksMode,
     onError: setError,
   });
 
@@ -377,7 +376,7 @@ export function useAppController(initial: Snapshot) {
 
   return {
     desktop, prefs, lang, setLang, error, setError, m, db, inboxInfo, today, focusTimer,
-    tasksMode, setTasksMode, copyIds, copyAiContext,
+    copyIds, copyAiContext,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
     setFolderDeletion, reviewSeq, reviewEvent,
     confirmation, ask, missingDestination, setMissingDestination, original,

@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../components/ui";
+import { Choice } from "../../components/inputs";
 import { FilterPicker, type FilterPickerOption } from "../../components/filter-picker";
 import { getEntityTypes } from "../../lib/entity-types";
 import { resolvePropertyVisual } from "../../lib/property-defaults";
@@ -52,6 +53,7 @@ export function ListViewEditDialog({
   canDelete,
   schema,
   lang,
+  folderOptions,
   onUpdate,
   onDelete,
   onClose,
@@ -60,6 +62,7 @@ export function ListViewEditDialog({
   canDelete: boolean;
   schema?: LibrarySchema;
   lang: Language;
+  folderOptions?: [string, string][];
   onUpdate: (patch: Partial<ListViewDefinition>) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -193,6 +196,26 @@ export function ListViewEditDialog({
               align="end"
             />
           </div>
+
+          {folderOptions && folderOptions.length > 0 && (
+            <div className="viewCfgField">
+              <span>{m.fileViewList}</span>
+              <Choice
+                label={m.fileViewList}
+                value={view.folderFilter ?? ""}
+                options={[
+                  ["", m.viewsAllLists],
+                  ...folderOptions.map(([k, label]): [string, string] => [
+                    k,
+                    k === "inbox" ? m.viewsUnsortedInbox : label,
+                  ]),
+                ]}
+                change={(v) => onUpdate({ folderFilter: v || undefined })}
+                folder
+                align="end"
+              />
+            </div>
+          )}
 
           <div className="viewCfgField">
             <span>{m.viewsDueFilter}</span>

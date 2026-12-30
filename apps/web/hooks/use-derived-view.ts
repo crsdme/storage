@@ -32,7 +32,6 @@ export function useDerivedView({
   selectedDay,
   today,
   now,
-  tasksMode = "all",
   onError,
 }: {
   db: Snapshot;
@@ -46,7 +45,6 @@ export function useDerivedView({
   selectedDay: string;
   today: string;
   now: number;
-  tasksMode?: "all" | "unsorted";
   onError: (msg: string) => void;
 }) {
   const { folders, items } = db;
@@ -167,7 +165,7 @@ export function useDerivedView({
       focus: false,
       duplicates: duplicates.has(x.id),
       stars: x.star,
-      tasks: x.type === 31 && (tasksMode !== "unsorted" || x.folder === "inbox"),
+      tasks: x.type === 31,
       board: x.type === 31,
       files: x.files.length > 0,
     })[v] ?? x.folder === v;
@@ -270,7 +268,6 @@ export function useDerivedView({
     query,
     ranks,
     filter,
-    tasksMode,
     viewOrder,
     folderIndex,
     lang,
@@ -289,10 +286,6 @@ export function useDerivedView({
         ] as const);
   }, [isToday, rows, today]);
 
-  const unsortedTasksCount = useMemo(
-    () => items.filter((x) => x.type === 31 && x.folder === "inbox").length,
-    [items],
-  );
   const { alarms, past, upcoming } = useMemo(() => {
     const list = items
       .filter((x): x is Card & { remind: string } => !!x.remind && !x.done)
@@ -358,7 +351,6 @@ export function useDerivedView({
     trash,
     duplicates,
     showingDuplicates,
-    unsortedTasksCount,
     matches,
     rows,
     groups,

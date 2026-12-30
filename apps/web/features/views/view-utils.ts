@@ -86,6 +86,10 @@ export function filterAndSortForView(
     ? cards.filter((c) => resolveEntityTypeId(c) === view.entityTypeId)
     : cards;
 
+  if (view.folderFilter) {
+    list = list.filter((c) => c.folder === view.folderFilter);
+  }
+
   if (view.dueFilter) {
     const today = day();
     list = list.filter((c) => {

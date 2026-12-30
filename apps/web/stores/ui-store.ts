@@ -17,7 +17,6 @@ export type UiStore = {
   modal: string;
   side: boolean;
   quick: string;
-  tasksMode: "all" | "unsorted";
   settingsPage: SettingsPage;
   busy: boolean;
   dragging: boolean;
@@ -31,7 +30,6 @@ export type UiStore = {
   setModal: (next: Updater<string>) => void;
   setSide: (next: Updater<boolean>) => void;
   setQuick: (next: Updater<string>) => void;
-  setTasksMode: (next: Updater<"all" | "unsorted">) => void;
   setSettingsPage: (next: Updater<SettingsPage>) => void;
   setBusy: (next: Updater<boolean>) => void;
   setDragging: (next: Updater<boolean>) => void;
@@ -48,7 +46,6 @@ export const useUiStore = create<UiStore>((set) => ({
   modal: "",
   side: typeof innerWidth !== "undefined" ? innerWidth > 960 : true,
   quick: "",
-  tasksMode: "all",
   settingsPage: "general",
   busy: false,
   dragging: false,
@@ -64,8 +61,6 @@ export const useUiStore = create<UiStore>((set) => ({
   setModal: (next) => set((s) => ({ modal: resolve(next, s.modal) })),
   setSide: (next) => set((s) => ({ side: resolve(next, s.side) })),
   setQuick: (next) => set((s) => ({ quick: resolve(next, s.quick) })),
-  setTasksMode: (next) =>
-    set((s) => ({ tasksMode: resolve(next, s.tasksMode) })),
   setSettingsPage: (next) =>
     set((s) => ({ settingsPage: resolve(next, s.settingsPage) })),
   setBusy: (next) => set((s) => ({ busy: resolve(next, s.busy) })),
