@@ -143,11 +143,15 @@ export function FileViewControls({
     }
   }
 
+  const segBtn =
+    "min-h-7 px-2 py-1 rounded-[7px] border-0 bg-transparent text-muted text-[12px] gap-[5px] hover:text-fg hover:bg-hover aria-pressed:text-fg aria-pressed:bg-active";
+
   return (
-    <div className="fileViewControls">
-      <div className="fileSegment" role="group" aria-label={m.fileSortBy}>
+    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileSortBy}>
         <button
           type="button"
+          className={segBtn}
           disabled={disabled}
           aria-pressed={prefs.sort === "name"}
           aria-label={
@@ -167,6 +171,7 @@ export function FileViewControls({
         </button>
         <button
           type="button"
+          className={segBtn}
           disabled={disabled}
           aria-pressed={prefs.sort === "size"}
           aria-label={
@@ -185,9 +190,10 @@ export function FileViewControls({
           {prefs.sort === "size" && <DirIcon size={13} />}
         </button>
       </div>
-      <div className="fileSegment" role="group" aria-label={m.fileViewMode}>
+      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileViewMode}>
         <button
           type="button"
+          className={segBtn}
           disabled={disabled}
           aria-pressed={prefs.mode === "grid"}
           aria-label={m.fileViewGrid}
@@ -198,6 +204,7 @@ export function FileViewControls({
         </button>
         <button
           type="button"
+          className={segBtn}
           disabled={disabled}
           aria-pressed={prefs.mode === "list"}
           aria-label={m.fileViewList}

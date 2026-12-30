@@ -1,6 +1,6 @@
 {
   "name": "storage",
-  "version": "0.10.0-alpha.26",
+  "version": "0.10.0-alpha.27",
   "description": "",
   "scripts": {
     "check": "node scripts/check.mjs",

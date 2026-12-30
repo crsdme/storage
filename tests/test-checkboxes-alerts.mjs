@@ -49,7 +49,7 @@ try {
 
   // 2. Details panel checkbox (stays in sync with list)
   await taskRow.locator(".entry").click();
-  const detailCheck = p.locator('.detail header .taskCheck[role="checkbox"]');
+  const detailCheck = p.locator('.detail [role="checkbox"]').first();
   await detailCheck.waitFor();
   assert.equal(await detailCheck.getAttribute("data-state"), "checked");
   const checkedDetail = await readBox(detailCheck);

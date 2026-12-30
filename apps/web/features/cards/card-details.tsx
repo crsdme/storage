@@ -4,6 +4,7 @@ import { repeatName } from "../../components/repeat-field";
 import { Pin, X, User, Clock3, Ellipsis, Pencil } from "lucide-react";
 import type { useDesktop } from "../../components/desktop";
 import { RightPanelGrip } from "../../components/ui";
+import { ListIconGlyph } from "../../components/list-meta-picker";
 import { msg, cardTypeLabel, getMessages } from "../../locales";
 import { useLibrary } from "../../contexts/library-context";
 import { findEntityType } from "../../lib/entity-types";
@@ -42,7 +43,6 @@ export function CardDetails({
   lang,
   modified,
   reminderTime,
-  mark,
   star,
   steps,
   attachments,
@@ -70,7 +70,7 @@ export function CardDetails({
     <aside className={"detail" + (closing ? " closing" : "")}>
       <RightPanelGrip label={msg(ru).cardsDetailsWidth} />
       <header>
-        {mark}
+        <ListIconGlyph icon={entityType?.icon} color={entityType?.color} />
         {entityType?.name ?? cardTypeLabel(lang, x.type)}
         <div className="actions">
           {star}

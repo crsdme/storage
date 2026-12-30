@@ -244,7 +244,10 @@ export function FileTilesGrid({
           <div
             key={`folder:${folder.id}`}
             data-file-folder-id={folder.id}
-            className={`fileTileFolder${over === folder.id ? " dropHere" : ""}`}
+            className={
+              "relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
+              (over === folder.id ? "bg-accent-soft border-accent/60" : "")
+            }
             draggable={!lock}
             onDragStart={(e) => {
               draggedFolder.current = folder;
@@ -287,11 +290,11 @@ export function FileTilesGrid({
               onClick={() => onSelectFolder(folder.id)}
             >
               <span>
-                <Folder />
+                <Folder className="!w-[34px] !h-[34px] text-[#91aedb]" />
               </span>
               <strong title={folder.name}>{folder.name}</strong>
-              <div className="fileTileMeta">
-                <small>{folderCountLabel(count, ru)}</small>
+              <div className="flex items-center justify-between gap-1.5 mt-[3px] min-w-0">
+                <small className="!mt-0 min-w-0">{folderCountLabel(count, ru)}</small>
               </div>
             </button>
           </div>
@@ -305,7 +308,10 @@ export function FileTilesGrid({
           <div
             key={key}
             data-file-key={key}
-            className={selected ? "selected" : undefined}
+            className={
+              "relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
+              (selected ? "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--blue)]" : "")
+            }
             draggable={!lock}
             onDragStart={(e) => {
               dragged.current =
@@ -365,14 +371,14 @@ export function FileTilesGrid({
               </span>
               <strong title={file.name}>{file.name}</strong>
               {(card.name !== file.name || hasKnownSize(file.size)) && (
-                <div className="fileTileMeta">
+                <div className="flex items-center justify-between gap-1.5 mt-[3px] min-w-0">
                   {card.name !== file.name ? (
-                    <small title={card.name}>{card.name}</small>
+                    <small className="!mt-0 min-w-0" title={card.name}>{card.name}</small>
                   ) : (
                     <span />
                   )}
                   {hasKnownSize(file.size) && (
-                    <small className="fileTileSize">
+                    <small className="!mt-0 shrink-0 tabular-nums">
                       {formatFileSize(file.size, ru)}
                     </small>
                   )}

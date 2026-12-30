@@ -61,7 +61,7 @@ export function FileListView({
   );
   if (!folders.length && !entries.length) return null;
   return (
-    <div className="fileList" role="list">
+    <div className="flex flex-col mt-2.5 border border-edge rounded-[11px] bg-surface overflow-hidden min-w-0" role="list">
       {folders.map((folder) => (
         <button
           key={`folder:${folder.id}`}
@@ -70,7 +70,10 @@ export function FileListView({
           role="listitem"
           disabled={lock}
           draggable={!lock}
-          className={`fileListFolderRow${over === folder.id ? " dropHere" : ""}`}
+          className={
+            "flex items-center gap-2.5 w-full min-w-0 px-2.5 py-2 border-0 border-b border-edge last:border-b-0 rounded-none text-left cursor-grab hover:bg-[var(--row-hover)] " +
+            (over === folder.id ? "bg-accent-soft text-accent" : "bg-transparent")
+          }
           onClick={() => onSelectFolder(folder.id)}
           onContextMenu={(e) => {
             if (lock) return;
@@ -106,9 +109,9 @@ export function FileListView({
             }
           }}
         >
-          <Folder size={16} />
-          <span title={folder.name}>{folder.name}</span>
-          <small>{counts.get(folder.id) ?? 0}</small>
+          <Folder size={16} className="text-[#91aedb] shrink-0" />
+          <span className="flex-1 min-w-0 truncate" title={folder.name}>{folder.name}</span>
+          <small className="text-muted shrink-0 tabular-nums">{counts.get(folder.id) ?? 0}</small>
         </button>
       ))}
       {visible.map((entry) => {
@@ -121,7 +124,10 @@ export function FileListView({
             key={key}
             data-file-key={key}
             role="listitem"
-            className={`fileListRow${selected ? " selected" : ""}`}
+            className={
+              "[content-visibility:auto] [contain-intrinsic-size:46px] flex items-center justify-between gap-2 px-2.5 py-[5px] border-b border-edge last:border-b-0 min-w-0 hover:bg-[var(--row-hover)] " +
+              (selected ? "bg-[var(--row-active)]" : "")
+            }
             draggable={!lock}
             onDragStart={(e) => {
               dragged.current =
@@ -148,7 +154,7 @@ export function FileListView({
           >
             <button
               type="button"
-              className="fileListMain"
+              className="flex items-center gap-2.5 flex-1 min-w-0 py-1 px-0.5 border-0 bg-transparent text-left cursor-grab"
               title={file.name}
               disabled={lock}
               onClick={(e) => {
@@ -173,21 +179,21 @@ export function FileListView({
                 }
               }}
             >
-              <span className="fileListThumb">
+              <span className="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-md bg-subtle overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:pointer-events-none [&_svg]:w-4 [&_svg]:h-4 [&_svg]:text-[#8096bc]">
                 {canPreview(file, token) ? (
                   <AttachmentImage file={file} token={token} />
                 ) : (
                   <File />
                 )}
               </span>
-              <span className="fileListText">
-                <strong title={file.name}>{file.name}</strong>
+              <span className="flex flex-col min-w-0 flex-1">
+                <strong className="block truncate text-[13px] font-medium" title={file.name}>{file.name}</strong>
                 {card.name !== file.name && (
-                  <small title={card.name}>{card.name}</small>
+                  <small className="block truncate text-[11.5px] text-muted mt-px" title={card.name}>{card.name}</small>
                 )}
               </span>
             </button>
-            <span className="fileListSize">{sizeText}</span>
+            <span className="text-muted text-[12px] tabular-nums whitespace-nowrap text-right min-w-[58px] max-[1020px]:min-w-[48px]">{sizeText}</span>
           </div>
         );
       })}

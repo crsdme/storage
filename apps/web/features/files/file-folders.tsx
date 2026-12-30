@@ -247,7 +247,7 @@ export function FileFolders({
 
   return (
     <div
-      className="fileFolders"
+      className="min-w-0 min-h-[calc(100%-56px)]"
       onContextMenu={(e) => {
         if (lock) return;
         if (
@@ -272,7 +272,7 @@ export function FileFolders({
           e.target.value = "";
         }}
       />
-      <div className="fileToolbar">
+      <div className="flex items-center justify-between gap-2 flex-wrap my-2.5 mb-3 min-w-0">
         <div
           className="filePath"
           role="group"
@@ -281,7 +281,7 @@ export function FileFolders({
           {crumb("", root)}
           {path(current).map((f) => crumb(f.id, f.name))}
         </div>
-        <div className="fileToolbarRight">
+        <div className="ml-auto flex items-center gap-1.5 flex-wrap min-w-0">
           <FileViewControls
             prefs={prefs}
             ru={ru}
@@ -290,7 +290,7 @@ export function FileFolders({
           />
           <button
             type="button"
-            className="fileAddButton"
+            className="inline-flex items-center justify-center min-h-8 min-w-8 p-1.5 rounded-[9px] border border-edge bg-surface text-muted hover:text-fg hover:border-edge-strong"
             disabled={lock}
             aria-label={msg(ru).filesFolderActions}
             title={msg(ru).filesNewFolderAddFiles}

@@ -2,7 +2,6 @@
 @import "./styles/details.css" layer(components);
 @import "./styles/views.css" layer(components);
 @import "./styles/files-trash.css" layer(components);
-@import "./styles/files-view.css" layer(components);
 @import "./styles/inline-details.css" layer(components);
 @import "./styles/focus.css" layer(components);
 @import "./styles/polish.css" layer(components);
