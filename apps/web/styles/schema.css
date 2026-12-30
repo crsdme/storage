@@ -1,20 +1,21 @@
 .dateMenu.withTime {
   width: auto;
+  min-width: 416px;
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: 12px;
 }
 .dateCalendarPane {
-  width: 262px;
+  width: 268px;
   flex: none;
 }
 .timeRail {
-  width: 112px;
+  width: 118px;
   flex: none;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--edge);
-  padding-left: 10px;
+  padding-left: 12px;
 }
 .timeRailHead {
   display: flex;

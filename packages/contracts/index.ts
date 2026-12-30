@@ -7,7 +7,6 @@ export * from "./schema";
 export * from "./views";
 export * from "./sidebar";
 export * from "./ipc";
-export * from "./zod-schemas";
 
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";

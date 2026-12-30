@@ -2,7 +2,6 @@ import { msg } from "../locales";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui";
 import { DayPicker } from "react-day-picker";
-import "react-day-picker/style.css";
 import { enUS, ru } from "date-fns/locale";
 import {
   Bell,

@@ -1,6 +1,5 @@
-import { msg } from "../../locales";
 import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type {
   Card,
   LabelColor,
@@ -10,8 +9,10 @@ import type {
   PropertyDefinition,
 } from "../../../../packages/contracts";
 import { labelColors } from "../../../../packages/contracts";
+import { msg } from "../../locales";
 import { Choice, DateField } from "../../components/inputs";
 import { ColorDot, colorName } from "../../components/color-label";
+import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import { CardMark } from "../cards/card-mark";
 import { PROP_ICONS, TextPropInput } from "../cards/card-property-controls";
 import {
@@ -19,6 +20,29 @@ import {
   readPropValue,
   writePropValue,
 } from "./view-utils";
+
+function ReadBtn({
+  label,
+  className,
+  onClick,
+  children,
+}: {
+  label: string;
+  className?: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={className ? `tableCellRead ${className}` : "tableCellRead"}
+      aria-label={label}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function TableView({
   cards,
@@ -44,6 +68,15 @@ export function TableView({
   onSort: (propId: string) => void;
 }) {
   const ru = lang === "ru";
+  const [activeCell, setActiveCell] = useState<string | null>(null);
+  const { limit, hasMore, sentinelRef } = useProgressiveSlice(
+    cards,
+    `${view.id}:${cards.length}`,
+    60,
+  );
+  const visibleCards = useMemo(() => cards.slice(0, limit), [cards, limit]);
+  const folderMap = useMemo(() => new Map(folderOptions), [folderOptions]);
+
   const allProps = useMemo(
     () => allSchemaProperties(schema, lang, view.entityTypeId),
     [schema, lang, view.entityTypeId],
@@ -60,6 +93,11 @@ export function TableView({
 
   function renderCell(card: Card, prop: PropertyDefinition) {
     const val = readPropValue(card, prop);
+    const cellKey = `${card.id}:${prop.id}`;
+    const isEditing = activeCell === cellKey;
+    const edit = () => setActiveCell(cellKey);
+    const done = () => setActiveCell(null);
+
     if (prop.type === "checkbox") {
       return (
         <input
@@ -72,6 +110,13 @@ export function TableView({
       );
     }
     if (prop.type === "select") {
+      if (!isEditing) {
+        const label =
+          typeof val === "string" && val
+            ? (prop.options?.find((o) => o.id === val)?.label ?? val)
+            : "—";
+        return <ReadBtn label={prop.name} onClick={edit}>{label}</ReadBtn>;
+      }
       return (
         <Choice
           label={prop.name}
@@ -80,34 +125,50 @@ export function TableView({
             ["", "—"],
             ...(prop.options ?? []).map((o): [string, string] => [o.id, o.label]),
           ]}
-          change={(v) => onCommit(writePropValue(card, prop, v))}
+          change={(v) => { onCommit(writePropValue(card, prop, v)); done(); }}
         />
       );
     }
     if (prop.type === "list") {
+      const folderId = typeof val === "string" ? val : "inbox";
+      if (!isEditing) {
+        return <ReadBtn label={prop.name} onClick={edit}>{folderMap.get(folderId) ?? folderId}</ReadBtn>;
+      }
       return (
         <Choice
           folder
           label={prop.name}
-          value={typeof val === "string" ? val : "inbox"}
+          value={folderId}
           options={folderOptions}
-          change={(v) => onCommit(writePropValue(card, prop, v))}
+          change={(v) => { onCommit(writePropValue(card, prop, v)); done(); }}
         />
       );
     }
     if (prop.type === "date") {
+      const dateStr = typeof val === "string" ? val : "";
+      if (!isEditing) {
+        return <ReadBtn label={prop.name} onClick={edit}>{dateStr || "—"}</ReadBtn>;
+      }
       return (
         <DateField
           bare
           label={prop.name}
-          value={typeof val === "string" ? val : ""}
+          value={dateStr}
           russian={ru}
-          change={(v) => onCommit(writePropValue(card, prop, v))}
+          change={(v) => { onCommit(writePropValue(card, prop, v)); done(); }}
         />
       );
     }
     if (prop.type === "color") {
       const color = typeof val === "string" ? (val as LabelColor) : undefined;
+      if (!isEditing) {
+        return (
+          <ReadBtn label={prop.name} className="tableColorCell" onClick={edit}>
+            {color && <ColorDot color={color} ru={ru} />}
+            <span>{color ? colorName(color, ru) : "—"}</span>
+          </ReadBtn>
+        );
+      }
       return (
         <div className="tableColorCell">
           {color && <ColorDot color={color} ru={ru} />}
@@ -118,12 +179,15 @@ export function TableView({
               ["", "—"],
               ...labelColors.map((c): [string, string] => [c, colorName(c, ru)]),
             ]}
-            change={(v) => onCommit(writePropValue(card, prop, v || null))}
+            change={(v) => { onCommit(writePropValue(card, prop, v || null)); done(); }}
           />
         </div>
       );
     }
     if (prop.type === "number") {
+      if (!isEditing) {
+        return <ReadBtn label={prop.name} onClick={edit}>{typeof val === "number" ? String(val) : "—"}</ReadBtn>;
+      }
       return (
         <TextPropInput
           type="number"
@@ -136,17 +200,21 @@ export function TableView({
               const n = Number(trimmed);
               if (Number.isFinite(n)) onCommit(writePropValue(card, prop, n));
             }
+            done();
           }}
         />
       );
     }
     if (prop.type === "text") {
+      if (!isEditing) {
+        return <ReadBtn label={prop.name} onClick={edit}>{typeof val === "string" && val ? val : "—"}</ReadBtn>;
+      }
       return (
         <TextPropInput
           type="text"
           value={typeof val === "string" ? val : ""}
           placeholder="—"
-          onSave={(v) => onCommit(writePropValue(card, prop, v))}
+          onSave={(v) => { onCommit(writePropValue(card, prop, v)); done(); }}
         />
       );
     }
@@ -154,12 +222,16 @@ export function TableView({
       const url = typeof val === "string" ? val : "";
       return (
         <div className="propUrlRow">
-          <TextPropInput
-            type="url"
-            value={url}
-            placeholder="—"
-            onSave={(v) => onCommit(writePropValue(card, prop, v.trim()))}
-          />
+          {isEditing ? (
+            <TextPropInput
+              type="url"
+              value={url}
+              placeholder="—"
+              onSave={(v) => { onCommit(writePropValue(card, prop, v.trim())); done(); }}
+            />
+          ) : (
+            <ReadBtn label={prop.name} onClick={edit}>{url || "—"}</ReadBtn>
+          )}
           {/^https?:\/\//i.test(url) && (
             <a className="propUrlOpen" href={url} target="_blank" rel="noreferrer">
               <ExternalLink />
@@ -213,7 +285,7 @@ export function TableView({
           </tr>
         </thead>
         <tbody>
-          {cards.map((card) => (
+          {visibleCards.map((card) => (
             <tr
               key={String(card.id)}
               className={
@@ -275,6 +347,7 @@ export function TableView({
           </tr>
         </tfoot>
       </table>
+      {hasMore && <div ref={sentinelRef} className="listSentinel" aria-hidden="true" />}
     </div>
   );
 }

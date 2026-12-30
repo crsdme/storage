@@ -1,5 +1,5 @@
 import type { Transaction } from "@electric-sql/pglite";
-import { updatePropsInputSchema } from "../../packages/contracts";
+import { updatePropsInputSchema } from "../../packages/contracts/zod-schemas";
 import { resolveAgentWriteMode } from "./agent-access";
 import { all } from "./library-schema";
 

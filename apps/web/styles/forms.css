@@ -2,7 +2,6 @@
 @media (min-width: 961px) {
   main {
     --menu-space: min(26vw, var(--menu-width, 256px));
-    --details-space: min(33vw, var(--details-width, clamp(340px, 26vw, 400px)));
   }
   main > aside:first-child {
     position: absolute;
@@ -13,27 +12,26 @@
     margin-left: var(--menu-space);
   }
   .workspace > .body { position: relative; }
-  .workspace .body > .detail {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: var(--details-space);
-  }
-  .body:has(> .detail) > article,
-  main:has(.surface:not(.settings)):not(:has(.fileFolders, .grid)) .body > article {
-    margin-right: calc(var(--details-space) + 12px);
-  }
-  .surface:not(.settings) {
-    width: var(--details-space);
-    box-shadow: none;
-  }
+}
+.detail,
+.surface:not(.settings) {
+  position: fixed;
+  top: var(--bar-height, 52px);
+  right: 0;
+  bottom: 0;
+  margin-top: 0;
+  border-top: 0;
+  border-left: 1px solid var(--edge);
+  z-index: 35;
+  width: var(--right-panel-width, clamp(380px, 32vw, 500px));
+  max-width: 78vw;
+  min-width: 320px;
+  background: #0b0b0d;
+  box-shadow: -14px 0 38px #00000088;
 }
 @media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
   main:not(.motionless):not(:has(.grip:active)) > .workspace {
     transition: margin-left 160ms ease-out;
-  }
-  main:not(.motionless):not(:has(.grip:active)) .body > article {
-    transition: margin-right 160ms ease-out;
   }
 }
 main > aside[hidden],

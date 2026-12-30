@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { call, connect } from "../../packages/client";
-import { updatePropsInputSchema } from "../../packages/contracts";
+import { updatePropsInputSchema } from "../../packages/contracts/zod-schemas";
 
 export function registerSchemaTools(server: McpServer, script: string) {
   server.registerTool(

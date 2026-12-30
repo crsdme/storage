@@ -98,6 +98,14 @@ for (const file of files) {
     }
   }
 
+  if (rel === "apps/desktop/preload.ts" || rel === "packages/contracts/index.ts") {
+    if (/from\s+["'](?:zod|\.?\/zod-schemas)["']/.test(text)) {
+      errors.push(
+        `${rel}: must stay zero-dependency (no zod import) so sandboxed Electron preload never bundles/requires zod.`,
+      );
+    }
+  }
+
   for (const imp of importsOf(file, text)) {
     if (rel.startsWith("packages/contracts/")) {
       if (imp.startsWith("apps/") || imp.startsWith("packages/client/")) {

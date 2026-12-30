@@ -2,7 +2,8 @@ import type React from "react";
 import { NotionEditor } from "../../components/notion-editor";
 import { repeatName } from "../../components/repeat-field";
 import { Pin, X, User, Clock3, Ellipsis, Pencil } from "lucide-react";
-import { Grip, type useDesktop } from "../../components/desktop";
+import type { useDesktop } from "../../components/desktop";
+import { RightPanelGrip } from "../../components/ui";
 import { msg, cardTypeLabel, getMessages } from "../../locales";
 import { useLibrary } from "../../contexts/library-context";
 import { findEntityType } from "../../lib/entity-types";
@@ -36,7 +37,7 @@ type Props = {
 export function CardDetails({
   card: x,
   cards,
-  desktop,
+  desktop: _desktop,
   lang,
   modified,
   reminderTime,
@@ -65,13 +66,7 @@ export function CardDetails({
   ];
   return (
     <aside className="detail">
-      {window.storageDesktop && (
-        <Grip
-          side="right"
-          resize={desktop.resize}
-          label={msg(ru).cardsDetailsWidth}
-        />
-      )}
+      <RightPanelGrip label={msg(ru).cardsDetailsWidth} />
       <header>
         {mark}
         {entityType?.name ?? cardTypeLabel(lang, x.type)}

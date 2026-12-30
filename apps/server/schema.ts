@@ -1,13 +1,15 @@
 import type { Transaction } from "@electric-sql/pglite";
 import { z } from "zod";
 import {
-  cardPropsSchema,
   defaultLibrarySchema,
+  type LibrarySchema,
+} from "../../packages/contracts";
+import {
+  cardPropsSchema,
   entityTypeIdSchema,
   propertyDefSchema,
   propertyValueSchema,
-  type LibrarySchema,
-} from "../../packages/contracts";
+} from "../../packages/contracts/zod-schemas";
 import { all } from "./library-schema";
 
 export { cardPropsSchema, entityTypeIdSchema, propertyValueSchema };

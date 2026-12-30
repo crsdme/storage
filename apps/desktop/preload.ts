@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webFrame } from "electron";
-import { IPC, type DesktopBridge, type SnapBridge } from "../../packages/contracts";
+import type { DesktopBridge } from "../../packages/contracts";
+import { IPC, type SnapBridge } from "../../packages/contracts/ipc";
 
 const desktop: DesktopBridge = {
   checkUpdate: () => ipcRenderer.invoke(IPC.update, "check"),
