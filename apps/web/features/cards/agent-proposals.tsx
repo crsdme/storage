@@ -105,7 +105,7 @@ export function AgentProposals({
     <>
       {list.length > 0 && (
         <section
-          className="mb-[18px] grid gap-2"
+          className="mb-[18px] flex flex-col gap-2"
           aria-label={m.agentProposalsHeading}
         >
           <div className="flex items-center gap-[7px] text-fg">
@@ -113,7 +113,7 @@ export function AgentProposals({
             <h3 className="m-0 text-[13px] font-semibold">{m.agentProposalsHeading}</h3>
             <span className="px-[7px] py-px rounded-full bg-accent-soft text-accent text-[11px] font-semibold">{list.length}</span>
           </div>
-          <div className="grid gap-2">
+          <div className="flex flex-col gap-2">
             {list.map((p) => {
               const busy = acting === p.id;
               return (
@@ -122,7 +122,7 @@ export function AgentProposals({
                   key={p.id}
                   data-proposal-id={p.id}
                 >
-                  <div className="min-w-0 grid gap-[5px]">
+                  <div className="min-w-0 flex flex-col gap-[5px]">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                       <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-md bg-accent-soft text-accent font-medium">
                         {opLabel(p.op, p.kind)}
@@ -154,7 +154,7 @@ export function AgentProposals({
                       </div>
                     )}
                     {p.steps && p.steps.length > 0 && (
-                      <ul className="m-0 pl-4 text-[12px] text-muted grid gap-0.5">
+                      <ul className="m-0 pl-4 text-[12px] text-muted flex flex-col gap-0.5">
                         {p.steps.slice(0, 4).map((step, i) => (
                           <li key={i}>{step}</li>
                         ))}
@@ -216,7 +216,7 @@ export function AgentProposals({
             <h3 className="m-0 text-[13px] font-semibold">{m.agentDecisionsHeading}</h3>
             <span className="px-[7px] py-px rounded-full bg-accent-soft text-accent text-[11px] font-semibold">{decisions.length}</span>
           </summary>
-          <div className="grid gap-1.5">
+          <div className="flex flex-col gap-1.5">
             {decisions.map((d) => (
               <div
                 className="flex items-start gap-[9px] px-[11px] py-2 rounded-[9px] border border-edge bg-surface"
@@ -228,7 +228,7 @@ export function AgentProposals({
                 ) : (
                   <XCircle className="w-[15px] h-[15px] mt-0.5 shrink-0 text-muted" />
                 )}
-                <div className="min-w-0 grid gap-0.5">
+                <div className="min-w-0 flex flex-col gap-0.5">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                     <span
                       className={

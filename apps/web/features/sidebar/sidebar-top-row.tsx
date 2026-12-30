@@ -116,8 +116,10 @@ export function SidebarTopRow({
         key={itemKey}
         {...dnd}
         className={[
-          "sidebarCustomSep",
-          label ? "labeled" : "line",
+          "flex items-center cursor-grab active:cursor-grabbing select-none rounded-md hover:bg-hover",
+          label
+            ? "px-2.5 py-1.5 mt-1 mb-0.5 text-[11px] font-medium text-muted tracking-[0.02em]"
+            : "px-2 py-1.5 [&>i]:block [&>i]:w-full [&>i]:h-px [&>i]:bg-edge",
           baseCls,
         ]
           .filter(Boolean)
@@ -320,7 +322,7 @@ export function SidebarTopRow({
     <button
       key={itemKey}
       {...dnd}
-      className={["sidebarLinkBtn", baseCls].filter(Boolean).join(" ")}
+      className={["group", baseCls].filter(Boolean).join(" ")}
       title={link.target}
       onClick={() => onOpenLink(link)}
       onContextMenu={(e) => {
@@ -356,7 +358,7 @@ export function SidebarTopRow({
         fallback={link.kind === "path" ? FolderOpen : Globe}
       />
       <span>{link.label}</span>
-      <ExternalLink className="sidebarLinkExt" />
+      <ExternalLink className="w-[11px] h-[11px] ml-auto text-muted opacity-0 group-hover:opacity-80 shrink-0" />
     </button>
   );
 }

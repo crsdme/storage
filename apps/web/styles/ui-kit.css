@@ -291,7 +291,7 @@
   color: var(--checkbox-check);
   cursor: pointer;
   flex: none;
-  transition: background 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 .ui-checkbox:hover:not(:disabled) {
   border-color: var(--checkbox-bg);
@@ -310,7 +310,7 @@
   opacity: 0.45;
   cursor: default;
 }
-.ui-checkbox svg { width: 11px; height: 11px; }
+.ui-checkbox svg { width: 12.5px; height: 12.5px; }
 
 .ui-badge {
   display: inline-flex;

@@ -51,7 +51,7 @@ export function SettingsSchemaPropRow({
               aria-label={m.settingsPropertyAppearance}
             >
               {visual.emoji ? (
-                <span className="emojiGlyph">{visual.emoji}</span>
+                <span className="inline-flex items-center justify-center w-[15px] h-[15px] text-[13px] leading-none shrink-0">{visual.emoji}</span>
               ) : (
                 React.createElement(visual.Icon, {
                   style: visual.color ? { color: visual.color } : undefined,

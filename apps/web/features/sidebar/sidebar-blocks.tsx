@@ -40,7 +40,7 @@ export function PinnedCardsBlock({
   if (!cards.length) return null;
   return (
     <div
-      className={"sidebarDropBlock" + (isOver ? " over" : "")}
+      className={isOver ? "outline-1 outline-dashed outline-accent outline-offset-2 rounded-lg bg-accent-soft" : undefined}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -131,7 +131,7 @@ export function StandaloneLinksBlock({
               JSON.stringify({ kind: "link", id: link.id }),
             );
           }}
-          className="folder sidebarLinkRow"
+          className="folder group"
           onContextMenu={(e) => {
             e.preventDefault();
             onMenu({
@@ -166,7 +166,7 @@ export function StandaloneLinksBlock({
               fallback={link.kind === "path" ? FolderOpen : Globe}
             />
             <span>{link.label}</span>
-            <ExternalLink className="sidebarLinkExt" />
+            <ExternalLink className="w-[11px] h-[11px] ml-auto text-muted opacity-0 group-hover:opacity-80 shrink-0" />
           </button>
         </div>
       ))}

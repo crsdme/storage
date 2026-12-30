@@ -260,7 +260,7 @@ export function SidebarSectionRow({
   return (
     <div
       {...dragProps}
-      className="folder sidebarLinkRow"
+      className="folder group"
       onContextMenu={(e) => {
         e.preventDefault();
         onMenu({
@@ -295,7 +295,7 @@ export function SidebarSectionRow({
           fallback={link.kind === "path" ? FolderOpen : Globe}
         />
         <span>{link.label}</span>
-        <ExternalLink className="sidebarLinkExt" />
+        <ExternalLink className="w-[11px] h-[11px] ml-auto text-muted opacity-0 group-hover:opacity-80 shrink-0" />
       </button>
     </div>
   );

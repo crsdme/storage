@@ -37,7 +37,7 @@ export function ListIconGlyph({
   if (emoji) {
     return (
       <span
-        className={"emojiGlyph" + (className ? ` ${className}` : "")}
+        className={"inline-flex items-center justify-center w-[15px] h-[15px] text-[13px] leading-none shrink-0" + (className ? ` ${className}` : "")}
         aria-hidden="true"
       >
         {emoji}
@@ -101,12 +101,12 @@ export function ListMetaPicker({
           sideOffset={6}
           collisionPadding={12}
         >
-          <div className="listMetaTabs" role="tablist">
+          <div className="inline-flex self-start gap-0.5 p-[3px] rounded-lg bg-subtle border border-edge" role="tablist">
             <button
               type="button"
               role="tab"
               aria-selected={tab === "icons"}
-              className={tab === "icons" ? "active" : ""}
+              className={"border-0 text-[11.5px] font-medium px-2.5 py-1 rounded-md cursor-pointer " + (tab === "icons" ? "bg-active text-fg" : "bg-transparent text-muted hover:text-fg")}
               onClick={() => setTab("icons")}
             >
               {m.sidebarIcons}
@@ -115,7 +115,7 @@ export function ListMetaPicker({
               type="button"
               role="tab"
               aria-selected={tab === "emoji"}
-              className={tab === "emoji" ? "active" : ""}
+              className={"border-0 text-[11.5px] font-medium px-2.5 py-1 rounded-md cursor-pointer " + (tab === "emoji" ? "bg-active text-fg" : "bg-transparent text-muted hover:text-fg")}
               onClick={() => setTab("emoji")}
             >
               {m.sidebarEmoji}
@@ -144,7 +144,7 @@ export function ListMetaPicker({
               ))}
             </div>
           ) : (
-            <div className="listMetaEmojiWrap">
+            <div className="flex flex-col gap-1.5">
               <div
                 className="listMetaGrid"
                 role="group"
@@ -158,7 +158,7 @@ export function ListMetaPicker({
                       type="button"
                       aria-pressed={icon === val}
                       className={
-                        "listMetaIconBtn listMetaEmojiBtn" +
+                        "listMetaIconBtn text-[14px] leading-none" +
                         (icon === val ? " active" : "")
                       }
                       onClick={() => {
@@ -173,7 +173,7 @@ export function ListMetaPicker({
               </div>
               <input
                 type="text"
-                className="listMetaEmojiInput"
+                className="w-full px-2.5 py-1.5 rounded-[7px] border border-edge bg-input text-fg text-[12.5px]"
                 maxLength={12}
                 value={currentEmoji ?? ""}
                 placeholder={m.sidebarCustomEmoji}

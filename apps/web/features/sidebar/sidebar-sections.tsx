@@ -90,7 +90,10 @@ export function SidebarSectionsBlock({
         <div
           key={section.id}
           className={
-            "sidebarSectionBlock" + (dropTarget === section.id ? " over" : "")
+            "mt-0.5 mb-1" +
+            (dropTarget === section.id
+              ? " outline-1 outline-dashed outline-accent outline-offset-2 rounded-lg bg-accent-soft"
+              : "")
           }
           onDragOver={(e) => {
             if (
@@ -112,7 +115,7 @@ export function SidebarSectionsBlock({
           onDrop={(e) => onDropIntoSection(section.id, e)}
         >
           <div
-            className="sidebarSectionHeader"
+            className="group flex items-center gap-0.5 rounded-[7px] pr-0.5 hover:bg-hover"
             onContextMenu={(e) => {
               e.preventDefault();
               onMenu({
@@ -150,24 +153,29 @@ export function SidebarSectionsBlock({
           >
             <button
               type="button"
-              className="sidebarSectionToggle"
+              className="flex-1 min-w-0 flex items-center gap-1.5 h-7 px-1.5 border-0 bg-transparent text-fg text-[12.5px] font-medium cursor-pointer text-left"
               onClick={() => onToggleCollapse(section.id)}
             >
-              <ChevronRight className={!section.collapsed ? "down" : ""} />
+              <ChevronRight
+                className={
+                  "w-[13px] h-[13px] text-muted transition-transform duration-150 shrink-0" +
+                  (!section.collapsed ? " rotate-90" : "")
+                }
+              />
               <ListIconGlyph icon={section.icon} color={section.color} />
-              <span>{section.name}</span>
+              <span className="truncate">{section.name}</span>
             </button>
             <button
               type="button"
-              className="sidebarSectionAddLink"
+              className="w-[22px] h-[22px] min-w-[22px] min-h-[22px] border-0 rounded-[5px] bg-transparent text-muted inline-flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 hover:bg-active hover:text-fg transition-opacity"
               title={msg(ru).sidebarAddLink}
               onClick={() => onAddLinkToSection(section.id)}
             >
-              <Plus />
+              <Plus className="w-[13px] h-[13px]" />
             </button>
           </div>
           {!section.collapsed && (
-            <div className="sidebarSectionItems">
+            <div className="pl-3">
               {section.items.length ? (
                 section.items.map((it) => (
                   <SidebarSectionRow
@@ -201,7 +209,7 @@ export function SidebarSectionsBlock({
                   />
                 ))
               ) : (
-                <div className="sidebarSectionEmpty">
+                <div className="px-2 py-[5px] text-[11px] text-muted opacity-70">
                   {msg(ru).sidebarDragListsOrCards}
                 </div>
               )}

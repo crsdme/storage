@@ -1,6 +1,7 @@
 import React from "react";
 import { Star } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
+import { Checkbox } from "../../components/ui";
 import { useLibrary } from "../../contexts/library-context";
 import { findEntityType } from "../../lib/entity-types";
 import { resolveListIcon } from "../../lib/list-appearance";
@@ -23,13 +24,12 @@ export function CardMark({
       : card.type === 31;
   if (isCheckable) {
     return (
-      <input
-        type="checkbox"
+      <Checkbox
         className="taskCheck"
-        checked={card.done}
+        checked={Boolean(card.done)}
         title={doneTitle}
         aria-label={doneTitle}
-        onChange={onToggleDone}
+        onCheckedChange={onToggleDone}
       />
     );
   }

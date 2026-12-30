@@ -154,12 +154,12 @@ export function EditorForm({
                 </button>
               </PopoverTrigger>
               <PopoverContent
-                className="optPickerMenu"
+                className="folderPickerMenu p-0 w-[var(--radix-popover-trigger-width)]"
                 align="start"
                 sideOffset={6}
                 collisionPadding={12}
               >
-                <div className="relPickerSearch">
+                <div className="folderPickerSearch">
                   <Search aria-hidden="true" />
                   <input
                     type="text"
@@ -169,7 +169,7 @@ export function EditorForm({
                     onChange={(e) => setTypeQuery(e.target.value)}
                   />
                 </div>
-                <div className="relPickerList" role="listbox">
+                <div className="folderPickerList" role="listbox">
                   {filteredTypes.map((et) => {
                     const selected = activeTypeId === et.id;
                     return (
@@ -178,7 +178,7 @@ export function EditorForm({
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        className={"ui-color-item" + (selected ? " is-selected" : "")}
+                        className={"folderPickerItem" + (selected ? " active" : "")}
                         onClick={() => {
                           if (!selected) update(applyEntityTypeDefaults(draft, et));
                           setTypeMenuOpen(false);
@@ -186,8 +186,8 @@ export function EditorForm({
                         }}
                       >
                         <ListIconGlyph icon={et.icon} color={et.color} />
-                        <span className="ui-color-item-label">{et.name}</span>
-                        {selected && <Check className="ui-color-check" aria-hidden="true" />}
+                        <span>{et.name}</span>
+                        {selected && <Check className="folderPickerCheck" aria-hidden="true" />}
                       </button>
                     );
                   })}

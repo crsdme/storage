@@ -73,7 +73,7 @@ export function TodayFocus({
 
   return (
     <section
-      className="mb-[18px] px-3.5 py-3 rounded-[10px] border border-edge bg-surface grid gap-2.5"
+      className="mb-[18px] px-3.5 py-3 rounded-[10px] border border-edge bg-surface flex flex-col gap-2.5"
       aria-label={msg(ru).focusMyDay}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +131,7 @@ export function TodayFocus({
             <Pin className="w-[13px] h-[13px]" />
             {msg(ru).focusPinnedFocus} <small>{pinned.length}</small>
           </h4>
-          <div className="grid gap-0.5">
+          <div className="flex flex-col gap-0.5">
             {pinned.map((item) => (
               <div className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover" key={item.id}>
                 {item.type === 31 && (
@@ -160,7 +160,7 @@ export function TodayFocus({
             <CheckCircle2 className="w-[13px] h-[13px]" />
             {msg(ru).focusCompletedToday} ({doneToday.length})
           </summary>
-          <div className="grid gap-0.5">
+          <div className="flex flex-col gap-0.5">
             {doneToday.map((item) => (
               <div className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover" key={item.id}>
                 <Checkbox

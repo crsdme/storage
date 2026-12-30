@@ -4,11 +4,11 @@
 .row > svg {
   margin: 0 7px;
 }
-.row button:hover,
+.row button:not(.ui-checkbox):hover,
 .event button:first-of-type:hover {
   background: transparent;
 }
-.row button:not(.entry):hover {
+.row button:not(.entry):not(.ui-checkbox):hover {
   color: var(--fg);
 }
 .row > small {
@@ -271,42 +271,7 @@ article {
   margin-block: 4px;
   align-items: center;
 }
-input[type="checkbox"]:not([role="switch"]) {
-  appearance: none;
-  display: grid;
-  place-items: center;
-  border: 1px solid #777780;
-  border-radius: 5px;
-  background: transparent;
-  padding: 0;
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  flex: none;
-  cursor: pointer;
-}
-input[type="checkbox"]:not([role="switch"]):hover:not(:disabled),
-input[type="checkbox"]:not([role="switch"]):focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-input[type="checkbox"]:not([role="switch"]):checked {
-  background: var(--checkbox-bg);
-  border-color: var(--checkbox-bg);
-}
-input[type="checkbox"]:not([role="switch"]):checked::after {
-  content: "";
-  width: 5px;
-  height: 9px;
-  border: solid var(--checkbox-check);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg);
-}
-input[type="checkbox"]:not([role="switch"]):disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.row > input.taskCheck[type="checkbox"] {
+.row > .taskCheck {
   margin: 0 6.5px;
 }
 .detail header .taskCheck {
@@ -316,7 +281,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
-.steps input:checked + span {
+.steps [data-state="checked"] + span {
   color: var(--muted);
   text-decoration: line-through;
 }
