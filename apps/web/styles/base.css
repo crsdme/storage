@@ -30,11 +30,8 @@
     14px "Inter Variable",
     "Segoe UI",
     sans-serif;
-  color: #e9e9ed;
-  background: #000;
-  --edge: #ffffff14;
-  --muted: #999;
-  --blue: #779cff;
+  color: var(--fg);
+  background: var(--bg);
 }
 body,
 h1,
@@ -107,7 +104,7 @@ nav,
 }
 aside {
   width: 256px;
-  background: #060606;
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--edge);
 }
 header,
@@ -153,14 +150,14 @@ a {
   border-radius: 7px;
   min-height: 30px;
   padding: 5px 7px;
-  color: #b9b9c0;
+  color: var(--fg-soft);
   text-align: left;
-  transition: background 0.12s;
+  transition: background 0.12s, color 0.12s;
 }
 button:hover,
 a:hover {
-  background: #ffffff0e;
-  color: white;
+  background: var(--hover);
+  color: var(--fg);
 }
 button:disabled {
   opacity: 0.4;
@@ -174,8 +171,8 @@ svg {
 }
 .active,
 .active:hover {
-  background: #202020;
-  color: white;
+  background: var(--active-bg);
+  color: var(--fg);
 }
 .blue,
 .type33,
@@ -346,16 +343,17 @@ h1 {
 }
 .primary,
 .round {
-  background: #366ae6;
-  color: white;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   padding: 6px 13px;
-  font-weight: 500;
+  font-weight: 550;
   font-size: 13px;
   gap: 5px;
 }
 .primary:hover,
 .round:hover {
-  background: #497cf4;
+  background: var(--primary-hover);
+  color: var(--primary-fg);
 }
 .toolbar {
   margin-top: 22px;
@@ -390,9 +388,9 @@ section h4 small {
 }
 .row:not(.active):hover,
 .event:hover {
-  background: #101010;
+  background: var(--row-hover);
 }
 .row.active {
-  background: #191919;
-  border-color: #ffffff12;
+  background: var(--row-active);
+  border-color: var(--edge);
 }

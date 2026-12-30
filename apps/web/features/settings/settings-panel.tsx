@@ -24,7 +24,7 @@ import { SettingsStorage } from "./settings-storage";
 import { SettingsAgents } from "./settings-agents";
 import { SettingsSnap } from "./settings-snap";
 import { SettingsSchema } from "./settings-schema";
-import { getHideSmartLists, getHideTodaySummary, setHideSmartLists, setHideTodaySummary } from "../../lib/ui-state";
+import { getAppTheme, getHideSmartLists, getHideTodaySummary, setAppTheme, setHideSmartLists, setHideTodaySummary, type AppTheme } from "../../lib/ui-state";
 import { msg, getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
@@ -93,6 +93,7 @@ export function SettingsPanel({
   const [loginError, setLoginError] = useState("");
   const [hideSmart, setHideSmart] = useState(getHideSmartLists);
   const [hideToday, setHideToday] = useState(getHideTodaySummary);
+  const [theme, setTheme] = useState<AppTheme>(() => getAppTheme(prefs.graphite));
   const m = getMessages(lang);
   const fields: Record<TaskField, [string, LucideIcon]> = {
     description: [msg(ru).description, AlignLeft],
@@ -280,23 +281,32 @@ export function SettingsPanel({
         ) : settingsPage === "look" ? (
           <>
             <div className="lookPreview">
-              {[false, true].map((graphite) => (
+              {(
+                [
+                  ["t3", "previewT3", msg(ru).settingsT3Dark],
+                  ["black", "previewBlack", msg(ru).settingsBlack],
+                  ["graphite", "previewGray", msg(ru).settingsGraphite],
+                ] as const
+              ).map(([id, previewClass, label]) => (
                 <button
-                  key={String(graphite)}
-                  aria-pressed={prefs.graphite === graphite}
+                  key={id}
+                  type="button"
+                  aria-pressed={theme === id}
                   onClick={() => {
-                    if (prefs.graphite !== graphite) void toggle("graphite");
+                    setTheme(id);
+                    setAppTheme(id);
+                    const wantGraphite = id === "graphite";
+                    if (Boolean(prefs.graphite) !== wantGraphite)
+                      void toggle("graphite");
                   }}
                 >
-                  <span className={graphite ? "previewGray" : "previewBlack"}>
+                  <span className={previewClass}>
                     <i />
                     <i />
                     <i />
                   </span>
-                  {graphite
-                    ? msg(ru).settingsGraphite
-                    : msg(ru).settingsBlack}
-                  {prefs.graphite === graphite && <CheckCircle2 />}
+                  {label}
+                  {theme === id && <CheckCircle2 />}
                 </button>
               ))}
             </div>

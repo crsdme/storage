@@ -180,9 +180,6 @@
   aside {
     width: 206px;
   }
-  .detail {
-    width: 290px;
-  }
   .row {
     padding: 4px;
   }
@@ -195,12 +192,6 @@
   }
 }
 @media (max-width: 960px) {
-  .detail {
-    position: absolute;
-    right: 0;
-    height: calc(100dvh - 48px);
-    box-shadow: -10px 0 30px #0007;
-  }
   main > aside {
     position: absolute;
     z-index: 2;
@@ -318,19 +309,11 @@ button:focus-visible {
 }
 main {
   letter-spacing: -0.025em;
-  --surface: #0e0e0e;
+  background: var(--bg);
   --radius: 8px;
 }
-main.graphite {
-  background: #141414;
-  --surface: #1c1c1c;
-}
-.graphite > aside,
 .graphite .quick {
-  background: #202020;
-}
-.graphite .active {
-  background: #323232;
+  background: var(--surface);
 }
 main > aside > header,
 .workspace > header {

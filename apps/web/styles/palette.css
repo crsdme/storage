@@ -61,25 +61,11 @@ main > aside footer {
 .entry small {
   color: #929292;
 }
-.detail {
-  align-self: flex-start;
-  max-height: calc(100% - 24px);
-  margin: 4px 12px 0 0;
-  border: 1px solid #ffffff20;
-  border-radius: 17px;
-  background: var(--surface);
-  width: clamp(280px, 22vw, 350px);
-}
-.detail header,
-.detail footer {
-  height: 46px;
-  flex-shrink: 0;
-}
 .detailBody {
-  padding: 18px 16px;
+  padding: 18px 20px;
 }
 .detail h2 {
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: -0.03em;
 }
 .detail p {
@@ -88,6 +74,7 @@ main > aside footer {
 }
 .detail footer {
   font-size: 13px;
+  flex-shrink: 0;
 }
 .capture {
   background: transparent;
@@ -138,7 +125,7 @@ dialog {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not(.motionless) :is(.detail, dialog[open]) {
+  main:not(.motionless) dialog[open] {
     animation: reveal 0.16s cubic-bezier(0.32, 0.72, 0, 1);
   }
   @keyframes reveal {
@@ -150,14 +137,6 @@ dialog {
 }
 .motionless * {
   transition: none;
-}
-@media (max-width: 960px) {
-  .detail {
-    z-index: 1;
-    top: 48px;
-    max-height: calc(100dvh - 66px);
-    box-shadow: 0 0 60px #000b;
-  }
 }
 @media (max-width: 1120px) {
   .destination {
@@ -304,12 +283,6 @@ dialog:is(.actionMenu, .palette) {
 }
 .form label select {
   max-width: 62%;
-}
-@media (max-width: 960px) {
-  .detail {
-    height: auto;
-    max-height: calc(100dvh - 166px);
-  }
 }
 
 .shortcuts > div {

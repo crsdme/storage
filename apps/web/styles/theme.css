@@ -1,0 +1,87 @@
+/* Storage theme tokens — default: T3 Code Dark */
+:root,
+:root[data-theme="t3"] {
+  color-scheme: dark;
+  --bg: #0e0e10;
+  --sidebar-bg: #09090b;
+  --surface: #131316;
+  --surface-2: #1b1b1f;
+  --popover-bg: #17171a;
+  --edge: rgba(255, 255, 255, 0.08);
+  --edge-strong: rgba(255, 255, 255, 0.14);
+  --fg: #ececef;
+  --fg-soft: #a1a1aa;
+  --muted: #787882;
+  --hover: rgba(255, 255, 255, 0.055);
+  --active-bg: rgba(255, 255, 255, 0.09);
+  --row-hover: rgba(255, 255, 255, 0.036);
+  --row-active: rgba(255, 255, 255, 0.075);
+  --blue: #759bff;
+  --primary-bg: #f4f4f5;
+  --primary-fg: #09090b;
+  --primary-hover: #ffffff;
+  --shadow-panel: -14px 0 38px rgba(0, 0, 0, 0.48);
+
+  --ui-bg: var(--bg);
+  --ui-surface: var(--popover-bg);
+  --ui-surface-2: var(--surface-2);
+  --ui-surface-hover: rgba(255, 255, 255, 0.075);
+  --ui-border: var(--edge);
+  --ui-border-strong: var(--edge-strong);
+  --ui-fg: var(--fg);
+  --ui-muted: var(--muted);
+  --ui-accent: var(--blue);
+  --ui-accent-soft: rgba(117, 155, 255, 0.16);
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(248, 113, 113, 0.14);
+  --ui-radius-sm: 6px;
+  --ui-radius: 8px;
+  --ui-radius-lg: 12px;
+  --ui-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --z-dropdown: 70;
+  --z-sheet: 80;
+  --z-dialog: 90;
+  --z-popover: 120;
+  --z-tooltip: 140;
+}
+
+:root[data-theme="black"] {
+  --bg: #000000;
+  --sidebar-bg: #060607;
+  --surface: #0c0c0e;
+  --surface-2: #161619;
+  --popover-bg: #121215;
+  --edge: rgba(255, 255, 255, 0.085);
+  --edge-strong: rgba(255, 255, 255, 0.15);
+  --fg: #ececef;
+  --fg-soft: #a1a1aa;
+  --muted: #868690;
+  --hover: rgba(255, 255, 255, 0.06);
+  --active-bg: #202024;
+  --row-hover: #101012;
+  --row-active: #19191c;
+  --primary-bg: #366ae6;
+  --primary-fg: #ffffff;
+  --primary-hover: #497cf4;
+}
+
+:root[data-theme="graphite"],
+main.graphite {
+  --bg: #161619;
+  --sidebar-bg: #111114;
+  --surface: #1c1c20;
+  --surface-2: #25252a;
+  --popover-bg: #202025;
+  --edge: rgba(255, 255, 255, 0.09);
+  --edge-strong: rgba(255, 255, 255, 0.16);
+  --fg: #f0f0f3;
+  --fg-soft: #a8a8b2;
+  --muted: #84848f;
+  --hover: rgba(255, 255, 255, 0.065);
+  --active-bg: #2c2c32;
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --row-active: rgba(255, 255, 255, 0.085);
+  --primary-bg: #f4f4f5;
+  --primary-fg: #09090b;
+  --primary-hover: #ffffff;
+}

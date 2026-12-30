@@ -107,6 +107,10 @@ export const commonEn = {
   colorGreen: "Green",
   colorBlue: "Blue",
   colorPurple: "Purple",
+  colorPink: "Pink",
+  colorSky: "Sky",
+  colorOrange: "Orange",
+  colorLime: "Lime",
   tomorrow: "Tomorrow",
   plus7Days: "+7 days",
 } as const;

@@ -16,7 +16,22 @@ export type PersistedUiState = {
   hideSmartLists?: boolean;
   hideTodaySummary?: boolean;
   activeListViewByFolder?: Record<string, string>;
+  theme?: AppTheme;
 };
+
+export type AppTheme = "t3" | "black" | "graphite";
+
+export function getAppTheme(graphitePref?: boolean): AppTheme {
+  const saved = loadUiState().theme;
+  if (saved === "t3" || saved === "black" || saved === "graphite") return saved;
+  return graphitePref ? "graphite" : "t3";
+}
+
+export function setAppTheme(theme: AppTheme) {
+  saveUiState({ theme });
+  document.documentElement.dataset.theme = theme;
+  window.dispatchEvent(new CustomEvent("storage:theme", { detail: theme }));
+}
 
 export function loadUiState(): PersistedUiState {
   try {

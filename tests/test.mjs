@@ -64,7 +64,8 @@ try {
   await tagInput.press("Enter");
   await tagInput.fill("draft");
   await tagInput.press("Enter");
-  await p.getByRole("button", { name: "Green", exact: true }).press("Space");
+  await p.locator(".form").getByRole("combobox", { name: "Label color" }).click();
+  await p.getByRole("option", { name: "Green", exact: true }).click();
   await p.locator(".form input[type=file]").setInputFiles({
     name: "sample.txt",
     mimeType: "text/plain",
@@ -75,6 +76,8 @@ try {
   await p.locator(".detail h2").getByTitle("Green").waitFor();
   await p.locator(".detail").getByText("#work").waitFor();
   await p.reload();
+  if (await p.locator(".detail").isVisible())
+    await p.locator(".detail").getByTitle("Close", { exact: true }).click();
   const filters = p.getByRole("region", { name: "Search filters" });
   if (!(await filters.isVisible()))
     await p.getByTitle("Filters", { exact: true }).click();
@@ -94,7 +97,8 @@ try {
   await p.locator(".form .schemaOptionChip").getByText("#work").waitFor();
   await p.locator(".form .schemaOptionChip").filter({ hasText: "#work" }).getByRole("button", { name: "Remove" }).click();
   await p.locator(".form .schemaOptionChip").filter({ hasText: "#draft" }).getByRole("button", { name: "Remove" }).click();
-  await btn("No label");
+  await p.locator(".form").getByRole("combobox", { name: "Label color" }).click();
+  await p.getByRole("option", { name: "No label", exact: true }).click();
   await p.getByPlaceholder("Title").fill("Changed");
   await btn("Save");
   assert.equal(await p.locator(".detail .schemaOptionChip").filter({ hasText: "#" }).count(), 0);
@@ -151,6 +155,7 @@ try {
   await similar.click();
   await p.locator(".detail h2").getByText("Demo batch B").waitFor();
   assert.equal(await p.locator(".similarCards[open]").count(), 0);
+  await p.locator(".detail").getByTitle("Close", { exact: true }).click();
   await btn("New");
   await p.locator(".kindTabs").getByRole("button", { name: "Task" }).click();
   await p.getByPlaceholder("Title").fill("Weekly sync");
@@ -181,6 +186,7 @@ try {
     .first()
     .waitFor();
   await p.locator(".detail").getByRole("checkbox", { name: "Share meeting notes" }).waitFor();
+  await p.locator(".detail").getByTitle("Close", { exact: true }).click();
   await btn("New");
   await p.getByPlaceholder("Title").fill("Markdown draft");
   const draftText = "Preview heading and content";
@@ -258,9 +264,10 @@ try {
     await p.reload();
     await p.locator(".detail img").waitFor();
     assert.ok(
-      await p
-        .locator(".detail")
-        .evaluate((el) => el.getBoundingClientRect().right <= innerWidth),
+      await p.locator(".detail").evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})));
+        return el.getBoundingClientRect().right <= innerWidth;
+      }),
     );
     await btn("Закрыть");
     if (width === 940) await btn("Боковая панель");

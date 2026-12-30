@@ -1,6 +1,6 @@
-import { msg } from "../locales";
+import { msg, type MessageKey } from "../locales";
 import React, { useState } from "react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import {
   extractEmoji,
   LIST_COLORS,
@@ -8,6 +8,19 @@ import {
   LIST_ICONS,
   resolveListIcon,
 } from "../lib/list-appearance";
+import { ColorMenu, Popover, PopoverContent, PopoverTrigger } from "./ui";
+
+const LIST_COLOR_NAMES: Record<string, MessageKey> = {
+  "#60a5fa": "colorBlue",
+  "#34d399": "colorGreen",
+  "#fbbf24": "colorYellow",
+  "#f87171": "colorRed",
+  "#a78bfa": "colorPurple",
+  "#f472b6": "colorPink",
+  "#38bdf8": "colorSky",
+  "#fb923c": "colorOrange",
+  "#a3e635": "colorLime",
+};
 
 export function ListIconGlyph({
   icon,
@@ -51,128 +64,139 @@ export function ListMetaPicker({
   onIcon: (next: string) => void;
   onColor: (next: string) => void;
 }) {
+  const m = msg(ru);
   const currentEmoji = extractEmoji(icon);
+  const [iconOpen, setIconOpen] = useState(false);
   const [tab, setTab] = useState<"icons" | "emoji">(
     currentEmoji ? "emoji" : "icons",
   );
-  const isCustomColor =
-    !!color && !(LIST_COLORS as readonly string[]).includes(color);
+  const currentIconMeta = LIST_ICONS.find((item) => item.id === icon);
+  const iconLabel = currentEmoji ?? currentIconMeta?.label ?? m.sidebarIcon;
+  const colorOptions = LIST_COLORS.filter(Boolean).map((hex) => ({
+    value: hex,
+    label: LIST_COLOR_NAMES[hex] ? m[LIST_COLOR_NAMES[hex]] : hex.toUpperCase(),
+    color: hex,
+  }));
 
   return (
-    <div className="listMetaPicker">
-      <div className="listMetaTabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "icons"}
-          className={tab === "icons" ? "active" : ""}
-          onClick={() => setTab("icons")}
-        >
-          {msg(ru).sidebarIcons}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "emoji"}
-          className={tab === "emoji" ? "active" : ""}
-          onClick={() => setTab("emoji")}
-        >
-          {msg(ru).sidebarEmoji}
-        </button>
-      </div>
-      {tab === "icons" ? (
-        <div
-          className="listMetaGrid"
-          role="group"
-          aria-label={msg(ru).sidebarIcon}
-        >
-          {LIST_ICONS.map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              type="button"
-              title={label}
-              aria-pressed={icon === id}
-              className={"listMetaIconBtn" + (icon === id ? " active" : "")}
-              onClick={() => onIcon(id)}
-            >
-              <Icon style={color && icon === id ? { color } : undefined} />
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="listMetaEmojiWrap">
-          <div
-            className="listMetaGrid"
-            role="group"
-            aria-label={msg(ru).sidebarEmoji}
-          >
-            {LIST_EMOJIS.map((em) => {
-              const val = `emoji:${em}`;
-              return (
-                <button
-                  key={em}
-                  type="button"
-                  aria-pressed={icon === val}
-                  className={
-                    "listMetaIconBtn listMetaEmojiBtn" +
-                    (icon === val ? " active" : "")
-                  }
-                  onClick={() => onIcon(val)}
-                >
-                  {em}
-                </button>
-              );
-            })}
-          </div>
-          <input
-            type="text"
-            className="listMetaEmojiInput"
-            maxLength={12}
-            value={currentEmoji ?? ""}
-            placeholder={msg(ru).sidebarCustomEmoji}
-            onChange={(e) => {
-              const v = e.target.value.trim();
-              onIcon(v ? `emoji:${v}` : "list");
-            }}
-          />
-        </div>
-      )}
-      <div
-        className="listMetaRow"
-        role="group"
-        aria-label={msg(ru).sidebarColor}
-      >
-        {LIST_COLORS.map((hex) => (
+    <div className="listMetaMenus">
+      <Popover open={iconOpen} onOpenChange={setIconOpen}>
+        <PopoverTrigger asChild>
           <button
-            key={hex || "default"}
             type="button"
-            aria-label={hex || (msg(ru).sidebarDefault)}
-            aria-pressed={color === hex}
-            className={
-              "listMetaColorBtn" +
-              (color === hex ? " active" : "") +
-              (!hex ? " clear" : "")
-            }
-            style={hex ? { background: hex } : undefined}
-            onClick={() => onColor(hex)}
-          />
-        ))}
-        <label
-          className={
-            "listMetaColorBtn listMetaColorCustom" +
-            (isCustomColor ? " active" : "")
-          }
-          title={msg(ru).sidebarCustomColor}
-          style={isCustomColor ? { background: color } : undefined}
+            className="ui-color-trigger"
+            aria-label={m.sidebarIcon}
+            aria-expanded={iconOpen}
+          >
+            <span className="ui-color-trigger-val">
+              <ListIconGlyph icon={icon} color={color || undefined} />
+              <span>{iconLabel}</span>
+            </span>
+            <ChevronDown className="ui-color-chevron" aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="listMetaIconPopover"
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
         >
-          <input
-            type="color"
-            value={color || "#60a5fa"}
-            onChange={(e) => onColor(e.target.value)}
-          />
-          {!isCustomColor && "+"}
-        </label>
-      </div>
+          <div className="listMetaTabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "icons"}
+              className={tab === "icons" ? "active" : ""}
+              onClick={() => setTab("icons")}
+            >
+              {m.sidebarIcons}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "emoji"}
+              className={tab === "emoji" ? "active" : ""}
+              onClick={() => setTab("emoji")}
+            >
+              {m.sidebarEmoji}
+            </button>
+          </div>
+          {tab === "icons" ? (
+            <div
+              className="listMetaGrid"
+              role="group"
+              aria-label={m.sidebarIcon}
+            >
+              {LIST_ICONS.map(({ id, icon: Icon, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={label}
+                  aria-pressed={icon === id}
+                  className={"listMetaIconBtn" + (icon === id ? " active" : "")}
+                  onClick={() => {
+                    onIcon(id);
+                    setIconOpen(false);
+                  }}
+                >
+                  <Icon style={color && icon === id ? { color } : undefined} />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="listMetaEmojiWrap">
+              <div
+                className="listMetaGrid"
+                role="group"
+                aria-label={m.sidebarEmoji}
+              >
+                {LIST_EMOJIS.map((em) => {
+                  const val = `emoji:${em}`;
+                  return (
+                    <button
+                      key={em}
+                      type="button"
+                      aria-pressed={icon === val}
+                      className={
+                        "listMetaIconBtn listMetaEmojiBtn" +
+                        (icon === val ? " active" : "")
+                      }
+                      onClick={() => {
+                        onIcon(val);
+                        setIconOpen(false);
+                      }}
+                    >
+                      {em}
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                type="text"
+                className="listMetaEmojiInput"
+                maxLength={12}
+                value={currentEmoji ?? ""}
+                placeholder={m.sidebarCustomEmoji}
+                onChange={(e) => {
+                  const v = e.target.value.trim();
+                  onIcon(v ? `emoji:${v}` : "list");
+                }}
+              />
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+
+      <ColorMenu
+        ariaLabel={m.sidebarColor}
+        clearLabel={m.sidebarDefault}
+        customLabel={m.sidebarCustomColor}
+        value={color}
+        options={colorOptions}
+        allowCustom
+        align="end"
+        onChange={onColor}
+      />
     </div>
   );
 }

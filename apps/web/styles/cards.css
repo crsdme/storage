@@ -101,19 +101,6 @@ small svg {
   padding: 7px;
   border-radius: 50%;
 }
-.detail {
-  width: clamp(340px, 26vw, 400px);
-  border: 0;
-  border-left: 1px solid var(--edge);
-  background: #0e0e0e;
-}
-.detail header {
-  padding: 0 13px;
-  color: #b3b3bb;
-}
-.detailBody {
-  padding: 26px 21px;
-}
 h2 {
   font-size: 21px;
   letter-spacing: -0.6px;

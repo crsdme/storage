@@ -45,3 +45,4 @@ export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 export { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "./tooltip";
 export { VirtualList } from "./virtual-list";
 export { RightPanelGrip } from "./right-panel-grip";
+export { ColorMenu, type ColorMenuOption, type ColorMenuProps } from "./color-menu";

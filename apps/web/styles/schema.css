@@ -135,8 +135,10 @@
   display: none;
 }
 .cardPropVal > .choice,
-.cardPropVal > .dateTrigger {
+.cardPropVal > .dateTrigger,
+.cardPropVal > .ui-color-trigger {
   width: 100%;
+  max-width: 100%;
   justify-content: space-between;
   border-color: transparent;
   background: transparent;
@@ -147,29 +149,32 @@
   white-space: nowrap;
 }
 .cardPropVal .propMulti .choice {
-  width: auto;
-  flex: none;
+  flex: 1 1 110px;
   max-width: 100%;
+  justify-content: space-between;
   border-color: transparent;
   background: transparent;
   height: 26px;
   min-height: 26px;
   padding: 0 6px;
   font-size: 12.5px;
-  color: #9a9aa8;
+  color: var(--fg-soft);
 }
 .cardPropVal .choice:hover,
-.cardPropVal .dateTrigger:hover {
+.cardPropVal .dateTrigger:hover,
+.cardPropVal .ui-color-trigger:hover {
   background: transparent;
   border-color: transparent;
 }
 .cardPropVal .choice svg:last-child,
-.cardPropVal .dateTrigger svg:last-child {
+.cardPropVal .dateTrigger svg:last-child,
+.cardPropVal .ui-color-trigger .ui-color-chevron {
   opacity: 0;
   transition: opacity 0.12s ease;
 }
 .cardPropVal:hover .choice svg:last-child,
-.cardPropVal:hover .dateTrigger svg:last-child {
+.cardPropVal:hover .dateTrigger svg:last-child,
+.cardPropVal:hover .ui-color-trigger .ui-color-chevron {
   opacity: 0.65;
 }
 .propInput,
@@ -276,17 +281,19 @@
   outline: none;
 }
 .propAttachBtn {
+  flex: 1 1 110px;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 5px;
   height: 26px;
   min-height: 26px;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 6px;
   border: 0;
   background: transparent;
   font-size: 12.5px;
-  color: #8c8c98;
+  color: var(--fg-soft);
 }
 .propAttachBtn:hover {
   background: #ffffff10;

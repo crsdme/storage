@@ -1,5 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import type { Snapshot } from "../../../packages/contracts";
+import { getAppTheme } from "../lib/ui-state";
 import { useAppController, type AppController } from "./use-app-controller";
 
 const LibraryContext = createContext<AppController | null>(null);
@@ -12,6 +13,15 @@ export function LibraryProvider({
   children: ReactNode;
 }) {
   const controller = useAppController(initial);
+  const graphite = controller.prefs.graphite;
+  useEffect(() => {
+    const sync = () => {
+      document.documentElement.dataset.theme = getAppTheme(graphite);
+    };
+    sync();
+    window.addEventListener("storage:theme", sync);
+    return () => window.removeEventListener("storage:theme", sync);
+  }, [graphite]);
   return (
     <LibraryContext.Provider value={controller}>
       {children}

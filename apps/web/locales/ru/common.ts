@@ -109,6 +109,10 @@ export const commonRu: Record<keyof typeof commonEn, string> = {
   colorGreen: "Зелёный",
   colorBlue: "Синий",
   colorPurple: "Фиолетовый",
+  colorPink: "Розовый",
+  colorSky: "Голубой",
+  colorOrange: "Оранжевый",
+  colorLime: "Лаймовый",
   tomorrow: "Завтра",
   plus7Days: "+7 дней",
 };

@@ -1,6 +1,6 @@
 import { msg } from "../locales";
 import React, { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Bell, FolderPlus, Pencil, Plus, X } from "lucide-react";
 import type {
   Attachment,
   Card,
@@ -233,7 +233,16 @@ export function AppModals(props: {
           }
         >
           <header>
-            <b>
+            {activeModal === "alarms" ? (
+              <Bell />
+            ) : activeModal === "folder" ? (
+              <FolderPlus />
+            ) : items.some((y) => y.id === draft.id) ? (
+              <Pencil />
+            ) : (
+              <Plus />
+            )}
+            <span>
               {activeModal === "alarms"
                 ? props.reminderLabel
                 : activeModal === "folder"
@@ -243,14 +252,17 @@ export function AppModals(props: {
                   : items.some((y) => y.id === draft.id)
                     ? m.edit
                     : m.newItem}
-            </b>
-            <button
-              title={m.close}
-              disabled={busy}
-              onClick={() => props.setModal("")}
-            >
-              <X />
-            </button>
+            </span>
+            <div className="actions">
+              <button
+                type="button"
+                title={m.close}
+                disabled={busy}
+                onClick={() => props.setModal("")}
+              >
+                <X />
+              </button>
+            </div>
           </header>
           {activeModal === "alarms" ? (
             <RemindersView

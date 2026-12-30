@@ -208,12 +208,6 @@ nav button.navDropAfter {
   line-height: 14px;
   text-align: center;
 }
-:root {
-  --bg: #000;
-}
-main.graphite {
-  --bg: #141414;
-}
 .stickyBar {
   position: sticky;
   top: 0;

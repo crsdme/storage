@@ -80,19 +80,6 @@
 .selectionBar .removeSelected:hover { background: #ef44441a; }
 .scroll { scrollbar-gutter: stable; scroll-padding-top: 64px; }
 .detailBody, nav { scrollbar-gutter: stable; }
-main:has(.fileFolders, .grid) .detail,
-main:has(.fileFolders, .grid) .surface:not(.settings) {
-  position: fixed;
-  top: 54px;
-  right: 0;
-  bottom: 0;
-  margin-top: 0;
-  border-top: 0;
-  z-index: 30;
-  width: min(400px, 92vw);
-  max-width: 92vw;
-  box-shadow: -12px 0 36px #00000088;
-}
 .attachment button.attachmentPreview {
   width: 100%;
   min-height: 42px;
@@ -240,48 +227,59 @@ main:has(.fileFolders, .grid) .surface:not(.settings) {
   font-size: 11px;
 }
 .lookPreview {
-  display: flex;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   padding-bottom: 12px;
 }
 .lookPreview button {
-  flex: 1;
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid #ffffff15;
-  padding: 10px 12px;
+  align-items: center;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  padding: 10px 11px;
   font-size: 13px;
-  border-radius: 13px;
+  border-radius: 11px;
+  gap: 6px;
 }
 .lookPreview button[aria-pressed="true"] {
-  border-color: #648eff;
+  border-color: var(--blue);
 }
 .lookPreview button svg {
   margin-left: auto;
-  color: #86a8ff;
+  color: var(--blue);
 }
 .lookPreview span {
   flex: 0 0 100%;
   border-radius: 7px;
-  height: 94px;
+  height: 82px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   justify-content: center;
   background: linear-gradient(
     90deg,
-    #0a0a0a 26%,
-    #242424 26% 26.5%,
-    #000 26.5%
+    #09090b 28%,
+    #232328 28% 28.6%,
+    #0e0e10 28.6%
   );
-  border: 1px solid #ffffff12;
+  border: 1px solid var(--edge);
+}
+.lookPreview .previewBlack {
+  background: linear-gradient(
+    90deg,
+    #060607 28%,
+    #222226 28% 28.6%,
+    #000000 28.6%
+  );
 }
 .lookPreview .previewGray {
   background: linear-gradient(
     90deg,
-    #222 26%,
-    #393939 26% 26.5%,
-    #141414 26.5%
+    #111114 28%,
+    #2c2c32 28% 28.6%,
+    #161619 28.6%
   );
 }
 .lookPreview i {

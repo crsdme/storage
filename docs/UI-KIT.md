@@ -28,3 +28,5 @@
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | `ui/tabs.tsx` | Вкладки |
 | `TooltipProvider`, `Tooltip`, `TooltipTrigger`, `TooltipContent` | `ui/tooltip.tsx` | Подсказки |
 | `VirtualList` | `ui/virtual-list.tsx` | Виртуализация длинных списков (>60 элементов) на `@tanstack/react-virtual` |
+| `ColorMenu` | `ui/color-menu.tsx` | Выпадающее меню выбора цвета (`variant`: `default \| ghost`, опциональный custom hex) |
+| `RightPanelGrip` | `ui/right-panel-grip.tsx` | Ручка ресайза единой правой панели (`320px..78vw`) |

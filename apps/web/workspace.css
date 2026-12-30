@@ -15,3 +15,4 @@
 @import "./styles/editor.css" layer(components);
 @import "./styles/list-views.css" layer(components);
 @import "./styles/sidebar-custom.css" layer(components);
+@import "./styles/color-menu.css" layer(components);
