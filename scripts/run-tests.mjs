@@ -27,6 +27,7 @@ const suite = [
   "tests/test-schema-mcp.mjs",
   "tests/test-list-views.mjs",
   "tests/test-sidebar.mjs",
+  "tests/test-theme-persist.mjs",
   "tests/test-order-and-badges.mjs",
   "tests/test-checkboxes-alerts.mjs",
   "tests/test-focus-timer.mjs",

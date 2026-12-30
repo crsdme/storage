@@ -263,6 +263,7 @@ export async function serve() {
                   "updateProps",
                   "saveListViews",
                   "saveSidebarConfig",
+                  "saveTheme",
                   "focusConfig",
                   "focusSession",
                   "agentAccess",

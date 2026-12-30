@@ -89,7 +89,7 @@
   gap: 6px;
   font-size: 13px;
 }
-.fileModes [aria-pressed="true"] { color: white; background: #ffffff15; }
+.fileModes [aria-pressed="true"] { color: var(--fg); background: var(--active-bg); }
 .filePath { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
 .filePath button {
   color: var(--muted);
@@ -98,12 +98,12 @@
   padding: 5px 7px;
   max-width: 100%;
 }
-.filePath button:hover { border-color: #ffffff30; color: white; }
-.filePath button[aria-current] { color: white; font-weight: 600; }
+.filePath button:hover { border-color: var(--edge-strong); color: var(--fg); }
+.filePath button[aria-current] { color: var(--fg); font-weight: 600; }
 .filePath button.dropHere {
-  background: #437afa20;
-  color: #aac6ff;
-  border-color: #739eff80;
+  background: var(--ui-accent-soft);
+  color: var(--blue);
+  border-color: var(--blue);
 }
 .filePath span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fileFolders .columnRow { flex-wrap: wrap; margin-top: 8px; }
@@ -126,7 +126,7 @@
   place-items: center;
   aspect-ratio: 16 / 10;
   width: 100%;
-  background: #ffffff06;
+  background: var(--subtle-bg);
   border-radius: 7px;
   margin-bottom: 8px;
   overflow: hidden;

@@ -1,15 +1,6 @@
-import { msg, type MessageKey } from "../../locales";
+import { msg } from "../../locales";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
-import {
-  Columns3,
-  LayoutGrid,
-  List,
-  Plus,
-  Settings2,
-  Table2,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
+import { Copy, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import {
   listViewKinds,
@@ -18,23 +9,13 @@ import {
   type ListViewDefinition,
   type ListViewKind,
 } from "../../../../packages/contracts";
-import { Choice } from "../../components/inputs";
-import { getEntityTypes } from "../../lib/entity-types";
-import { allSchemaProperties, groupableProperties } from "./view-utils";
-
-const KIND_ICONS: Record<ListViewKind, LucideIcon> = {
-  list: List,
-  table: Table2,
-  board: Columns3,
-  gallery: LayoutGrid,
-};
-
-const KIND_LABELS: Record<ListViewKind, MessageKey> = {
-  list: "viewKindList",
-  table: "viewKindTable",
-  board: "viewKindBoard",
-  gallery: "viewKindGallery",
-};
+import { Actions, type Point } from "../../components/commands";
+import { groupableProperties } from "./view-utils";
+import {
+  ListViewEditDialog,
+  VIEW_KIND_ICONS,
+  VIEW_KIND_LABELS,
+} from "./list-view-edit-dialog";
 
 export function ListViewsBar({
   views,
@@ -54,19 +35,25 @@ export function ListViewsBar({
   onSaveViews: (next: ListViewDefinition[]) => void;
 }) {
   const ru = lang === "ru";
+  const m = msg(ru);
   const [addOpen, setAddOpen] = useState(false);
-  const [cfgOpen, setCfgOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [tabMenu, setTabMenu] = useState<{
+    view: ListViewDefinition;
+    point: Point;
+  } | null>(null);
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<ListViewKind>("board");
 
   const active = views.find((v) => v.id === activeId) ?? views[0];
-  const entityTypes = getEntityTypes(schema, lang);
-  const allProps = allSchemaProperties(schema, lang, active?.entityTypeId);
+  const editingView = editingId
+    ? (views.find((v) => v.id === editingId) ?? null)
+    : null;
   const groupProps = groupableProperties(schema, lang, active?.entityTypeId);
 
   function addView() {
     const id = `view_${Math.random().toString(36).slice(2, 8)}`;
-    const defaultLabel = msg(ru)[KIND_LABELS[newKind]];
+    const defaultLabel = m[VIEW_KIND_LABELS[newKind]];
     const next: ListViewDefinition = {
       id,
       name: newName.trim() || defaultLabel,
@@ -79,33 +66,32 @@ export function ListViewsBar({
     setAddOpen(false);
   }
 
-  function updateActive(patch: Partial<ListViewDefinition>) {
-    if (!active) return;
-    onSaveViews(views.map((v) => (v.id === active.id ? { ...v, ...patch } : v)));
+  function updateView(id: string, patch: Partial<ListViewDefinition>) {
+    onSaveViews(views.map((v) => (v.id === id ? { ...v, ...patch } : v)));
   }
 
-  function removeActive() {
-    if (!active || views.length <= 1) return;
-    const rest = views.filter((v) => v.id !== active.id);
+  function duplicateView(src: ListViewDefinition) {
+    const id = `view_${Math.random().toString(36).slice(2, 8)}`;
+    const copy: ListViewDefinition = {
+      ...src,
+      id,
+      name: src.name + m.viewsCopySuffix,
+      ...(src.visibleProps ? { visibleProps: [...src.visibleProps] } : {}),
+    };
+    const idx = views.findIndex((v) => v.id === src.id);
+    const next = [...views];
+    next.splice(idx < 0 ? next.length : idx + 1, 0, copy);
+    onSaveViews(next);
+    onSelect(id);
+  }
+
+  function removeView(id: string) {
+    if (views.length <= 1) return;
+    const rest = views.filter((v) => v.id !== id);
     onSaveViews(rest);
-    onSelect(rest[0].id);
-    setCfgOpen(false);
+    if (active?.id === id) onSelect(rest[0].id);
+    if (editingId === id) setEditingId(null);
   }
-
-  function toggleColumn(propId: string) {
-    if (!active) return;
-    const current =
-      active.visibleProps ??
-      allProps.filter((p) => p.type !== "files").slice(0, 5).map((p) => p.id);
-    const next = current.includes(propId)
-      ? current.filter((x) => x !== propId)
-      : [...current, propId];
-    updateActive({ visibleProps: next });
-  }
-
-  const visibleCols =
-    active?.visibleProps ??
-    allProps.filter((p) => p.type !== "files").slice(0, 5).map((p) => p.id);
 
   return (
     <div className="listViewsBar stickyBar">
@@ -118,8 +104,15 @@ export function ListViewsBar({
             aria-selected={v.id === active?.id}
             className={"listViewTab" + (v.id === active?.id ? " active" : "")}
             onClick={() => onSelect(v.id)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setTabMenu({
+                view: v,
+                point: { left: e.clientX, top: e.clientY },
+              });
+            }}
           >
-            {React.createElement(KIND_ICONS[v.kind])}
+            {React.createElement(VIEW_KIND_ICONS[v.kind])}
             <span>{v.name}</span>
           </button>
         ))}
@@ -129,140 +122,120 @@ export function ListViewsBar({
             <button
               type="button"
               className="listViewAddBtn"
-              title={msg(ru).viewsAddView}
+              title={m.viewsAddView}
             >
               <Plus />
             </button>
           </PopoverTrigger>
-          <PopoverContent className="folderPickerMenu viewConfigMenu" align="start" sideOffset={6} collisionPadding={12}>
-              <input
-                className="propInput addPropName"
-                placeholder={msg(ru).viewsViewName}
-                value={newName}
-                autoFocus
-                onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addView();
-                  }
-                }}
-              />
-              <div className="viewKindGrid">
-                {listViewKinds.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={"viewKindBtn" + (newKind === k ? " active" : "")}
-                    onClick={() => setNewKind(k)}
-                  >
-                    {React.createElement(KIND_ICONS[k])}
-                    <span>{msg(ru)[KIND_LABELS[k]]}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="primary addPropSubmit" onClick={addView}>
-                {msg(ru).viewsCreateView}
-              </button>
+          <PopoverContent
+            className="folderPickerMenu viewConfigMenu"
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+          >
+            <input
+              className="propInput addPropName"
+              placeholder={m.viewsViewName}
+              value={newName}
+              autoFocus
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addView();
+                }
+              }}
+            />
+            <div className="viewKindGrid">
+              {listViewKinds.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={"viewKindBtn" + (newKind === k ? " active" : "")}
+                  onClick={() => setNewKind(k)}
+                >
+                  {React.createElement(VIEW_KIND_ICONS[k])}
+                  <span>{m[VIEW_KIND_LABELS[k]]}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="primary addPropSubmit" onClick={addView}>
+              {m.viewsCreateView}
+            </button>
           </PopoverContent>
         </Popover>
       </div>
 
       <div className="listViewsRight">
         {active && (
-          <Popover open={cfgOpen} onOpenChange={setCfgOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="listViewCfgBtn"
-                title={msg(ru).viewsViewSettings}
-              >
-                <Settings2 />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="folderPickerMenu viewConfigMenu" align="end" sideOffset={6} collisionPadding={12}>
-                <label className="viewCfgField">
-                  <span>{msg(ru).viewsName}</span>
-                  <input
-                    className="propInput addPropName"
-                    value={active.name}
-                    onChange={(e) => updateActive({ name: e.target.value || active.name })}
-                  />
-                </label>
-
-                <div className="viewCfgField">
-                  <span>{msg(ru).viewsEntityType}</span>
-                  <Choice
-                    label={msg(ru).viewsEntityType}
-                    value={active.entityTypeId ?? ""}
-                    options={[
-                      ["", msg(ru).viewsAllTypes],
-                      ...entityTypes.map((et): [string, string] => [et.id, et.name]),
-                    ]}
-                    change={(v) => updateActive({ entityTypeId: v || undefined })}
-                    align="end"
-                  />
-                </div>
-
-                {active.kind === "board" && groupProps.length > 0 && (
-                  <div className="viewCfgField">
-                    <span>{msg(ru).viewsGroupBy}</span>
-                    <Choice
-                      label={msg(ru).viewsGroupBy}
-                      value={active.groupBy ?? groupProps[0].id}
-                      options={groupProps.map((p): [string, string] => [p.id, p.name])}
-                      change={(v) => updateActive({ groupBy: v })}
-                      align="end"
-                    />
-                  </div>
-                )}
-
-                <div className="viewCfgField">
-                  <span>{msg(ru).viewsSortBy}</span>
-                  <Choice
-                    label={msg(ru).viewsSortBy}
-                    value={active.sortBy ?? ""}
-                    options={[
-                      ["", msg(ru).sidebarDefault],
-                      ["title", msg(ru).title],
-                      ["updated", msg(ru).viewsUpdated],
-                      ...allProps.map((p): [string, string] => [p.id, p.name]),
-                    ]}
-                    change={(v) => updateActive({ sortBy: v || undefined })}
-                    align="end"
-                  />
-                </div>
-
-                {active.kind === "table" && allProps.length > 0 && (
-                  <div className="viewCfgCols">
-                    <span>{msg(ru).viewsColumns}</span>
-                    <div className="viewCfgColsList">
-                      {allProps.map((p) => (
-                        <label key={p.id} className="viewColCheck">
-                          <input
-                            type="checkbox"
-                            className="taskCheck"
-                            checked={visibleCols.includes(p.id)}
-                            onChange={() => toggleColumn(p.id)}
-                          />
-                          <span>{p.name}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {views.length > 1 && (
-                  <button type="button" className="viewDeleteBtn" onClick={removeActive}>
-                    <Trash2 />
-                    {msg(ru).viewsDeleteView}
-                  </button>
-                )}
-            </PopoverContent>
-          </Popover>
+          <button
+            type="button"
+            className="listViewCfgBtn"
+            title={m.viewsViewSettings}
+            onClick={() => setEditingId(active.id)}
+          >
+            <Settings2 />
+          </button>
         )}
         {rightActions}
       </div>
+
+      {tabMenu && (
+        <Actions
+          ru={ru}
+          title={tabMenu.view.name}
+          point={tabMenu.point}
+          close={() => setTabMenu(null)}
+          actions={[
+            {
+              icon: Pencil,
+              label: m.viewsEditView,
+              run: () => {
+                setEditingId(tabMenu.view.id);
+                setTabMenu(null);
+              },
+            },
+            {
+              icon: Copy,
+              label: m.viewsDuplicateView,
+              run: () => {
+                duplicateView(tabMenu.view);
+                setTabMenu(null);
+              },
+            },
+            ...(views.length > 1
+              ? [
+                  {
+                    icon: Trash2,
+                    label: m.viewsDeleteView,
+                    danger: true,
+                    run: () => {
+                      removeView(tabMenu.view.id);
+                      setTabMenu(null);
+                    },
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+
+      <ListViewEditDialog
+        view={editingView}
+        canDelete={views.length > 1}
+        schema={schema}
+        lang={lang}
+        onUpdate={(patch) => {
+          if (!editingView) return;
+          const clean =
+            patch.name !== undefined && !patch.name.trim()
+              ? { ...patch, name: editingView.name }
+              : patch;
+          updateView(editingView.id, clean);
+        }}
+        onDelete={() => editingView && removeView(editingView.id)}
+        onClose={() => setEditingId(null)}
+      />
     </div>
   );
 }

@@ -132,7 +132,7 @@ export function SmartListsNav({
               </button>
             </PopoverTrigger>
             <PopoverContent
-                className="folderPickerMenu"
+                className="folderPickerMenu p-0"
                 side="right"
                 align="start"
                 sideOffset={6}

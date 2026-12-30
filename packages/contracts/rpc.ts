@@ -3,6 +3,7 @@ import type {
   AgentAccessMap,
   AgentDecision,
   AgentProposal,
+  AppThemeConfig,
   Archive,
   Attachment,
   BoardLayout,
@@ -166,6 +167,10 @@ export interface ApiOps {
   saveSidebarConfig: {
     arg: { config: SidebarConfig };
     result: { sidebarConfig: SidebarConfig };
+  };
+  saveTheme: {
+    arg: { theme: AppThemeConfig };
+    result: { appTheme: AppThemeConfig };
   };
   focusConfig: {
     arg: Partial<

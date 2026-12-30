@@ -206,12 +206,22 @@ export type AgentDecision = {
   created: number;
   decidedAt: number;
 };
+export type AppThemeConfig = {
+  preset?: "black" | "graphite" | "midnight" | "forest" | "espresso" | "light";
+  custom?: {
+    bg?: string;
+    sidebar?: string;
+    surface?: string;
+    accent?: string;
+  };
+};
 export type Snapshot = {
   fileLayout?: FileLayout;
   boardLayout?: BoardLayout;
   schema?: LibrarySchema;
   listViews?: ListViewsMap;
   sidebarConfig?: SidebarConfig;
+  appTheme?: AppThemeConfig;
   focus?: FocusData;
   agentAccess?: AgentAccessMap;
   pendingProposals?: number;

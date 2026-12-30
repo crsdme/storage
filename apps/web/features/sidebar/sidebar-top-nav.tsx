@@ -35,6 +35,7 @@ export function SidebarTopNav({
   items,
   pendingProposals,
   focusBadge,
+  taskBadges,
   matches,
   drag,
   folderById,
@@ -72,6 +73,7 @@ export function SidebarTopNav({
   items: Card[];
   pendingProposals?: number;
   focusBadge?: string | null;
+  taskBadges?: Map<string, number>;
   matches: (card: Card, view: string) => boolean;
   drag: ReturnType<typeof useLibraryDrag>;
   folderById: Map<string, FolderRow>;
@@ -288,6 +290,7 @@ export function SidebarTopNav({
             items={items}
             pendingProposals={pendingProposals}
             focusBadge={focusBadge}
+            taskBadges={taskBadges}
             matches={matches}
             folderById={folderById}
             searchByKey={searchByKey}

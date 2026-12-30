@@ -34,8 +34,8 @@
   color: var(--muted);
 }
 .fileAddButton:hover {
-  color: white;
-  border-color: #ffffff50;
+  color: var(--fg);
+  border-color: var(--edge-strong);
 }
 .fileSegment {
   display: inline-flex;
@@ -57,12 +57,12 @@
   gap: 5px;
 }
 .fileSegment button:hover {
-  color: white;
-  background: #ffffff0c;
+  color: var(--fg);
+  background: var(--hover);
 }
 .fileSegment button[aria-pressed="true"] {
-  color: white;
-  background: #ffffff1a;
+  color: var(--fg);
+  background: var(--active-bg);
 }
 .fileList {
   display: flex;
@@ -86,17 +86,17 @@
   min-width: 0;
 }
 .fileListRow.selected {
-  background: #437afa1c;
+  background: var(--row-active);
 }
 .fileListRow:last-child {
   border-bottom: 0;
 }
 .fileListRow:hover {
-  background: #ffffff07;
+  background: var(--row-hover);
 }
 .fileListRow.dropHere {
-  background: #437afa20;
-  color: #aac6ff;
+  background: var(--ui-accent-soft);
+  color: var(--blue);
 }
 .fileListFolderRow {
   display: flex;
@@ -116,11 +116,11 @@
   border-bottom: 0;
 }
 .fileListFolderRow:hover {
-  background: #ffffff09;
+  background: var(--row-hover);
 }
 .fileListFolderRow.dropHere {
-  background: #437afa20;
-  color: #aac6ff;
+  background: var(--ui-accent-soft);
+  color: var(--blue);
 }
 .fileListFolderRow svg {
   color: #91aedb;

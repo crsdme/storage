@@ -1,6 +1,6 @@
 .clockPick input {
   width: 70px;
-  background: #080808;
+  background: var(--input-bg);
   padding: 7px;
   border-radius: 6px;
   margin-left: auto;
@@ -71,13 +71,13 @@
 }
 .settings .form h4 {
   font-size: 15px;
-  color: #ddd;
+  color: var(--fg);
   margin-top: 22px;
 }
 .settings .prop,
 .settings .settingToggle {
   min-height: 56px;
-  border-bottom: 1px solid #ffffff0e;
+  border-bottom: 1px solid var(--edge);
   font-weight: 450;
   font-size: 14px;
 }
@@ -333,8 +333,8 @@ nav [data-drop="after"],
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: rgba(119, 156, 255, 0.16);
-  color: #b7ccff;
+  background: var(--ui-accent-soft);
+  color: var(--blue);
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;

@@ -61,6 +61,7 @@ export function CustomSidebar({
   busy,
   pendingProposals,
   focusBadge,
+  taskBadges,
   matches,
   drag,
   searchLabel,
@@ -83,6 +84,7 @@ export function CustomSidebar({
   busy: boolean;
   pendingProposals?: number;
   focusBadge?: string | null;
+  taskBadges?: Map<string, number>;
   matches: (card: Card, view: string) => boolean;
   drag: ReturnType<typeof useLibraryDrag>;
   searchLabel: (s: SavedSearch) => string;
@@ -241,6 +243,7 @@ export function CustomSidebar({
         items={items}
         pendingProposals={pendingProposals}
         focusBadge={focusBadge}
+        taskBadges={taskBadges}
         matches={matches}
         drag={drag}
         folderById={folderById}
@@ -307,6 +310,7 @@ export function CustomSidebar({
         listMeta={listMeta}
         smartMeta={smartMeta}
         searchLabel={searchLabel}
+        taskBadges={taskBadges}
         onSetDropTarget={setDropTarget}
         onDropIntoSection={dropIntoSection}
         onEditSection={(section) => setSectionModal({ mode: "edit", section })}

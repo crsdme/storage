@@ -197,16 +197,16 @@ svg {
 .search input {
   width: 100%;
   outline: 0;
-  color: white;
+  color: var(--fg);
 }
 .search:focus-within {
-  border-color: #5879cb;
+  border-color: var(--blue);
 }
 kbd {
   white-space: nowrap;
   font: 11px "Segoe UI";
-  color: #96969e;
-  border: 1px solid #353539;
+  color: var(--muted);
+  border: 1px solid var(--edge-strong);
   padding: 1px 4px;
   border-radius: 4px;
 }
@@ -223,14 +223,14 @@ nav button {
   min-height: 35px;
   padding: 6px 11px;
   gap: 11px;
-  color: #d2d2d7;
+  color: var(--fg-soft);
 }
 nav svg,
 .row > button:not(.entry),
 .row > svg,
 .event > svg,
 .crumb {
-  color: #94949e;
+  color: var(--muted);
 }
 nav button.active svg {
   color: var(--blue);
@@ -319,7 +319,7 @@ i {
   margin-left: 10px;
 }
 .workspace > header > svg {
-  color: #666;
+  color: var(--muted);
   width: 13px;
 }
 .actions {
@@ -335,6 +335,7 @@ i {
 }
 .heading {
   justify-content: space-between;
+  min-height: 34px;
 }
 h1 {
   font-size: 22px;
@@ -376,7 +377,7 @@ section h4 {
   margin-bottom: 4px;
 }
 section h4 small {
-  color: #757580;
+  color: var(--muted);
 }
 .row,
 .event {

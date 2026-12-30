@@ -26,21 +26,21 @@
   max-width: min(360px, 90vw);
   padding: 11px 14px;
   border-radius: 12px;
-  background: rgba(20, 20, 25, 0.94);
+  background: var(--popover-bg);
   backdrop-filter: blur(14px);
-  border: 1px solid #ffffff20;
-  box-shadow: 0 16px 40px #00000099;
-  color: #f3f3f7;
+  border: 1px solid var(--edge-strong);
+  box-shadow: var(--ui-shadow);
+  color: var(--fg);
 }
 .appToastIcon {
   color: var(--blue);
   flex: none;
 }
 .appToastError {
-  border-color: #ef444455;
+  border-color: color-mix(in srgb, var(--ui-danger) 45%, transparent);
 }
 .appToastError .appToastIcon {
-  color: #f87171;
+  color: var(--ui-danger);
 }
 .appToastText {
   display: flex;
@@ -61,12 +61,12 @@
   padding: 4px 10px;
   font-size: 12px;
   border-radius: 7px;
-  background: #3469ee;
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   margin-left: auto;
 }
 .appToastAction:hover {
-  background: #487efa;
+  background: var(--primary-hover);
 }
 .appToastClose {
   min-height: 0;
@@ -108,7 +108,7 @@
   align-items: stretch;
   gap: 6px;
   font-size: 13px;
-  color: #c8c8d2;
+  color: var(--fg-soft);
 }
 .focusGoalField .choice {
   width: 100%;
@@ -120,7 +120,7 @@
   align-items: center;
   gap: 9px;
   font-size: 13px;
-  color: #d6d6de;
+  color: var(--fg);
   cursor: pointer;
 }
 .focusGoalActions {
@@ -158,8 +158,8 @@ nav button.navDropAfter {
   border-radius: 7px;
 }
 .footerIconBtn:hover {
-  color: #fff;
-  background: #ffffff10;
+  color: var(--fg);
+  background: var(--hover);
 }
 .footerIconBtn .updateDot {
   position: absolute;
@@ -228,8 +228,8 @@ nav button.navDropAfter {
   border: 0;
 }
 .listNotesToggle:hover {
-  background: #ffffff0a;
-  color: #d4d4dc;
+  background: var(--hover);
+  color: var(--fg);
 }
 .listNotesToggle span {
   display: -webkit-box;
@@ -242,7 +242,7 @@ nav button.navDropAfter {
 .listNotesInline.expanded .listNotesToggle span {
   display: block;
   -webkit-line-clamp: unset;
-  color: #c8c8d2;
+  color: var(--fg-soft);
 }
 .listNotesEdit {
   flex: none;
@@ -281,8 +281,8 @@ nav button.navDropAfter {
   display: none;
 }
 .completedSection summary:hover {
-  background: #ffffff0c;
-  color: #d8d8e0;
+  background: var(--hover);
+  color: var(--fg);
 }
 .completedSection summary svg {
   width: 14px;
@@ -290,51 +290,60 @@ nav button.navDropAfter {
   opacity: 0.75;
 }
 .completedSection summary small {
-  color: #757580;
+  color: var(--muted);
 }
 .completedSection[open] summary {
   margin-bottom: 6px;
 }
-.agenda section { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.agenda { gap: 16px; }
+.agenda section { margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .alarmSectionHead {
-  display: flex; align-items: center; gap: 6px; min-height: 24px;
-  margin-bottom: 2px; font-size: 12px; font-weight: 600; color: var(--muted);
+  display: flex; align-items: center; gap: 6px; min-height: 22px;
+  margin-bottom: 4px; padding: 0 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em;
 }
-.alarmSectionHead svg { width: 13px; height: 13px; }
-.alarmSectionHead.overdue svg { color: #f59e0b; }
+.alarmSectionHead small { margin-left: 2px; font-size: 11px; opacity: 0.75; }
+.alarmSectionDot {
+  width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: var(--muted);
+}
+.alarmSectionHead.overdue .alarmSectionDot { background: #e59f38; }
 .alarmRow {
-  display: flex; align-items: center; gap: 6px; padding: 4px;
-  border-radius: 9px; border: 1px solid var(--edge); background: var(--subtle-bg);
+  display: flex; align-items: center; gap: 4px; padding: 2px 4px;
+  border-radius: 8px; transition: background 120ms ease;
 }
-.alarmRow:hover { background: var(--hover); border-color: var(--edge-strong); }
-.alarmRow.is-overdue { border-left: 2px solid #f59e0b; }
+.alarmRow:hover { background: var(--row-hover); }
 .alarmCardBtn {
   display: flex; align-items: flex-start; gap: 9px; flex: 1;
-  min-width: 0; padding: 5px 6px; background: transparent;
+  min-width: 0; padding: 6px 4px; background: transparent;
 }
 .alarmCardBtn:hover { background: transparent; }
 .alarmGlyph {
-  width: 24px; height: 24px; margin-top: 1px; border-radius: 6px;
-  border: 1px solid var(--edge); background: var(--surface-2);
+  width: 16px; height: 18px; margin-top: 1px;
   display: inline-flex; align-items: center; justify-content: center;
-  color: var(--fg-soft); flex: none;
+  color: var(--muted); flex: none;
 }
-.alarmGlyph svg { width: 13px; height: 13px; }
-.alarmBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.alarmGlyph svg { width: 14px; height: 14px; }
+.alarmBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .alarmTitle {
-  display: flex; align-items: center; font-size: 13px;
+  display: flex; align-items: center; font-size: 13.5px;
   font-weight: 500; color: var(--fg); min-width: 0;
 }
 .alarmTitle > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alarmMeta {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   font-size: 11.5px; color: var(--muted);
 }
 .alarmTime, .alarmMetaChip { display: inline-flex; align-items: center; gap: 4px; }
-.alarmTime svg, .alarmMetaChip svg { width: 11px; height: 11px; flex: none; }
-.alarmTime.overdue { color: #f59e0b; font-weight: 500; }
+.alarmTime svg, .alarmMetaChip svg { width: 11px; height: 11px; flex: none; opacity: 0.85; }
+.alarmTime.overdue { color: #d9822b; font-weight: 500; }
 .alarmDismissBtn {
-  width: 26px; height: 26px; min-width: 26px; min-height: 26px;
-  padding: 0; justify-content: center; border-radius: 6px; color: var(--muted); flex: none;
+  width: 24px; height: 24px; min-width: 24px; min-height: 24px;
+  padding: 0; justify-content: center; border-radius: 6px;
+  color: var(--muted); flex: none; opacity: 0.45;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
 }
+.alarmRow:hover .alarmDismissBtn,
+.alarmDismissBtn:focus-visible { opacity: 1; }
 .alarmDismissBtn:hover { background: var(--active-bg); color: var(--fg); }

@@ -7,13 +7,13 @@
   min-height: 140px;
   font-size: 14px;
   line-height: 1.6;
-  color: #e4e4ea;
+  color: var(--fg);
   padding: 4px 2px;
 }
 .notionProse p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #63636e;
+  color: var(--muted);
   pointer-events: none;
   height: 0;
 }
@@ -22,20 +22,20 @@
   font-weight: 700;
   margin: 14px 0 6px;
   line-height: 1.3;
-  color: #fff;
+  color: var(--fg);
 }
 .notionProse h2 {
   font-size: 18px;
   font-weight: 650;
   margin: 12px 0 5px;
   line-height: 1.35;
-  color: #f4f4f8;
+  color: var(--fg);
 }
 .notionProse h3 {
   font-size: 15.5px;
   font-weight: 600;
   margin: 10px 0 4px;
-  color: #eeeef4;
+  color: var(--fg);
 }
 .notionProse p {
   margin: 0 0 8px;
@@ -49,25 +49,25 @@
   margin: 3px 0;
 }
 .notionProse a {
-  color: #82aaff;
+  color: var(--blue);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
 }
 .notionProse a:hover {
-  color: #a8c5ff;
+  opacity: 0.85;
 }
 .notionProse code {
   padding: 1px 5px;
   border-radius: 5px;
-  background: #ffffff12;
+  background: var(--chip-bg);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12.5px;
 }
 .notionProse pre {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #ffffff08;
+  background: var(--subtle-bg);
   border: 1px solid var(--edge);
   overflow-x: auto;
   margin: 8px 0;
@@ -77,10 +77,10 @@
   padding: 0;
 }
 .notionProse blockquote {
-  border-left: 2px solid #ffffff30;
+  border-left: 2px solid var(--edge-strong);
   margin: 8px 0;
   padding-left: 12px;
-  color: #a8a8b6;
+  color: var(--fg-soft);
 }
 .notionProse img {
   max-width: 100%;

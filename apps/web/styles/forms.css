@@ -108,11 +108,11 @@ main > aside:first-child header.brandBar {
 .brandMark {
   display: grid;
   place-items: center;
-  color: #9bb4ff;
+  color: var(--blue);
   width: 25px;
   height: 25px;
-  background: #18213a;
-  border: 1px solid #35456b;
+  background: var(--ui-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
   border-radius: 8px;
 }
 .brandBar .brandMark svg {
@@ -123,6 +123,7 @@ main > aside header.brandBar b {
   margin: 0;
   font-size: 15px;
   letter-spacing: -0.04em;
+  color: var(--fg);
 }
 .brandBar button {
   margin-left: auto;
@@ -146,10 +147,10 @@ main > aside header.brandBar b {
   padding: 0 8px;
 }
 .searchLine .search:hover {
-  background: #ffffff08;
+  background: var(--subtle-bg);
 }
 .searchLine .search:focus-within {
-  background: #ffffff0c;
+  background: var(--hover);
   border-color: transparent;
 }
 .searchLine > button {
@@ -224,13 +225,13 @@ main {
   min-height: 132px;
   line-height: 1.65;
   padding: 13px;
-  background: #ffffff04;
-  border-color: #ffffff12;
+  background: var(--input-bg);
+  border-color: var(--edge-strong);
   flex-shrink: 0;
 }
 .surface textarea:focus-visible,
 .clockPick input:focus-visible {
-  outline: 1px solid #688fff;
+  outline: 1px solid var(--blue);
 }
 .surface .form > .actions {
   margin: auto -20px -18px;
@@ -281,7 +282,7 @@ main {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .kindTabs button[aria-pressed="true"] svg {
-  color: #95b4ff;
+  color: var(--blue);
 }
 .prop {
   justify-content: space-between;
@@ -290,11 +291,11 @@ main {
   gap: 12px;
 }
 .prop > span {
-  color: #bbb;
+  color: var(--fg-soft);
   flex: none;
 }
 .prop > span svg {
-  color: #888;
+  color: var(--muted);
 }
 .choice,
 .dateTrigger {
@@ -302,8 +303,9 @@ main {
   max-width: 65%;
   min-height: 34px;
   padding: 6px 9px;
-  border: 1px solid #ffffff12;
-  background: #ffffff06;
+  border: 1px solid var(--edge-strong);
+  background: var(--subtle-bg);
+  color: var(--fg);
   gap: 7px;
 }
 .choice span {
@@ -314,7 +316,7 @@ main {
 .choice svg:last-child,
 .dateTrigger svg {
   width: 13px;
-  color: #999;
+  color: var(--muted);
 }
 .choiceMenu,
 .dateMenu {
@@ -347,12 +349,13 @@ main {
   overflow-wrap: anywhere;
 }
 .choiceItem[data-highlighted] {
-  background: #ffffff10;
+  background: var(--hover);
 }
 .choiceItem[data-state="checked"] {
-  color: #98b6ff;
+  color: var(--blue);
 }
 .dateMenu {
+  width: fit-content;
   padding: 12px;
   max-height: calc(100vh - 64px);
   overflow-y: auto;
@@ -360,7 +363,7 @@ main {
   outline: none;
 }
 .dateMenu .rdp-root {
-  --rdp-accent-color: #7199ff;
+  --rdp-accent-color: var(--blue);
   --rdp-day-width: 38px;
   --rdp-day-height: 34px;
   --rdp-day_button-width: 34px;
@@ -370,8 +373,8 @@ main {
   margin: 6px auto 0;
 }
 .dateMenu .rdp-selected button {
-  color: white;
-  background: var(--blue);
+  color: var(--primary-fg);
+  background: var(--primary-bg);
   border: 0;
   font-size: 14px;
 }

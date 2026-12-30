@@ -1,0 +1,254 @@
+import React, { useEffect, useState } from "react";
+import {
+  ArrowDownAZ,
+  Clock3,
+  Columns3,
+  LayoutGrid,
+  List,
+  Sparkles,
+  Table2,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  listViewKinds,
+  type Language,
+  type LibrarySchema,
+  type ListViewDefinition,
+  type ListViewKind,
+} from "../../../../packages/contracts";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui";
+import { FilterPicker, type FilterPickerOption } from "../../components/filter-picker";
+import { getEntityTypes } from "../../lib/entity-types";
+import { resolvePropertyVisual } from "../../lib/property-defaults";
+import { msg, type MessageKey } from "../../locales";
+import { allSchemaProperties, groupableProperties } from "./view-utils";
+
+export const VIEW_KIND_ICONS: Record<ListViewKind, LucideIcon> = {
+  list: List,
+  table: Table2,
+  board: Columns3,
+  gallery: LayoutGrid,
+};
+
+export const VIEW_KIND_LABELS: Record<ListViewKind, MessageKey> = {
+  list: "viewKindList",
+  table: "viewKindTable",
+  board: "viewKindBoard",
+  gallery: "viewKindGallery",
+};
+
+export function ListViewEditDialog({
+  view,
+  canDelete,
+  schema,
+  lang,
+  onUpdate,
+  onDelete,
+  onClose,
+}: {
+  view: ListViewDefinition | null;
+  canDelete: boolean;
+  schema?: LibrarySchema;
+  lang: Language;
+  onUpdate: (patch: Partial<ListViewDefinition>) => void;
+  onDelete: () => void;
+  onClose: () => void;
+}) {
+  const ru = lang === "ru";
+  const m = msg(ru);
+  const [nameDraft, setNameDraft] = useState(view?.name ?? "");
+  useEffect(() => {
+    if (view) setNameDraft(view.name);
+  }, [view?.id]);
+  if (!view) return null;
+
+  const entityTypes = getEntityTypes(schema, lang);
+  const allProps = allSchemaProperties(schema, lang, view.entityTypeId);
+  const groupProps = groupableProperties(schema, lang, view.entityTypeId);
+  const visibleCols =
+    view.visibleProps ??
+    allProps.filter((p) => p.type !== "files").slice(0, 5).map((p) => p.id);
+
+  function toggleColumn(propId: string) {
+    const next = visibleCols.includes(propId)
+      ? visibleCols.filter((x) => x !== propId)
+      : [...visibleCols, propId];
+    onUpdate({ visibleProps: next });
+  }
+
+  const entityOptions: FilterPickerOption[] = [
+    { value: "", label: m.viewsAllTypes },
+    ...entityTypes.map((et) => ({
+      value: et.id,
+      label: et.name,
+      iconName: et.icon,
+      iconColor: et.color,
+    })),
+  ];
+
+  const groupOptions: FilterPickerOption[] = groupProps.map((p) => {
+    const vis = resolvePropertyVisual(p);
+    return {
+      value: p.id,
+      label: p.name,
+      icon: vis.emoji ? undefined : vis.Icon,
+      iconName: vis.emoji ? p.icon : undefined,
+      iconColor: vis.color,
+    };
+  });
+
+  const sortOptions: FilterPickerOption[] = [
+    { value: "", label: m.sidebarDefault, icon: Sparkles },
+    { value: "title", label: m.title, icon: ArrowDownAZ },
+    { value: "updated", label: m.viewsUpdated, icon: Clock3 },
+    ...allProps.map((p) => {
+      const vis = resolvePropertyVisual(p);
+      return {
+        value: p.id,
+        label: p.name,
+        icon: vis.emoji ? undefined : vis.Icon,
+        iconName: vis.emoji ? p.icon : undefined,
+        iconColor: vis.color,
+      };
+    }),
+  ];
+
+  return (
+    <Dialog open={!!view} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="w-[min(420px,92vw)]"
+        closeLabel={m.close}
+      >
+        <DialogHeader>
+          <DialogTitle>{m.viewsEditView}</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="gap-3.5">
+          <label className="viewCfgField">
+            <span>{m.viewsName}</span>
+            <input
+              className="ui-input h-8 text-[13px]"
+              value={nameDraft}
+              autoFocus
+              onChange={(e) => {
+                const next = e.target.value;
+                setNameDraft(next);
+                if (next.trim()) onUpdate({ name: next });
+              }}
+              onBlur={() => {
+                if (!nameDraft.trim()) setNameDraft(view.name);
+              }}
+            />
+          </label>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[12.5px] text-[var(--muted)]">{m.viewsLayout}</span>
+            <div className="viewKindGrid">
+              {listViewKinds.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={"viewKindBtn" + (view.kind === k ? " active" : "")}
+                  onClick={() =>
+                    onUpdate({
+                      kind: k,
+                      ...(k === "board" && !view.groupBy && groupProps[0]
+                        ? { groupBy: groupProps[0].id }
+                        : {}),
+                    })
+                  }
+                >
+                  {React.createElement(VIEW_KIND_ICONS[k])}
+                  <span>{m[VIEW_KIND_LABELS[k]]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="viewCfgField">
+            <span>{m.viewsEntityType}</span>
+            <FilterPicker
+              label={m.viewsEntityType}
+              value={view.entityTypeId ?? ""}
+              options={entityOptions}
+              onChange={(v) => onUpdate({ entityTypeId: v || undefined })}
+              russian={ru}
+              align="end"
+            />
+          </div>
+
+          {view.kind === "board" && groupProps.length > 0 && (
+            <div className="viewCfgField">
+              <span>{m.viewsGroupBy}</span>
+              <FilterPicker
+                label={m.viewsGroupBy}
+                value={view.groupBy ?? groupProps[0].id}
+                options={groupOptions}
+                onChange={(v) => onUpdate({ groupBy: v })}
+                russian={ru}
+                align="end"
+              />
+            </div>
+          )}
+
+          <div className="viewCfgField">
+            <span>{m.viewsSortBy}</span>
+            <FilterPicker
+              label={m.viewsSortBy}
+              value={view.sortBy ?? ""}
+              options={sortOptions}
+              onChange={(v) => onUpdate({ sortBy: v || undefined })}
+              russian={ru}
+              align="end"
+            />
+          </div>
+
+          {view.kind === "table" && allProps.length > 0 && (
+            <div className="viewCfgCols">
+              <span>{m.viewsColumns}</span>
+              <div className="viewCfgColsList">
+                {allProps.map((p) => (
+                  <label key={p.id} className="viewColCheck">
+                    <input
+                      type="checkbox"
+                      className="taskCheck"
+                      checked={visibleCols.includes(p.id)}
+                      onChange={() => toggleColumn(p.id)}
+                    />
+                    <span>{p.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+        </DialogBody>
+        <DialogFooter className="justify-between">
+          {canDelete ? (
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={onDelete}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {m.viewsDeleteView}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button type="button" variant="primary" size="sm" onClick={onClose}>
+            {m.done}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

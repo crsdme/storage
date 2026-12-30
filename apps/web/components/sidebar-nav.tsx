@@ -182,6 +182,7 @@ export function SidebarNav(p: Props) {
           busy={p.busy}
           pendingProposals={p.pendingProposals}
           focusBadge={p.focusBadge}
+          taskBadges={openTasksByFolder}
           matches={p.matches}
           drag={p.drag}
           searchLabel={p.searchLabel}

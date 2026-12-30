@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, Folder, Search } from "lucide-react";
+import { useListMetaMap } from "../lib/list-appearance";
+import { ListIconGlyph } from "./list-meta-picker";
 import {
   Popover,
   PopoverContent,
@@ -29,8 +31,10 @@ export function Choice({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const listMeta = useListMetaMap();
   if (folder) {
     const current = options.find(([k]) => k === value)?.[1] ?? "";
+    const curMeta = value ? listMeta[value] : undefined;
     const q = query.trim().toLowerCase();
     const filtered = q
       ? options.filter(([, text]) => text.toLowerCase().includes(q))
@@ -51,7 +55,11 @@ export function Choice({
           aria-label={label}
         >
           <span className="folderPickerLabel">
-            <Folder />
+            {curMeta?.icon || curMeta?.color ? (
+              <ListIconGlyph icon={curMeta.icon} color={curMeta.color} fallback={Folder} />
+            ) : (
+              <Folder />
+            )}
             {current}
           </span>
           <ChevronDown />
@@ -76,6 +84,7 @@ export function Choice({
               const parts = text.split(" / ");
               const depth = parts.length - 1;
               const leaf = parts[parts.length - 1];
+              const meta = key ? listMeta[key] : undefined;
               return (
                 <button
                   key={key}
@@ -94,7 +103,11 @@ export function Choice({
                     setQuery("");
                   }}
                 >
-                  <Folder />
+                  {meta?.icon || meta?.color ? (
+                    <ListIconGlyph icon={meta.icon} color={meta.color} fallback={Folder} />
+                  ) : (
+                    <Folder />
+                  )}
                   <span>{q ? text : leaf}</span>
                   {key === value && <Check className="folderPickerCheck" />}
                 </button>

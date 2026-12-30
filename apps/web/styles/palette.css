@@ -1,15 +1,15 @@
 .searchLine button {
-  color: #999;
+  color: var(--muted);
 }
 .search:focus-within {
-  background: #ffffff0c;
+  background: var(--hover);
 }
 .search:hover {
-  background: #ffffff08;
+  background: var(--subtle-bg);
 }
 .search input::placeholder,
 .quick input::placeholder {
-  color: #999;
+  color: var(--muted);
 }
 kbd {
   font-family: inherit;
@@ -19,36 +19,30 @@ nav button {
   font-weight: 480;
   border-radius: var(--radius);
   letter-spacing: -0.02em;
-  color: #bebebe;
+  color: var(--fg-soft);
 }
 nav button.active svg,
 nav button.active {
-  color: #eee;
+  color: var(--fg);
 }
 nav h4 {
   border: 0;
   margin-top: 16px;
-  color: #969696;
+  color: var(--muted);
 }
 main > aside footer {
   border: 0;
   font-size: 13px;
 }
 .heading .primary {
-  background: #1b1b1b;
-  color: #ddd;
-  border: 1px solid #ffffff0d;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: var(--radius);
-}
-.heading .primary:hover {
-  background: #292929;
 }
 .toolbar {
   margin-top: 16px;
 }
 .toolbar button:not(.active) {
-  color: #999;
+  color: var(--muted);
 }
 .row,
 .event {
@@ -59,7 +53,7 @@ main > aside footer {
   letter-spacing: -0.02em;
 }
 .entry small {
-  color: #929292;
+  color: var(--muted);
 }
 .detailBody {
   padding: 18px 20px;
@@ -85,13 +79,13 @@ main > aside footer {
   padding-top: clamp(20px, 12vh, 120px);
 }
 .capture > svg {
-  color: #888;
+  color: var(--muted);
 }
 .capture h2 {
   font-size: 18px;
 }
 .capture button {
-  background: #1e1e1e;
+  background: var(--surface-2);
   font-size: 13px;
 }
 dialog {
@@ -182,18 +176,18 @@ dialog {
 }
 dialog:is(.actionMenu, .palette) {
   padding: 0;
-  background: #141414;
-  border: 1px solid #303030;
-  box-shadow: 0 14px 58px #000b;
+  background: var(--popover-bg);
+  border: 1px solid var(--edge-strong);
+  box-shadow: var(--ui-shadow);
   overflow: hidden;
-  color: #ddd;
+  color: var(--fg);
 }
 .actionMenu {
   position: fixed;
   inset: auto;
   margin: 0;
   width: 220px;
-  border-radius: 12px;
+  border-radius: 11px;
 }
 .actionMenu::backdrop {
   background: none;
@@ -209,15 +203,15 @@ dialog:is(.actionMenu, .palette) {
   gap: 10px;
   border-bottom: 1px solid var(--edge);
   height: 52px;
-  color: #aaa;
+  color: var(--muted);
 }
 .commandInput input {
   flex: 1;
   outline: 0;
-  color: #eee;
+  color: var(--fg);
 }
 .commandList {
-  padding: 6px;
+  padding: 5px;
   overflow: auto;
   max-height: min(50vh, 400px);
 }
@@ -234,10 +228,10 @@ dialog:is(.actionMenu, .palette) {
   padding: 7px 10px;
   gap: 10px;
   min-height: 34px;
-  color: #ddd;
+  color: var(--fg-soft);
 }
 .commandList button svg {
-  color: #999;
+  color: var(--muted);
   width: 15px;
   height: 15px;
 }
@@ -248,17 +242,17 @@ dialog:is(.actionMenu, .palette) {
   text-overflow: ellipsis;
 }
 .commandList button.active {
-  background: #292929;
-  color: #fff;
+  background: var(--hover);
+  color: var(--fg);
 }
 .commandList button.active svg {
   color: inherit;
 }
 .commandList button.danger,
 .commandList button.danger svg {
-  color: #ff9696;
+  color: var(--ui-danger);
 }
-.commandList button.danger {
+.commandList button.danger:not(:first-child) {
   margin-top: 4px;
 }
 .commandList kbd {
@@ -272,7 +266,7 @@ dialog:is(.actionMenu, .palette) {
 .palette footer {
   height: 38px;
   justify-content: flex-end;
-  color: #999;
+  color: var(--muted);
   font-size: 11px;
   padding: 0 15px;
 }
@@ -281,8 +275,8 @@ dialog:is(.actionMenu, .palette) {
   margin-left: 8px;
 }
 .palette kbd {
-  border: 1px solid #ffffff12;
-  background: #1e1e1e;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
 }
 .form label select {
   max-width: 62%;
@@ -299,9 +293,9 @@ dialog:is(.actionMenu, .palette) {
 }
 .shortcuts kbd {
   padding: 3px 7px;
-  color: #ccc;
-  border: 1px solid #ffffff18;
-  background: #ffffff06;
+  color: var(--fg-soft);
+  border: 1px solid var(--edge-strong);
+  background: var(--subtle-bg);
   border-radius: 6px;
 }
 @media (max-width: 739px) {

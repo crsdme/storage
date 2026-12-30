@@ -33,6 +33,7 @@ export function SidebarSectionsBlock({
   listMeta,
   smartMeta,
   searchLabel,
+  taskBadges,
   onSetDropTarget,
   onDropIntoSection,
   onEditSection,
@@ -65,6 +66,7 @@ export function SidebarSectionsBlock({
   listMeta: Record<string, ListMeta>;
   smartMeta: Record<string, SmartListMeta>;
   searchLabel: (s: SavedSearch) => string;
+  taskBadges?: Map<string, number>;
   onSetDropTarget: (id: string | null) => void;
   onDropIntoSection: (sectionId: string, e: DragEvent) => void;
   onEditSection: (section: SidebarGroup) => void;
@@ -186,6 +188,7 @@ export function SidebarSectionsBlock({
                     listMeta={listMeta}
                     smartMeta={smartMeta}
                     searchLabel={searchLabel}
+                    taskBadges={taskBadges}
                     onOpenFolder={onOpenFolder}
                     onOpenSearch={onOpenSearch}
                     onOpenCard={onOpenCard}

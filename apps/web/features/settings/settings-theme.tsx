@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { HexColorPicker } from "../../components/ui";
+import { useLibrary } from "../../contexts/library-context";
+import { live } from "../../lib/api";
 import {
   getThemePreset,
   THEME_PRESETS,
@@ -36,18 +38,42 @@ export function SettingsTheme({
   onToggleGraphite: () => void;
 }) {
   const m = msg(ru);
+  const { db, change } = useLibrary();
   const [theme, setTheme] = useState<ThemePresetId>(() =>
-    getAppTheme(graphitePref),
+    db.appTheme?.preset ?? getAppTheme(graphitePref),
   );
-  const [custom, setCustom] = useState<CustomThemeColors>(getCustomTheme);
+  const [custom, setCustom] = useState<CustomThemeColors>(
+    () => db.appTheme?.custom ?? getCustomTheme(),
+  );
+  useEffect(() => {
+    if (db.appTheme?.preset) setTheme(db.appTheme.preset);
+    if (db.appTheme?.custom !== undefined) setCustom(db.appTheme.custom ?? {});
+  }, [db.appTheme]);
   const preset = getThemePreset(theme);
   const hasCustom = Boolean(
     custom.bg || custom.sidebar || custom.surface || custom.accent,
   );
 
+  function persistTheme(nextPreset: ThemePresetId, nextCustom: CustomThemeColors) {
+    const clean: CustomThemeColors = {};
+    if (nextCustom.bg && HEX_RE.test(nextCustom.bg)) clean.bg = nextCustom.bg;
+    if (nextCustom.sidebar && HEX_RE.test(nextCustom.sidebar)) clean.sidebar = nextCustom.sidebar;
+    if (nextCustom.surface && HEX_RE.test(nextCustom.surface)) clean.surface = nextCustom.surface;
+    if (nextCustom.accent && HEX_RE.test(nextCustom.accent)) clean.accent = nextCustom.accent;
+    if (live) {
+      void change("saveTheme", {
+        theme: {
+          preset: nextPreset,
+          custom: Object.keys(clean).length ? clean : undefined,
+        },
+      });
+    }
+  }
+
   function pickPreset(id: ThemePresetId) {
     setTheme(id);
     setAppTheme(id);
+    persistTheme(id, custom);
     const wantGraphite = id === "graphite";
     if (Boolean(graphitePref) !== wantGraphite) onToggleGraphite();
   }
@@ -55,12 +81,16 @@ export function SettingsTheme({
   function updateColor(key: keyof CustomThemeColors, val: string) {
     const next = { ...custom, [key]: val };
     setCustom(next);
-    if (!val || HEX_RE.test(val)) setCustomTheme(next);
+    if (!val || HEX_RE.test(val)) {
+      setCustomTheme(next);
+      persistTheme(theme, next);
+    }
   }
 
   function resetCustom() {
     setCustom({});
     setCustomTheme({});
+    persistTheme(theme, {});
   }
 
   const colorFields: {

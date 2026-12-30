@@ -49,6 +49,7 @@ export function SidebarSectionRow({
   listMeta,
   smartMeta,
   searchLabel,
+  taskBadges,
   onOpenFolder,
   onOpenSearch,
   onOpenCard,
@@ -75,6 +76,7 @@ export function SidebarSectionRow({
   listMeta: Record<string, ListMeta>;
   smartMeta: Record<string, SmartListMeta>;
   searchLabel: (s: SavedSearch) => string;
+  taskBadges?: Map<string, number>;
   onOpenFolder: (key: string) => void;
   onOpenSearch: (s: SavedSearch) => void;
   onOpenCard: (card: Card) => void;
@@ -171,6 +173,9 @@ export function SidebarSectionRow({
         <button onClick={() => onOpenFolder(f[0])}>
           <ListIconGlyph icon={meta?.icon} color={meta?.color} />
           <span>{f[1]}</span>
+          {(taskBadges?.get(f[0]) ?? 0) > 0 && (
+            <span className="folderBadge">{taskBadges!.get(f[0])}</span>
+          )}
         </button>
       </div>
     );

@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #f3f3f6;
+  color: var(--fg);
 }
 .proposalsHead svg {
   width: 15px;
@@ -22,7 +22,7 @@
 .proposalsCount {
   padding: 1px 7px;
   border-radius: 99px;
-  background: #779cff26;
+  background: var(--ui-accent-soft);
   color: var(--blue);
   font-size: 11px;
   font-weight: 600;
@@ -38,8 +38,8 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #779cff40;
-  background: #141417;
+  border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+  background: var(--surface);
 }
 .proposalMain {
   min-width: 0;
@@ -66,14 +66,14 @@
 .proposalKind {
   padding: 1px 6px;
   border-radius: 6px;
-  background: #779cff24;
+  background: var(--ui-accent-soft);
   color: var(--blue);
   font-weight: 500;
 }
 .proposalTitle {
   font-size: 13.5px;
   font-weight: 600;
-  color: #f3f3f6;
+  color: var(--fg);
   word-break: break-word;
 }
 .proposalBody {
@@ -91,12 +91,12 @@
   flex-wrap: wrap;
   gap: 5px;
   font-size: 11px;
-  color: #c8c8d0;
+  color: var(--fg-soft);
 }
 .proposalTags span {
   padding: 1px 6px;
   border-radius: 6px;
-  background: #222228;
+  background: var(--chip-bg);
 }
 .proposalSteps {
   margin: 0;
@@ -132,14 +132,14 @@
 aside nav button small.proposalBadge {
   padding: 1px 6px;
   border-radius: 99px;
-  background: #779cff30;
+  background: var(--ui-accent-soft);
   color: var(--blue);
   font-weight: 600;
 }
 .proposalReason {
   font-size: 12px;
-  color: #e4e4ec;
-  background: #1e1e24;
+  color: var(--fg);
+  background: var(--surface-2);
   padding: 5px 8px;
   border-radius: 6px;
 }
@@ -151,8 +151,8 @@ aside nav button small.proposalBadge {
   font-size: 12px;
   border-radius: 6px;
   border: 1px solid var(--edge);
-  background: #0e0e11;
-  color: #f3f3f6;
+  background: var(--input-bg);
+  color: var(--fg);
 }
 .decisionsSection {
   margin-bottom: 18px;
@@ -173,7 +173,7 @@ aside nav button small.proposalBadge {
   padding: 8px 11px;
   border-radius: 9px;
   border: 1px solid var(--edge);
-  background: #141417;
+  background: var(--surface);
 }
 .decisionRow > svg {
   width: 15px;
@@ -195,7 +195,7 @@ aside nav button small.proposalBadge {
 .decisionBody strong {
   font-size: 13px;
   font-weight: 600;
-  color: #f3f3f6;
+  color: var(--fg);
 }
 .decisionText,
 .decisionNote {
@@ -215,6 +215,6 @@ aside nav button small.proposalBadge {
   color: #4ade80;
 }
 .decisionBadge.rejected {
-  background: #222228;
+  background: var(--chip-bg);
   color: var(--muted);
 }

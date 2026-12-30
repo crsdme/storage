@@ -26,6 +26,7 @@
   --blue: #5c8aff;
   --checkbox-bg: #396bea;
   --checkbox-check: #ffffff;
+  --switch-bg: #36363a;
   --primary-bg: #366ae6;
   --primary-fg: #ffffff;
   --primary-hover: #497cf4;
@@ -153,98 +154,38 @@ main.graphite {
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f7f9;
-  --sidebar-bg: #efeff3;
+  --bg: #f8f9fb;
+  --sidebar-bg: #eff1f5;
   --surface: #ffffff;
-  --surface-2: #f0f1f5;
+  --surface-2: #eceef3;
   --popover-bg: #ffffff;
   --input-bg: #ffffff;
-  --subtle-bg: rgba(15, 23, 42, 0.035);
-  --chip-bg: rgba(15, 23, 42, 0.07);
-  --edge: rgba(15, 23, 42, 0.09);
-  --edge-strong: rgba(15, 23, 42, 0.18);
-  --fg: #141418;
-  --fg-soft: #4b4d58;
-  --muted: #6c707e;
+  --subtle-bg: rgba(15, 23, 42, 0.04);
+  --chip-bg: rgba(15, 23, 42, 0.075);
+  --edge: rgba(15, 23, 42, 0.11);
+  --edge-strong: rgba(15, 23, 42, 0.2);
+  --fg: #111318;
+  --fg-soft: #434756;
+  --muted: #666c7c;
   --hover: rgba(15, 23, 42, 0.055);
-  --active-bg: rgba(15, 23, 42, 0.09);
-  --row-hover: rgba(15, 23, 42, 0.035);
-  --row-active: rgba(37, 99, 235, 0.09);
-  --scroll-thumb: rgba(15, 23, 42, 0.18);
-  --scroll-thumb-hover: rgba(15, 23, 42, 0.3);
+  --active-bg: rgba(15, 23, 42, 0.095);
+  --row-hover: rgba(15, 23, 42, 0.038);
+  --row-active: rgba(37, 99, 235, 0.1);
+  --scroll-thumb: rgba(15, 23, 42, 0.2);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.34);
   --grip-hover: rgba(15, 23, 42, 0.18);
   --grip-active: rgba(15, 23, 42, 0.32);
   --blue: #2563eb;
   --checkbox-bg: #2563eb;
   --checkbox-check: #ffffff;
-  --primary-bg: #18181b;
+  --switch-bg: #cbd0dc;
+  --primary-bg: #2563eb;
   --primary-fg: #ffffff;
-  --primary-hover: #27272a;
+  --primary-hover: #1d4ed8;
+  --ui-danger: #dc2626;
+  --ui-danger-soft: rgba(220, 38, 38, 0.1);
   --shadow-panel: -10px 0 30px rgba(15, 23, 42, 0.12);
   --ui-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
-}
-
-:root[data-theme="light"] :is(
-  nav button,
-  .entry,
-  .row.active strong,
-  .propInput,
-  .search input,
-  .settings .form h4,
-  .settings .form .settingCard h4,
-  .schemaTypeTab.active,
-  .listViewTab.active,
-  .choiceItem,
-  .ui-input,
-  .ui-textarea,
-  .shortcuts kbd,
-  .settingPath,
-  .cardPropLabel,
-  .prop > span
-) {
-  color: var(--fg);
-}
-:root[data-theme="light"] :is(.cardPropLabel, .prop > span, .searchFilterField) {
-  color: var(--fg-soft);
-}
-:root[data-theme="light"] :is(
-  .row button:not(.entry):hover,
-  nav button:hover,
-  .schemaTypeTab:hover,
-  .listViewTab:hover,
-  .choice:hover,
-  .dateTrigger:hover
-) {
-  color: var(--fg);
-}
-:root[data-theme="light"] :is(
-  .ui-input,
-  .ui-textarea,
-  .choice,
-  .dateTrigger,
-  .settingPath,
-  .schemaTypeTab,
-  .schemaPropItem,
-  .shortcuts kbd,
-  .settingCardActions button:not(.primary),
-  .shortcutsFooter button
-) {
-  background: var(--surface-2);
-  border-color: var(--edge-strong);
-  color: var(--fg);
-}
-:root[data-theme="light"] .form input[role="switch"] {
-  background: #d4d4dc;
-  border-color: #b8b8c4;
-}
-:root[data-theme="light"] .schemaOptionChip,
-:root[data-theme="light"] .cardPropVal .schemaOptionChip {
-  background: var(--chip-bg);
-  color: var(--fg);
-}
-:root[data-theme="light"] .detail p,
-:root[data-theme="light"] p {
-  color: var(--fg-soft);
 }
 
 /* Theme customizer in Settings -> Appearance */

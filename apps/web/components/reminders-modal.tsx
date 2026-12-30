@@ -62,7 +62,7 @@ export function RemindersView(p: Props) {
           items.length > 0 && (
             <section key={label}>
               <h4 className={overdue ? "alarmSectionHead overdue" : "alarmSectionHead"}>
-                {overdue ? <BellRing /> : <Clock3 />}
+                <span className="alarmSectionDot" aria-hidden="true" />
                 <span>{label}</span>
                 <small>{items.length}</small>
               </h4>

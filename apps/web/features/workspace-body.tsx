@@ -219,8 +219,12 @@ export function WorkspaceBody(props: {
         <div className="content">
           <div className="heading tracking-tight">
             <h1>{props.title}</h1>
-            {!special && !writing && (
-              <button className="primary" onClick={props.onNewCard}>
+            {!special && (
+              <button
+                className="primary"
+                disabled={writing}
+                onClick={props.onNewCard}
+              >
                 <Plus />
                 {m.newButton}
               </button>

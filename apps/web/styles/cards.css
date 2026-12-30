@@ -1,5 +1,5 @@
 .row.active strong {
-  color: #f4f6ff;
+  color: var(--fg);
 }
 .row > svg {
   margin: 0 7px;
@@ -9,7 +9,7 @@
   background: transparent;
 }
 .row button:not(.entry):hover {
-  color: white;
+  color: var(--fg);
 }
 .row > small {
   white-space: nowrap;
@@ -18,7 +18,7 @@
 .event button:first-of-type {
   padding: 4px;
   gap: 12px;
-  color: #e4e4ea;
+  color: var(--fg);
 }
 .entry div {
   min-width: 0;
@@ -46,7 +46,7 @@ small svg {
 }
 .done strong {
   text-decoration: line-through;
-  color: #84848b;
+  color: var(--muted);
 }
 .quick {
   margin: 10px auto 18px;
@@ -113,7 +113,7 @@ h2 {
 p {
   font-size: 14px;
   line-height: 1.65;
-  color: #b3b3bd;
+  color: var(--fg-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 14px 0 22px;
@@ -232,8 +232,8 @@ article {
 }
 .dropOverlay,
 .capture {
-  border: 1px dashed #40404a;
-  background: #101013;
+  border: 1px dashed var(--edge-strong);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -253,7 +253,7 @@ article {
   margin: 7px auto 18px;
 }
 .capture button {
-  background: #25252b;
+  background: var(--surface-2);
   padding: 8px 14px;
 }
 .dropOverlay {
@@ -261,7 +261,7 @@ article {
   inset: 15px;
   pointer-events: none;
   justify-content: center;
-  background: #141c30f5;
+  background: color-mix(in srgb, var(--surface) 92%, var(--blue));
   border-color: var(--blue);
   z-index: 3;
 }
@@ -340,8 +340,8 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 .form input[role="switch"] {
   appearance: none;
   position: relative;
-  background: #36363a;
-  border: 1px solid #55555d;
+  background: var(--switch-bg);
+  border: 1px solid var(--edge-strong);
   cursor: pointer;
   width: 33px;
   height: 19px;

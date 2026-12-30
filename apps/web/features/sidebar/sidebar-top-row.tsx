@@ -45,6 +45,7 @@ export function SidebarTopRow({
   items,
   pendingProposals,
   focusBadge,
+  taskBadges,
   matches,
   folderById,
   searchByKey,
@@ -82,6 +83,7 @@ export function SidebarTopRow({
   items: Card[];
   pendingProposals?: number;
   focusBadge?: string | null;
+  taskBadges?: Map<string, number>;
   matches: (card: Card, view: string) => boolean;
   folderById: Map<string, FolderRow>;
   searchByKey: Map<string, SavedSearch>;
@@ -230,6 +232,9 @@ export function SidebarTopRow({
       >
         <ListIconGlyph icon={meta?.icon} color={meta?.color} />
         <span>{f[1]}</span>
+        {(taskBadges?.get(f[0]) ?? 0) > 0 && (
+          <span className="folderBadge">{taskBadges!.get(f[0])}</span>
+        )}
       </button>
     );
   }

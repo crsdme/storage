@@ -35,7 +35,7 @@
   margin: 0;
   font-size: 14.5px;
   font-weight: 550;
-  color: #eee;
+  color: var(--fg);
 }
 .settings .form .settingCard small {
   margin: 0;
@@ -47,9 +47,9 @@
 .settingPath {
   padding: 7px 10px;
   border-radius: 7px;
-  background: #ffffff06;
-  border: 1px solid #ffffff0d;
-  color: #b8b8c4;
+  background: var(--subtle-bg);
+  border: 1px solid var(--edge);
+  color: var(--fg-soft);
   font-size: 12.5px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   overflow-wrap: anywhere;
@@ -65,17 +65,18 @@
   padding: 7px 12px;
   border: 1px solid var(--edge);
   border-radius: 8px;
-  background: #ffffff08;
+  background: var(--subtle-bg);
+  color: var(--fg);
   font-size: 13px;
 }
 .settingCardActions button:hover:not(:disabled) {
-  background: #ffffff14;
-  border-color: #ffffff35;
+  background: var(--hover);
+  border-color: var(--edge-strong);
 }
 .settingCardActions button.primary {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: white;
+  background: var(--primary-bg);
+  border-color: var(--primary-bg);
+  color: var(--primary-fg);
 }
 .shortcutsFooter {
   margin-top: 20px;
@@ -94,12 +95,13 @@
   padding: 7px 12px;
   border: 1px solid var(--edge);
   border-radius: 8px;
-  background: #ffffff08;
+  background: var(--subtle-bg);
+  color: var(--fg);
   font-size: 13px;
 }
 .shortcutsFooter button:hover {
-  background: #ffffff14;
-  border-color: #ffffff35;
+  background: var(--hover);
+  border-color: var(--edge-strong);
 }
 .schemaTypeTabs {
   display: flex;
@@ -114,14 +116,14 @@
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--edge);
-  background: #ffffff06;
+  background: var(--subtle-bg);
   font-size: 13px;
-  color: #ccc;
+  color: var(--fg-soft);
 }
 .schemaTypeTab.active {
-  background: #ffffff16;
-  border-color: #ffffff38;
-  color: #fff;
+  background: var(--active-bg);
+  border-color: var(--edge-strong);
+  color: var(--fg);
 }
 .schemaTypeAdd {
   color: var(--muted);
@@ -129,8 +131,8 @@
 }
 .schemaTypeAdd:hover,
 .schemaTypeTab:hover {
-  background: #ffffff12;
-  color: #fff;
+  background: var(--hover);
+  color: var(--fg);
 }
 .schemaTypeHeader {
   display: flex;
@@ -155,7 +157,8 @@
   padding: 5px 10px;
   border: 1px solid var(--edge);
   border-radius: 7px;
-  background: #ffffff08;
+  background: var(--subtle-bg);
+  color: var(--fg);
   font-size: 12.5px;
 }
 .schemaPropsList {
@@ -169,8 +172,8 @@
   gap: 6px;
   padding: 8px;
   border-radius: 8px;
-  background: #ffffff05;
-  border: 1px solid #ffffff0c;
+  background: var(--subtle-bg);
+  border: 1px solid var(--edge);
 }
 .schemaPropRow {
   display: grid;
