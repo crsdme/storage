@@ -75,7 +75,7 @@ export function SettingsSnap({
         />
         <button
           type="button"
-          className="snapKeyBtn"
+          className="shortcutKeyBtn"
           aria-pressed={recording}
           onClick={() => setRecording((v) => !v)}
           onBlur={() => setRecording(false)}

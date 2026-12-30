@@ -12,6 +12,8 @@
   gap: 4px;
   min-width: 0;
   overflow-x: auto;
+  padding: 3px 2px;
+  margin: -3px -2px;
 }
 .listViewTab {
   display: inline-flex;
@@ -80,14 +82,14 @@
   padding: 0 10px;
   border-radius: 7px;
   border: 1px solid var(--edge);
-  background: #ffffff06;
+  background: var(--subtle-bg);
   font-size: 12.5px;
-  color: #ccc;
+  color: var(--fg-soft);
 }
 .viewKindBtn.active {
   border-color: var(--blue);
-  background: #3469ee22;
-  color: #fff;
+  background: var(--ui-accent-soft);
+  color: var(--fg);
 }
 .viewKindBtn svg {
   width: 14px;
@@ -100,6 +102,11 @@
   gap: 8px;
   font-size: 12.5px;
   color: var(--muted);
+}
+.viewCfgField .choice {
+  width: 100%;
+  max-width: 100%;
+  justify-content: space-between;
 }
 .viewCfgCols {
   display: flex;

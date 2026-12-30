@@ -143,10 +143,16 @@ export function CustomSidebar({
     if (!addTriggerRef) return;
     addTriggerRef.current = (e: React.MouseEvent) => {
       e.preventDefault();
+      const box = e.currentTarget.getBoundingClientRect();
       const hiddenBlocks = cfg.hiddenBlocks ?? [];
       setMenu({
         title: msg(ru).sidebarCustomizeSidebar,
-        point: { left: e.clientX, top: e.clientY },
+        point: {
+          left: box.left,
+          top: box.bottom + 6,
+          anchorTop: box.top,
+          anchorRight: box.right,
+        },
         actions: [
           {
             icon: MinusIcon,

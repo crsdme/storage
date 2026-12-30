@@ -32,6 +32,7 @@ type Props = {
   onClose: () => void;
   onEdit: () => void;
   moreLabel: string;
+  closing?: boolean;
   onMore: React.MouseEventHandler<HTMLButtonElement>;
 };
 export function CardDetails({
@@ -54,6 +55,7 @@ export function CardDetails({
   onClose,
   onEdit,
   moreLabel,
+  closing,
   onMore,
 }: Props) {
   const ru = lang === "ru",
@@ -65,7 +67,7 @@ export function CardDetails({
     ...db.folders.map(([id, name]): [string, string] => [id, name]),
   ];
   return (
-    <aside className="detail">
+    <aside className={"detail" + (closing ? " closing" : "")}>
       <RightPanelGrip label={msg(ru).cardsDetailsWidth} />
       <header>
         {mark}

@@ -10,7 +10,12 @@ export type Action = {
   group?: string;
   danger?: boolean;
 };
-export type Point = { left: number; top: number };
+export type Point = {
+  left: number;
+  top: number;
+  anchorTop?: number;
+  anchorRight?: number;
+};
 export function Actions({
   actions,
   title,
@@ -53,12 +58,22 @@ export function Actions({
     el.showModal();
     function position() {
       if (point) {
-        el.style.left =
-          Math.max(8, Math.min(point.left, innerWidth - el.offsetWidth - 8)) +
-          "px";
-        el.style.top =
-          Math.max(8, Math.min(point.top, innerHeight - el.offsetHeight - 8)) +
-          "px";
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        const fitsRight = point.left + w + 8 <= innerWidth;
+        const rawLeft =
+          !fitsRight && point.anchorRight != null
+            ? point.anchorRight - w
+            : point.left;
+        const left = Math.max(8, Math.min(rawLeft, innerWidth - w - 8));
+
+        const fitsBelow = point.top + h + 8 <= innerHeight;
+        const rawTop = !fitsBelow
+          ? (point.anchorTop ?? point.top) - h - 6
+          : point.top;
+        const top = Math.max(8, Math.min(rawTop, innerHeight - h - 8));
+        el.style.left = left + "px";
+        el.style.top = top + "px";
       }
     }
     position();

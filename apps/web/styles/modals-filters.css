@@ -142,8 +142,8 @@
   color: #fff;
 }
 .dateGridPick button.active {
-  background: #3469ee;
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   font-weight: 600;
 }
 .dateMenu .rdp-month_caption {
@@ -370,5 +370,5 @@
 .surface:not(.settings) .form::-webkit-scrollbar {
   width: 6px;
 }
-.surface.edit.closing, .surface.alarms.closing { animation: sheetSlideOut 140ms ease-in forwards; pointer-events: none; }
+.detail.closing, .surface.edit.closing, .surface.alarms.closing { animation: sheetSlideOut 135ms ease-in forwards; pointer-events: none; }
 .motionless .folderModalBackdrop, .motionless .folderModalDialog, .motionless .detail, .motionless .surface.edit, .motionless .surface.alarms { animation: none !important; }

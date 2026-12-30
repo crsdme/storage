@@ -119,18 +119,18 @@ p {
   margin: 14px 0 22px;
 }
 .attachment {
-  border: 1px solid #2c2c30;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   overflow: hidden;
   margin: 4px 0 10px;
-  background: #171719;
+  background: var(--surface-2);
 }
 .attachment .attachmentPreview {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   max-height: 220px;
-  background: #111114;
+  background: var(--bg);
   overflow: hidden;
   position: relative;
 }
@@ -142,9 +142,9 @@ p {
   object-fit: cover;
 }
 .attachment div {
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 12px;
-  color: #cbcbcf;
+  color: var(--fg-soft);
 }
 .attachmentActions {
   margin-left: auto;
@@ -177,42 +177,30 @@ dd {
   overflow-wrap: anywhere;
 }
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 10px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px; align-items: stretch;
 }
 .grid .row {
-  flex-wrap: wrap; min-width: 0; overflow: hidden;
-  content-visibility: auto; contain-intrinsic-size: 0 185px;
-  background: #131316; border-color: #29292e;
+  display: flex; flex-wrap: wrap; align-items: center; align-content: space-between;
+  min-width: 0; height: 100%; min-height: 188px; overflow: hidden;
+  content-visibility: auto; contain-intrinsic-size: 0 188px;
+  background: var(--surface); border-color: var(--edge);
 }
-.grid .row.active {
-  border-color: #608cfe;
-}
+.grid .row.active { border-color: var(--blue); }
 .grid .entry {
-  order: -1;
-  flex: 0 0 100%;
-  display: block;
+  order: -1; flex: 0 0 100%; width: 100%; min-height: calc(100% - 36px);
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
 }
-.grid .entry img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  height: auto;
-  margin-bottom: 8px;
-}
-.grid .row > small {
-  margin-left: auto;
-}
-.event button:first-of-type {
-  display: block;
-}
+.grid .entry img { width: 100%; aspect-ratio: 16 / 10; height: auto; margin-bottom: 6px; }
+.grid .row > small { margin-left: auto; }
+.event button:first-of-type { display: block; }
 dialog {
   width: min(440px, 94vw);
-  background: #111;
-  border: 1px solid #36363b;
+  background: var(--popover-bg);
+  border: 1px solid var(--edge-strong);
   border-radius: 15px;
   padding: 0;
-  color: white;
+  color: var(--fg);
 }
 dialog::backdrop {
   background: #000a;

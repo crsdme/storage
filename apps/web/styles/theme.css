@@ -120,11 +120,11 @@ main.graphite {
   --row-hover: rgba(167, 243, 208, 0.045);
   --row-active: rgba(52, 211, 153, 0.11);
   --blue: #34d399;
-  --checkbox-bg: #10b981;
-  --checkbox-check: #051b12;
-  --primary-bg: #10b981;
-  --primary-fg: #051b12;
-  --primary-hover: #34d399;
+  --checkbox-bg: #059669;
+  --checkbox-check: #ffffff;
+  --primary-bg: #059669;
+  --primary-fg: #ffffff;
+  --primary-hover: #10b981;
 }
 
 :root[data-theme="espresso"] {
@@ -144,11 +144,11 @@ main.graphite {
   --row-hover: rgba(251, 216, 178, 0.04);
   --row-active: rgba(245, 158, 11, 0.11);
   --blue: #f59e0b;
-  --checkbox-bg: #f59e0b;
-  --checkbox-check: #1a1208;
-  --primary-bg: #f59e0b;
-  --primary-fg: #1a1208;
-  --primary-hover: #fbbf24;
+  --checkbox-bg: #d97706;
+  --checkbox-check: #ffffff;
+  --primary-bg: #d97706;
+  --primary-fg: #ffffff;
+  --primary-hover: #e58a15;
 }
 
 :root[data-theme="light"] {

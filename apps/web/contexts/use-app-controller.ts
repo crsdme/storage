@@ -351,7 +351,12 @@ export function useAppController(initial: Snapshot) {
     const box = event.currentTarget.getBoundingClientRect();
     return event.type === "contextmenu" && event.clientX
       ? { left: event.clientX, top: event.clientY }
-      : { left: box.left, top: box.bottom + 4 };
+      : {
+          left: box.left,
+          top: box.bottom + 6,
+          anchorTop: box.top,
+          anchorRight: box.right,
+        };
   };
   const openRelated = (match: Card) => {
     reveal(match.folder);

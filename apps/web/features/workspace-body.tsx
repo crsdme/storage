@@ -164,16 +164,17 @@ export function WorkspaceBody(props: {
             />
         </PopoverContent>
       </Popover>
-      {[List, LayoutGrid].map((Icon, i) => (
-        <button
-          key={i}
-          aria-label={i ? "Grid" : "List"}
-          className={props.grid === !!i ? "active" : ""}
-          onClick={() => props.onGridChange(!!i)}
-        >
-          <Icon />
-        </button>
-      ))}
+      {!multiView &&
+        [List, LayoutGrid].map((Icon, i) => (
+          <button
+            key={i}
+            aria-label={i ? "Grid" : "List"}
+            className={props.grid === !!i ? "active" : ""}
+            onClick={() => props.onGridChange(!!i)}
+          >
+            <Icon />
+          </button>
+        ))}
     </div>
   );
 

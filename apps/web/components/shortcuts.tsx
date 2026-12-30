@@ -75,6 +75,7 @@ export function ShortcutSettings({
           <span>{labels[command]}</span>
           <button
             type="button"
+            className="shortcutKeyBtn"
             aria-label={
               labels[command] + " · " + shortcutLabel(shortcuts[command])
             }
