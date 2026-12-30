@@ -1,3 +1,5 @@
+import type { CustomThemeColors, ThemePresetId } from "./theme";
+
 const UI_STATE_KEY = "storage:ui-state:v1";
 const MAX_RECENT_CARDS = 12;
 
@@ -16,21 +18,42 @@ export type PersistedUiState = {
   hideSmartLists?: boolean;
   hideTodaySummary?: boolean;
   activeListViewByFolder?: Record<string, string>;
-  theme?: AppTheme;
+  theme?: ThemePresetId;
+  customTheme?: CustomThemeColors;
 };
 
-export type AppTheme = "t3" | "black" | "graphite";
+const VALID_THEMES = new Set<string>([
+  "black",
+  "graphite",
+  "midnight",
+  "forest",
+  "espresso",
+  "light",
+]);
 
-export function getAppTheme(graphitePref?: boolean): AppTheme {
+export function getAppTheme(graphitePref?: boolean): ThemePresetId {
   const saved = loadUiState().theme;
-  if (saved === "t3" || saved === "black" || saved === "graphite") return saved;
-  return graphitePref ? "graphite" : "t3";
+  if (saved && VALID_THEMES.has(saved)) return saved;
+  return graphitePref ? "graphite" : "black";
 }
 
-export function setAppTheme(theme: AppTheme) {
+export function setAppTheme(theme: ThemePresetId) {
   saveUiState({ theme });
-  document.documentElement.dataset.theme = theme;
-  window.dispatchEvent(new CustomEvent("storage:theme", { detail: theme }));
+  window.dispatchEvent(new CustomEvent("storage:theme"));
+}
+
+export function getCustomTheme(): CustomThemeColors {
+  return loadUiState().customTheme ?? {};
+}
+
+export function setCustomTheme(customTheme: CustomThemeColors) {
+  const clean: CustomThemeColors = {};
+  if (customTheme.bg) clean.bg = customTheme.bg;
+  if (customTheme.sidebar) clean.sidebar = customTheme.sidebar;
+  if (customTheme.surface) clean.surface = customTheme.surface;
+  if (customTheme.accent) clean.accent = customTheme.accent;
+  saveUiState({ customTheme: Object.keys(clean).length ? clean : undefined });
+  window.dispatchEvent(new CustomEvent("storage:theme"));
 }
 
 export function loadUiState(): PersistedUiState {

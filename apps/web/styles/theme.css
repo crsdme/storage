@@ -1,37 +1,41 @@
-/* Storage theme tokens — default: T3 Code Dark */
+/* Storage theme presets: black (default), graphite, midnight, forest, espresso, light */
 :root,
-:root[data-theme="t3"] {
+:root[data-theme="black"] {
   color-scheme: dark;
-  --bg: #0e0e10;
-  --sidebar-bg: #09090b;
-  --surface: #131316;
-  --surface-2: #1b1b1f;
-  --popover-bg: #17171a;
-  --edge: rgba(255, 255, 255, 0.08);
-  --edge-strong: rgba(255, 255, 255, 0.14);
+  --bg: #000000;
+  --sidebar-bg: #060607;
+  --surface: #0e0e11;
+  --surface-2: #17171b;
+  --popover-bg: #141418;
+  --edge: rgba(255, 255, 255, 0.085);
+  --edge-strong: rgba(255, 255, 255, 0.16);
   --fg: #ececef;
   --fg-soft: #a1a1aa;
-  --muted: #787882;
-  --hover: rgba(255, 255, 255, 0.055);
-  --active-bg: rgba(255, 255, 255, 0.09);
-  --row-hover: rgba(255, 255, 255, 0.036);
-  --row-active: rgba(255, 255, 255, 0.075);
-  --blue: #759bff;
-  --primary-bg: #f4f4f5;
-  --primary-fg: #09090b;
-  --primary-hover: #ffffff;
-  --shadow-panel: -14px 0 38px rgba(0, 0, 0, 0.48);
+  --muted: #82828d;
+  --hover: rgba(255, 255, 255, 0.06);
+  --active-bg: #202024;
+  --row-hover: #101012;
+  --row-active: #19191d;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+  --grip-hover: rgba(255, 255, 255, 0.18);
+  --grip-active: rgba(255, 255, 255, 0.32);
+  --blue: #5c8aff;
+  --primary-bg: #366ae6;
+  --primary-fg: #ffffff;
+  --primary-hover: #497cf4;
+  --shadow-panel: -14px 0 38px rgba(0, 0, 0, 0.55);
 
   --ui-bg: var(--bg);
   --ui-surface: var(--popover-bg);
   --ui-surface-2: var(--surface-2);
-  --ui-surface-hover: rgba(255, 255, 255, 0.075);
+  --ui-surface-hover: var(--hover);
   --ui-border: var(--edge);
   --ui-border-strong: var(--edge-strong);
   --ui-fg: var(--fg);
   --ui-muted: var(--muted);
   --ui-accent: var(--blue);
-  --ui-accent-soft: rgba(117, 155, 255, 0.16);
+  --ui-accent-soft: color-mix(in srgb, var(--blue) 18%, transparent);
   --ui-danger: #f87171;
   --ui-danger-soft: rgba(248, 113, 113, 0.14);
   --ui-radius-sm: 6px;
@@ -45,43 +49,184 @@
   --z-tooltip: 140;
 }
 
-:root[data-theme="black"] {
-  --bg: #000000;
-  --sidebar-bg: #060607;
-  --surface: #0c0c0e;
-  --surface-2: #161619;
-  --popover-bg: #121215;
-  --edge: rgba(255, 255, 255, 0.085);
-  --edge-strong: rgba(255, 255, 255, 0.15);
-  --fg: #ececef;
-  --fg-soft: #a1a1aa;
-  --muted: #868690;
-  --hover: rgba(255, 255, 255, 0.06);
-  --active-bg: #202024;
-  --row-hover: #101012;
-  --row-active: #19191c;
-  --primary-bg: #366ae6;
-  --primary-fg: #ffffff;
-  --primary-hover: #497cf4;
-}
-
 :root[data-theme="graphite"],
 main.graphite {
-  --bg: #161619;
-  --sidebar-bg: #111114;
-  --surface: #1c1c20;
-  --surface-2: #25252a;
-  --popover-bg: #202025;
+  --bg: #151518;
+  --sidebar-bg: #101013;
+  --surface: #1d1d22;
+  --surface-2: #26262c;
+  --popover-bg: #202026;
   --edge: rgba(255, 255, 255, 0.09);
-  --edge-strong: rgba(255, 255, 255, 0.16);
+  --edge-strong: rgba(255, 255, 255, 0.17);
   --fg: #f0f0f3;
-  --fg-soft: #a8a8b2;
-  --muted: #84848f;
+  --fg-soft: #a8a8b4;
+  --muted: #848490;
   --hover: rgba(255, 255, 255, 0.065);
-  --active-bg: #2c2c32;
+  --active-bg: #2c2c34;
   --row-hover: rgba(255, 255, 255, 0.04);
   --row-active: rgba(255, 255, 255, 0.085);
-  --primary-bg: #f4f4f5;
-  --primary-fg: #09090b;
-  --primary-hover: #ffffff;
+  --blue: #7c9cff;
+  --primary-bg: #4b78ee;
+  --primary-fg: #ffffff;
+  --primary-hover: #5e88f5;
+}
+
+:root[data-theme="midnight"] {
+  --bg: #0b101d;
+  --sidebar-bg: #070b14;
+  --surface: #11182a;
+  --surface-2: #192238;
+  --popover-bg: #141d31;
+  --edge: rgba(148, 179, 255, 0.12);
+  --edge-strong: rgba(148, 179, 255, 0.22);
+  --fg: #e8eefc;
+  --fg-soft: #9fb0d0;
+  --muted: #7587aa;
+  --hover: rgba(148, 179, 255, 0.08);
+  --active-bg: rgba(96, 165, 250, 0.16);
+  --row-hover: rgba(148, 179, 255, 0.045);
+  --row-active: rgba(96, 165, 250, 0.12);
+  --blue: #60a5fa;
+  --primary-bg: #3b82f6;
+  --primary-fg: #ffffff;
+  --primary-hover: #5494fa;
+}
+
+:root[data-theme="forest"] {
+  --bg: #0c1411;
+  --sidebar-bg: #080e0c;
+  --surface: #121e19;
+  --surface-2: #1a2a23;
+  --popover-bg: #15231d;
+  --edge: rgba(167, 243, 208, 0.11);
+  --edge-strong: rgba(167, 243, 208, 0.2);
+  --fg: #e8f5ef;
+  --fg-soft: #9ec0b1;
+  --muted: #719485;
+  --hover: rgba(167, 243, 208, 0.075);
+  --active-bg: rgba(52, 211, 153, 0.15);
+  --row-hover: rgba(167, 243, 208, 0.045);
+  --row-active: rgba(52, 211, 153, 0.11);
+  --blue: #34d399;
+  --primary-bg: #10b981;
+  --primary-fg: #051b12;
+  --primary-hover: #34d399;
+}
+
+:root[data-theme="espresso"] {
+  --bg: #161210;
+  --sidebar-bg: #100d0b;
+  --surface: #201a16;
+  --surface-2: #2b231e;
+  --popover-bg: #251e19;
+  --edge: rgba(251, 216, 178, 0.11);
+  --edge-strong: rgba(251, 216, 178, 0.2);
+  --fg: #f5eee8;
+  --fg-soft: #bfb0a3;
+  --muted: #8f7e71;
+  --hover: rgba(251, 216, 178, 0.07);
+  --active-bg: rgba(245, 158, 11, 0.16);
+  --row-hover: rgba(251, 216, 178, 0.04);
+  --row-active: rgba(245, 158, 11, 0.11);
+  --blue: #f59e0b;
+  --primary-bg: #f59e0b;
+  --primary-fg: #1a1208;
+  --primary-hover: #fbbf24;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f7f9;
+  --sidebar-bg: #efeff3;
+  --surface: #ffffff;
+  --surface-2: #f1f1f5;
+  --popover-bg: #ffffff;
+  --edge: rgba(15, 23, 42, 0.09);
+  --edge-strong: rgba(15, 23, 42, 0.16);
+  --fg: #141418;
+  --fg-soft: #4b4d58;
+  --muted: #717483;
+  --hover: rgba(15, 23, 42, 0.055);
+  --active-bg: rgba(15, 23, 42, 0.09);
+  --row-hover: rgba(15, 23, 42, 0.035);
+  --row-active: rgba(37, 99, 235, 0.09);
+  --scroll-thumb: rgba(15, 23, 42, 0.18);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.3);
+  --grip-hover: rgba(15, 23, 42, 0.18);
+  --grip-active: rgba(15, 23, 42, 0.32);
+  --blue: #2563eb;
+  --primary-bg: #18181b;
+  --primary-fg: #ffffff;
+  --primary-hover: #27272a;
+  --shadow-panel: -10px 0 30px rgba(15, 23, 42, 0.12);
+  --ui-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] nav button,
+:root[data-theme="light"] .entry,
+:root[data-theme="light"] .row.active strong,
+:root[data-theme="light"] .propInput,
+:root[data-theme="light"] .search input,
+:root[data-theme="light"] .settings .form h4,
+:root[data-theme="light"] .settings .form .settingCard h4 {
+  color: var(--fg);
+}
+:root[data-theme="light"] .row button:not(.entry):hover,
+:root[data-theme="light"] nav button:hover {
+  color: var(--fg);
+}
+:root[data-theme="light"] .quick {
+  background: var(--surface);
+  border-color: var(--edge-strong);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+:root[data-theme="light"] .schemaOptionChip,
+:root[data-theme="light"] .cardPropVal .schemaOptionChip {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+/* Theme customizer in Settings -> Appearance */
+.themeCustomCard {
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+.themeCustomHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.themeCustomReset {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  color: var(--fg-soft);
+}
+.themeCustomReset:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.themeCustomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.themeColorField {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.themeColorField > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.themeColorInputRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }

@@ -14,13 +14,13 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #ffffff24;
+  background: var(--scroll-thumb, #ffffff24);
   border-radius: 99px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #ffffff40;
+  background: var(--scroll-thumb-hover, #ffffff40);
   border: 2px solid transparent;
   background-clip: content-box;
 }

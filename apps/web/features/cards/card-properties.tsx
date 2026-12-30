@@ -17,7 +17,7 @@ import {
   FilesPropControl,
   MultiSelectPropControl,
   PROP_ICONS,
-  RelationPropControl,
+  RelationPicker,
   TextPropInput,
 } from "./card-property-controls";
 
@@ -300,12 +300,14 @@ export function CardProperties({
           ? (values[prop.id] as string[])
           : [];
       return (
-        <RelationPropControl
+        <RelationPicker
           cardId={card.id}
           prop={prop}
           ids={ids}
           cards={cards}
-          ru={ru}
+          schema={schema}
+          lang={lang}
+          folderOptions={folderOptions}
           onOpenCard={onOpenCard}
           onChange={(next) =>
             isLinks

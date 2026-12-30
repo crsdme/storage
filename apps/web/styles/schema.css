@@ -39,12 +39,21 @@
   min-height: 0;
 }
 .timeRailList {
-  max-height: 286px;
+  max-height: 248px;
   overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding-right: 2px;
+}
+.timeRailList::-webkit-scrollbar {
+  width: 4px;
+}
+.timeRailList::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb, rgba(255, 255, 255, 0.16));
+  border-radius: 99px;
+  border: 0;
 }
 .timeRailList button {
   min-height: 26px;
@@ -53,31 +62,35 @@
   justify-content: center;
   border-radius: 6px;
   font-size: 12px;
-  color: #d8d8e2;
+  color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
 .timeRailList button:hover {
-  background: #ffffff12;
-  color: #fff;
+  background: var(--hover);
 }
 .timeRailList button.active {
-  background: #3469ee;
+  background: var(--blue);
   color: #fff;
   font-weight: 600;
 }
-.timeRailClear {
-  margin-top: 6px;
-  min-height: 26px;
-  height: 26px;
-  padding: 0 8px;
+.datePresetClear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
   justify-content: center;
   border-radius: 7px;
-  font-size: 12px;
   color: var(--muted);
 }
-.timeRailClear:hover {
-  background: #ffffff10;
-  color: #fff;
+.datePresetClear:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.datePresetClear svg {
+  width: 13px;
+  height: 13px;
 }
 .cardProperties {
   display: flex;
@@ -148,21 +161,36 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.cardPropVal .propMulti .choice {
-  flex: 1 1 110px;
+.cardPropVal .propMulti .choice,
+.cardPropVal .propRelTrigger {
+  flex: 1 0 100%;
+  width: 100%;
   max-width: 100%;
+  display: inline-flex;
+  align-items: center;
   justify-content: space-between;
   border-color: transparent;
   background: transparent;
-  height: 26px;
-  min-height: 26px;
+  height: 28px;
+  min-height: 28px;
   padding: 0 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--fg-soft);
+}
+.cardPropVal .propRelTrigger svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.cardPropVal:hover .propRelTrigger svg {
+  opacity: 0.65;
 }
 .cardPropVal .choice:hover,
 .cardPropVal .dateTrigger:hover,
-.cardPropVal .ui-color-trigger:hover {
+.cardPropVal .ui-color-trigger:hover,
+.cardPropVal .propRelTrigger:hover {
   background: transparent;
   border-color: transparent;
 }
@@ -308,22 +336,27 @@
   top: 0;
   bottom: 0;
   left: -4px;
-  width: 9px;
-  cursor: col-resize;
+  width: 8px;
+  cursor: ew-resize;
   z-index: 5;
+  touch-action: none;
 }
 .sheetResizeGrip::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 4px;
+  left: 3px;
   width: 2px;
   background: transparent;
   transition: background 0.14s ease;
 }
-.sheetResizeGrip:hover::after {
-  background: var(--blue);
+.sheetResizeGrip:hover::after,
+.sheetResizeGrip:focus-visible::after {
+  background: var(--grip-hover, rgba(255, 255, 255, 0.18));
+}
+.sheetResizeGrip:active::after {
+  background: var(--grip-active, rgba(255, 255, 255, 0.32));
 }
 .kindTabs {
   flex-wrap: wrap;

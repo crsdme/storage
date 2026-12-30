@@ -99,6 +99,8 @@ export const cardsEn = {
   cardsSelect: "+ Select",
   cardsAddEnter: "+ Add (Enter)",
   cardsLinkCard: "+ Link card",
+  cardsSearchCards: "Search cards…",
+  cardsNoMatchingCards: "No matching cards",
   cardsClearSelection: "Clear selection",
   cardsSelectedCards: "Selected cards",
   cardsCopyIds: "Copy IDs",

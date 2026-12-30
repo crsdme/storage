@@ -180,7 +180,7 @@ async function start() {
     height: bounds.height,
     minWidth: 840,
     minHeight: 600,
-    backgroundColor: "#0e0e10",
+    backgroundColor: "#000000",
     icon,
     title: "Storage",
     autoHideMenuBar: true,

@@ -358,6 +358,13 @@
 .folderModalBackdrop.closing { animation: modalFadeOut 130ms ease-in forwards; pointer-events: none; }
 .folderModalDialog { animation: modalPopIn 160ms cubic-bezier(0.16, 1, 0.3, 1); }
 .folderModalBackdrop.closing .folderModalDialog { animation: modalPopOut 130ms ease-in forwards; }
-.detail, .surface.edit, .surface.alarms { animation: sheetSlideIn 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+.detail, .surface.edit, .surface.alarms {
+  animation: sheetSlideIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.detailBody::-webkit-scrollbar,
+.surface:not(.settings) .form::-webkit-scrollbar {
+  width: 6px;
+}
 .surface.edit.closing, .surface.alarms.closing { animation: sheetSlideOut 140ms ease-in forwards; pointer-events: none; }
 .motionless .folderModalBackdrop, .motionless .folderModalDialog, .motionless .detail, .motionless .surface.edit, .motionless .surface.alarms { animation: none !important; }

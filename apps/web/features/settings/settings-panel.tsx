@@ -1,5 +1,5 @@
 import {
-  AlignLeft, ArrowLeft, Bell, Bot, Calendar, CalendarDays, CheckCircle2, Clock,
+  AlignLeft, ArrowLeft, Bell, Bot, Calendar, CalendarDays, Clock,
   Columns3, Copy, Folder, HardDrive, History, Image, Images, Inbox, Keyboard,
   Layers, ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal, SquareCheckBig,
   Star, Sun, Timer, Trash2, User, type LucideIcon,
@@ -24,7 +24,8 @@ import { SettingsStorage } from "./settings-storage";
 import { SettingsAgents } from "./settings-agents";
 import { SettingsSnap } from "./settings-snap";
 import { SettingsSchema } from "./settings-schema";
-import { getAppTheme, getHideSmartLists, getHideTodaySummary, setAppTheme, setHideSmartLists, setHideTodaySummary, type AppTheme } from "../../lib/ui-state";
+import { SettingsTheme } from "./settings-theme";
+import { getHideSmartLists, getHideTodaySummary, setHideSmartLists, setHideTodaySummary } from "../../lib/ui-state";
 import { msg, getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
@@ -93,7 +94,6 @@ export function SettingsPanel({
   const [loginError, setLoginError] = useState("");
   const [hideSmart, setHideSmart] = useState(getHideSmartLists);
   const [hideToday, setHideToday] = useState(getHideTodaySummary);
-  const [theme, setTheme] = useState<AppTheme>(() => getAppTheme(prefs.graphite));
   const m = getMessages(lang);
   const fields: Record<TaskField, [string, LucideIcon]> = {
     description: [msg(ru).description, AlignLeft],
@@ -280,36 +280,11 @@ export function SettingsPanel({
           </>
         ) : settingsPage === "look" ? (
           <>
-            <div className="lookPreview">
-              {(
-                [
-                  ["t3", "previewT3", msg(ru).settingsT3Dark],
-                  ["black", "previewBlack", msg(ru).settingsBlack],
-                  ["graphite", "previewGray", msg(ru).settingsGraphite],
-                ] as const
-              ).map(([id, previewClass, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={theme === id}
-                  onClick={() => {
-                    setTheme(id);
-                    setAppTheme(id);
-                    const wantGraphite = id === "graphite";
-                    if (Boolean(prefs.graphite) !== wantGraphite)
-                      void toggle("graphite");
-                  }}
-                >
-                  <span className={previewClass}>
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  {label}
-                  {theme === id && <CheckCircle2 />}
-                </button>
-              ))}
-            </div>
+            <SettingsTheme
+              ru={ru}
+              graphitePref={Boolean(prefs.graphite)}
+              onToggleGraphite={() => void toggle("graphite")}
+            />
             {window.storageDesktop && (
               <small>
                 {msg(ru).settingsDragAPanelEdge}

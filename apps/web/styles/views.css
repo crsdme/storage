@@ -250,37 +250,15 @@
   margin-left: auto;
   color: var(--blue);
 }
-.lookPreview span {
+.lookPreview .themeSwatchPreview {
   flex: 0 0 100%;
   border-radius: 7px;
-  height: 82px;
+  height: 76px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   justify-content: center;
-  background: linear-gradient(
-    90deg,
-    #09090b 28%,
-    #232328 28% 28.6%,
-    #0e0e10 28.6%
-  );
   border: 1px solid var(--edge);
-}
-.lookPreview .previewBlack {
-  background: linear-gradient(
-    90deg,
-    #060607 28%,
-    #222226 28% 28.6%,
-    #000000 28.6%
-  );
-}
-.lookPreview .previewGray {
-  background: linear-gradient(
-    90deg,
-    #111114 28%,
-    #2c2c32 28% 28.6%,
-    #161619 28.6%
-  );
 }
 .lookPreview i {
   height: 5px;

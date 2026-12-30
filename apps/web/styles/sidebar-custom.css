@@ -254,7 +254,8 @@
 }
 
 .sidebarCustomSep.labeled {
-  padding: 10px 8px 4px;
+  padding: 6px 10px;
+  margin: 4px 0 2px;
   font-size: 11px;
   font-weight: 500;
   color: var(--muted);

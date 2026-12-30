@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  X,
 } from "lucide-react";
 import { day } from "../lib/data";
 import { localTime } from "../features/calendar/calendar";
@@ -115,6 +116,19 @@ export function DateField({
                   {[msg(russian).today, msg(russian).tomorrow, msg(russian).plus7Days][i]}
                 </button>
               ))}
+              <button
+                type="button"
+                className="datePresetClear"
+                disabled={!value}
+                title={msg(russian).clear}
+                aria-label={msg(russian).clear}
+                onClick={() => {
+                  change("");
+                  setOpen(false);
+                }}
+              >
+                <X />
+              </button>
             </div>
             <div className="dateNav">
               <button
@@ -247,18 +261,6 @@ export function DateField({
                   ))}
                 </div>
               </div>
-              {value && (
-                <button
-                  type="button"
-                  className="timeRailClear"
-                  onClick={() => {
-                    change("");
-                    setOpen(false);
-                  }}
-                >
-                  {msg(russian).clear}
-                </button>
-              )}
             </div>
           )}
       </PopoverContent>

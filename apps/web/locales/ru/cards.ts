@@ -102,6 +102,8 @@ export const cardsRu: Record<keyof typeof cardsEn, string> = {
   cardsSelect: "+ Выбрать",
   cardsAddEnter: "+ Значение (Enter)",
   cardsLinkCard: "+ Связать",
+  cardsSearchCards: "Поиск карточек…",
+  cardsNoMatchingCards: "Ничего не найдено",
   cardsClearSelection: "Снять выделение",
   cardsSelectedCards: "Выбранные карточки",
   cardsCopyIds: "Копировать ID",
