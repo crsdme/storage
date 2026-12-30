@@ -183,7 +183,7 @@ export function SidebarTopRow({
               item.id === "activity" && (pendingProposals ?? 0) > 0
                 ? "px-1.5 py-px rounded-full bg-accent-soft text-accent font-semibold"
                 : item.id === "focus" && focusBadge
-                  ? "focusNavBadge"
+                  ? "focusNavBadge tabular-nums text-accent font-semibold"
                   : undefined
             }
           >

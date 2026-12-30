@@ -3,7 +3,6 @@
 @import "./styles/views.css" layer(components);
 @import "./styles/files-trash.css" layer(components);
 @import "./styles/inline-details.css" layer(components);
-@import "./styles/focus.css" layer(components);
 @import "./styles/polish.css" layer(components);
 @import "./styles/modals-filters.css" layer(components);
 @import "./styles/settings.css" layer(components);

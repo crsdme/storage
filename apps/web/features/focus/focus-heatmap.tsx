@@ -78,41 +78,58 @@ export function FocusHeatmap({
     }).format(new Date(y, m - 1, d));
   }, [selectedDay, lang]);
 
+  const lvlBg = (lvl: number) =>
+    lvl === 4
+      ? "bg-accent"
+      : lvl === 3
+        ? "bg-[color-mix(in_srgb,var(--blue)_70%,var(--surface-2))]"
+        : lvl === 2
+          ? "bg-[color-mix(in_srgb,var(--blue)_44%,var(--surface-2))]"
+          : lvl === 1
+            ? "bg-[color-mix(in_srgb,var(--blue)_22%,var(--surface-2))]"
+            : "bg-surface-2";
+
   return (
-    <section className="focusCard focusHeatmapCard">
-      <div className="focusCardHead">
-        <h3>{msg(ru).focusYearlyActivity}</h3>
-        <div className="focusLegend" aria-hidden="true">
+    <section className="bg-surface border border-edge rounded-xl px-5 py-[18px] flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="m-0 text-[15px] font-semibold text-fg">{msg(ru).focusYearlyActivity}</h3>
+        <div className="inline-flex items-center gap-1 text-[11px] text-muted" aria-hidden="true">
           <span>{msg(ru).focusLess}</span>
           {[0, 1, 2, 3, 4].map((lvl) => (
-            <i key={lvl} className={`focusCell lvl${lvl}`} />
+            <span
+              key={lvl}
+              className={`block w-[11px] h-[11px] rounded-[2.5px] border border-transparent shrink-0 ${lvlBg(lvl)}`}
+            />
           ))}
           <span>{msg(ru).focusMore}</span>
         </div>
       </div>
-      <div className="focusHeatScroll">
-        <div className="focusHeatMonths" aria-hidden="true">
+      <div className="overflow-x-auto pb-1">
+        <div className="grid grid-cols-[repeat(52,minmax(10px,1fr))] gap-[3px] mb-[5px] text-[10.5px] text-muted" aria-hidden="true">
           {monthLabels.map((lbl, i) => (
-            <span key={i}>{lbl}</span>
+            <span key={i} className="whitespace-nowrap overflow-visible">{lbl}</span>
           ))}
         </div>
         <div
-          className="focusHeatGrid"
+          className="focusHeatGrid grid grid-cols-[repeat(52,minmax(10px,1fr))] gap-[3px]"
           role="grid"
           aria-label={msg(ru).focusFocusHeatmap}
         >
           {columns.map((col, ci) => (
-            <div className="focusHeatCol" key={ci}>
+            <div className="flex flex-col gap-[3px] min-w-0" key={ci}>
               {col.map((cell) =>
                 cell.future ? (
-                  <span key={cell.key} className="focusCell future" />
+                  <span
+                    key={cell.key}
+                    className="block w-full aspect-square min-h-0 p-0 rounded-[2.5px] border border-transparent bg-surface-2 shrink-0 opacity-25 pointer-events-none"
+                  />
                 ) : (
                   <button
                     key={cell.key}
                     type="button"
                     className={
-                      `focusCell lvl${cell.level}` +
-                      (cell.key === selectedDay ? " selected" : "")
+                      `focusCell block w-full aspect-square min-h-0 p-0 rounded-[2.5px] border shrink-0 ${lvlBg(cell.level)} ` +
+                      (cell.key === selectedDay ? "border-fg" : "border-transparent")
                     }
                     title={`${cell.key} · ${formatDuration(cell.minutes, ru)}`}
                     aria-label={`${cell.key}: ${formatDuration(cell.minutes, ru)}`}
@@ -125,12 +142,12 @@ export function FocusHeatmap({
           ))}
         </div>
       </div>
-      <div className="focusHeatFoot">
-        <span className="focusHeatDate">{formattedDay}</span>
-        <span className="focusHeatSummary">
+      <div className="flex items-center justify-between text-[12.5px] text-muted border-t border-edge pt-2.5">
+        <span className="text-fg-soft capitalize">{formattedDay}</span>
+        <span>
           {activeSummary ? (
             <>
-              <b>{formatDuration(activeSummary.minutes, ru)}</b>
+              <b className="text-fg font-medium">{formatDuration(activeSummary.minutes, ru)}</b>
               {" · "}
               {t(ru, "focusSessionsShort", { count: activeSummary.count })}
             </>
@@ -142,19 +159,19 @@ export function FocusHeatmap({
       {activeSummary &&
         (activeSummary.completedTasks.length > 0 ||
           activeSummary.createdItems.length > 0) && (
-          <div className="focusDayItems">
+          <div className="flex flex-wrap gap-1.5 pt-1">
             {activeSummary.completedTasks.map((ref) => {
               const card = cardById.get(ref.id);
               return (
                 <button
                   key={"done-" + ref.id}
                   type="button"
-                  className="focusDayItem done"
+                  className="inline-flex items-center gap-1.5 min-h-0 px-[9px] py-1 text-[12px] rounded-[7px] border border-edge bg-surface-2 text-fg max-w-[260px]"
                   disabled={!card}
                   onClick={() => card && onOpenCard(card)}
                 >
-                  <CheckCircle2 />
-                  <span>{card?.name ?? ref.name}</span>
+                  <CheckCircle2 className="w-[13px] h-[13px] shrink-0 text-[#64cc9c]" />
+                  <span className="truncate">{card?.name ?? ref.name}</span>
                 </button>
               );
             })}
@@ -164,12 +181,12 @@ export function FocusHeatmap({
                 <button
                   key={"new-" + ref.id}
                   type="button"
-                  className="focusDayItem created"
+                  className="inline-flex items-center gap-1.5 min-h-0 px-[9px] py-1 text-[12px] rounded-[7px] border border-edge bg-surface-2 text-fg max-w-[260px]"
                   disabled={!card}
                   onClick={() => card && onOpenCard(card)}
                 >
-                  <PlusCircle />
-                  <span>{card?.name ?? ref.name}</span>
+                  <PlusCircle className="w-[13px] h-[13px] shrink-0 text-accent" />
+                  <span className="truncate">{card?.name ?? ref.name}</span>
                 </button>
               );
             })}
