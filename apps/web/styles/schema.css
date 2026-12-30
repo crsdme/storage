@@ -1,12 +1,12 @@
 .dateMenu.withTime {
   width: auto;
-  min-width: 416px;
+  min-width: 424px;
   display: flex;
   align-items: stretch;
   gap: 12px;
 }
 .dateCalendarPane {
-  width: 268px;
+  width: 278px;
   flex: none;
 }
 .timeRail {
@@ -39,9 +39,9 @@
   min-height: 0;
 }
 .timeRailList {
-  max-height: 248px;
+  max-height: 276px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -50,8 +50,16 @@
 .timeRailList::-webkit-scrollbar {
   width: 4px;
 }
+.timeRailList::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.timeRailList::-webkit-scrollbar-track {
+  background: transparent;
+}
 .timeRailList::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb, rgba(255, 255, 255, 0.16));
+  background: var(--scroll-thumb);
   border-radius: 99px;
   border: 0;
 }
@@ -291,36 +299,37 @@
 }
 .cardPropVal .schemaOptionInput,
 .form .cardPropVal .schemaOptionInput {
-  flex: 1 1 90px;
-  min-width: 80px;
+  flex: 1 0 100%;
+  min-width: 0;
   width: 100%;
-  height: 26px;
+  height: 28px;
   padding: 0 6px;
   border: 1px solid transparent;
   background: transparent;
   border-radius: 6px;
-  font-size: 12.5px;
-  color: #e9e9ed;
+  font-size: 13px;
+  color: var(--fg);
 }
 .cardPropVal .schemaOptionInput:focus,
 .form .cardPropVal .schemaOptionInput:focus {
-  background: #ffffff0c;
-  border-color: #ffffff24;
+  background: var(--hover);
+  border-color: var(--edge-strong);
   outline: none;
 }
 .propAttachBtn {
-  flex: 1 1 110px;
+  flex: 1 0 100%;
+  width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
-  height: 26px;
-  min-height: 26px;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
   padding: 0 6px;
   border-radius: 6px;
   border: 0;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--fg-soft);
 }
 .propAttachBtn:hover {
@@ -360,4 +369,11 @@
 }
 .kindTabs {
   flex-wrap: wrap;
+}
+.kindTabs button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.kindSelectTrigger {
+  width: 100%;
 }

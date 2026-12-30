@@ -46,3 +46,4 @@ export { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "./tool
 export { VirtualList } from "./virtual-list";
 export { RightPanelGrip } from "./right-panel-grip";
 export { ColorMenu, type ColorMenuOption, type ColorMenuProps } from "./color-menu";
+export { HexColorPicker } from "./hex-color-picker";

@@ -84,8 +84,8 @@
 }
 
 .ui-color-menu {
-  width: max(var(--radix-popover-trigger-width), 184px);
-  max-width: 240px;
+  width: max(var(--radix-popover-trigger-width), 200px);
+  max-width: min(360px, calc(100vw - 24px));
   padding: 4px;
 }
 
@@ -201,9 +201,10 @@
   width: 12px;
   height: 12px;
 }
-.relPickerMenu {
-  width: max(var(--radix-popover-trigger-width), 280px);
-  max-width: 340px;
+.relPickerMenu,
+.optPickerMenu {
+  width: max(var(--radix-popover-trigger-width), 220px);
+  max-width: min(360px, calc(100vw - 24px));
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -258,13 +259,21 @@
   gap: 2px;
   max-height: 268px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  overflow-x: hidden;
 }
 .relPickerList::-webkit-scrollbar {
-  width: 4px;
+  width: 5px;
+}
+.relPickerList::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.relPickerList::-webkit-scrollbar-track {
+  background: transparent;
 }
 .relPickerList::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb, rgba(255, 255, 255, 0.16));
+  background: var(--scroll-thumb);
   border-radius: 99px;
   border: 0;
 }
@@ -276,11 +285,11 @@
 }
 .relPickerItem {
   width: 100%;
-  padding: 6px 8px;
-  min-height: 40px;
+  padding: 7px 8px;
+  min-height: 44px;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 9px;
   border-radius: 7px;
   text-align: left;
   color: var(--fg);
@@ -355,4 +364,36 @@
   background: var(--surface-2);
   color: var(--fg-soft);
   font-size: 11px;
+}
+.propChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 0;
+}
+.optTriggerVal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+.optTriggerVal > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.optChipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.optClearItem {
+  color: var(--muted);
+  border-bottom: 1px solid var(--edge);
+  border-radius: 6px 6px 0 0;
+  margin-bottom: 2px;
 }

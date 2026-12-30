@@ -9,7 +9,6 @@ import type {
   PropertyDefinition,
   PropertyType,
 } from "../../../../packages/contracts";
-import { Choice } from "../../components/inputs";
 
 export const PROP_ICONS: Record<PropertyType, LucideIcon> = {
   text: AlignLeft, number: Hash, checkbox: CheckSquare, select: CircleChevronDown,
@@ -64,126 +63,107 @@ export function TextPropInput({
 export function FilesPropControl({
   card,
   prop,
+  allFilePropIds,
   ru,
   onUpdateCard,
   onPick,
 }: {
   card: Card;
   prop: PropertyDefinition;
+  allFilePropIds: string[];
   ru: boolean;
   onUpdateCard: (next: Card) => void;
-  onPick?: (single: boolean) => void;
+  onPick?: (single: boolean, propId: string) => void;
 }) {
   const single = prop.multiple === false;
-  const files = card.files ?? [];
+  const isCustomField = prop.id !== "files";
+  const allFiles = card.files ?? [];
+
+  const assignedToCustom = new Set<string>();
+  for (const pid of allFilePropIds) {
+    if (pid === "files") continue;
+    const list = card.props?.[pid];
+    if (Array.isArray(list)) {
+      for (const name of list) if (typeof name === "string") assignedToCustom.add(name);
+    }
+  }
+
+  const visibleFiles = isCustomField
+    ? (() => {
+        const names = Array.isArray(card.props?.[prop.id])
+          ? (card.props![prop.id] as string[])
+          : [];
+        return names
+          .map((n) => allFiles.find((f) => f.name === n) ?? { name: n })
+          .filter(Boolean);
+      })()
+    : allFiles.filter((f) => !assignedToCustom.has(f.name));
+
+  function removeFile(name: string, idx: number) {
+    if (!isCustomField) {
+      let seen = -1;
+      const nextFiles = allFiles.filter((f) => {
+        if (assignedToCustom.has(f.name)) return true;
+        seen += 1;
+        return seen !== idx;
+      });
+      onUpdateCard({ ...card, files: nextFiles });
+      return;
+    }
+    const prevNames = Array.isArray(card.props?.[prop.id])
+      ? (card.props![prop.id] as string[])
+      : [];
+    const nextNames = prevNames.filter((_, i) => i !== idx);
+    const nextProps = { ...(card.props ?? {}) };
+    if (nextNames.length) nextProps[prop.id] = nextNames;
+    else delete nextProps[prop.id];
+
+    const usedElsewhere = allFilePropIds.some((pid) => {
+      if (pid === prop.id || pid === "files") return false;
+      const arr = nextProps[pid];
+      return Array.isArray(arr) && arr.includes(name);
+    });
+    const nextFiles = usedElsewhere
+      ? allFiles
+      : allFiles.filter((f) => f.name !== name);
+    onUpdateCard({
+      ...card,
+      files: nextFiles,
+      props: Object.keys(nextProps).length ? nextProps : undefined,
+    });
+  }
+
   return (
     <div className="propMulti">
-      {files.map((f, idx) => (
-        <span className="schemaOptionChip" key={`${f.name}-${idx}`}>
-          <span>{f.name}</span>
-          <button
-            type="button"
-            aria-label={msg(ru).cardsRemoveFile}
-            onClick={() =>
-              onUpdateCard({ ...card, files: files.filter((_, i) => i !== idx) })
-            }
-          >
-            <X />
-          </button>
-        </span>
-      ))}
-      {onPick && (!single || files.length === 0) && (
+      {onPick && (!single || visibleFiles.length === 0) && (
         <button
           type="button"
           className="propAttachBtn"
-          onClick={() => onPick(single)}
+          onClick={() => onPick(single, prop.id)}
         >
           <Paperclip />
-          {single
-            ? msg(ru).cardsAddFile
-            : msg(ru).addFiles}
+          {single ? msg(ru).cardsAddFile : msg(ru).addFiles}
         </button>
       )}
-    </div>
-  );
-}
-
-export function MultiSelectPropControl({
-  prop,
-  selected,
-  isTags,
-  ru,
-  onChange,
-  onTagClick,
-}: {
-  prop: PropertyDefinition;
-  selected: string[];
-  isTags: boolean;
-  ru: boolean;
-  onChange: (next: string[]) => void;
-  onTagClick?: (tag: string) => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const optMap = new Map((prop.options ?? []).map((o) => [o.id, o.label]));
-  const keyOf = (o: { id: string; label: string }) => (isTags ? o.label : o.id);
-  const available = (prop.options ?? []).filter((o) => !selected.includes(keyOf(o)));
-  return (
-    <div className="propMulti">
-      {selected.map((id) => {
-        const display = optMap.get(id) ?? id;
-        return (
-          <span className="schemaOptionChip" key={id}>
-            {isTags && onTagClick ? (
+      {visibleFiles.length > 0 && (
+        <div className="propChips">
+          {visibleFiles.map((f, idx) => (
+            <span className="schemaOptionChip" key={`${f.name}-${idx}`}>
+              <span>{f.name}</span>
               <button
                 type="button"
-                className="propRelLink"
-                onClick={() => onTagClick(display)}
+                aria-label={msg(ru).cardsRemoveFile}
+                onClick={() => removeFile(f.name, idx)}
               >
-                #{display}
+                <X />
               </button>
-            ) : (
-              <span>{isTags ? `#${display}` : display}</span>
-            )}
-            <button
-              type="button"
-              aria-label={msg(ru).remove}
-              onClick={() => onChange(selected.filter((x) => x !== id))}
-            >
-              <X />
-            </button>
-          </span>
-        );
-      })}
-      {available.length > 0 ? (
-        <Choice
-          label={prop.name}
-          value=""
-          options={[
-            ["", msg(ru).cardsSelect],
-            ...available.map((o): [string, string] => [keyOf(o), o.label]),
-          ]}
-          change={(v) => v && onChange([...selected, v])}
-        />
-      ) : (
-        <input
-          className="schemaOptionInput"
-          placeholder={msg(ru).cardsAddEnter}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              const v = draft.trim().replace(/^#/, "");
-              if (v && !selected.includes(v)) {
-                onChange([...selected, v]);
-                setDraft("");
-              }
-            }
-          }}
-        />
+            </span>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
 export { RelationPicker } from "./relation-picker";
+export { OptionPicker } from "./option-picker";

@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../../lib/cn";
+import { HexColorPicker } from "./hex-color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 export interface ColorMenuOption {
@@ -123,23 +124,14 @@ export function ColorMenu({
         </div>
         {allowCustom && (
           <div className="ui-color-custom">
-            <label className="ui-color-custom-swatch" title={customLabel}>
-              <span
-                className={cn("ui-color-swatch", !activeHex && "is-empty")}
-                style={
-                  activeHex ? { backgroundColor: activeHex } : undefined
-                }
-              />
-              <input
-                type="color"
-                aria-label={customLabel}
-                value={HEX_RE.test(activeHex) ? activeHex : "#60a5fa"}
-                onChange={(e) => {
-                  setHexDraft(e.target.value);
-                  onChange(e.target.value);
-                }}
-              />
-            </label>
+            <HexColorPicker
+              ariaLabel={customLabel}
+              value={HEX_RE.test(activeHex) ? activeHex : ""}
+              onChange={(hex) => {
+                setHexDraft(hex);
+                onChange(hex);
+              }}
+            />
             <input
               type="text"
               className="ui-color-hex-input"

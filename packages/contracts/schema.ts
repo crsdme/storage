@@ -29,6 +29,8 @@ export type PropertyDefinition = {
   id: string;
   name: string;
   type: PropertyType;
+  icon?: string;
+  color?: string;
   options?: SelectOption[];
   multiple?: boolean;
   defaultValue?: PropertyValue;
@@ -40,6 +42,7 @@ export type EntityTypeDefinition = {
   icon: string;
   color?: string;
   showCheckbox?: boolean;
+  showSteps?: boolean;
   properties: PropertyDefinition[];
   defaultBody?: string;
 };
@@ -59,6 +62,7 @@ export function defaultLibrarySchema(lang: "en" | "ru" = "en"): LibrarySchema {
         name: ru ? "Задача" : "Task",
         icon: "list",
         showCheckbox: true,
+        showSteps: true,
         properties: [
           { id: "list", name: ru ? "Список" : "List", type: "list" },
           { id: "done", name: ru ? "Выполнено" : "Done", type: "checkbox", defaultValue: false },

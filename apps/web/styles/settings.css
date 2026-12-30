@@ -174,9 +174,75 @@
 }
 .schemaPropRow {
   display: grid;
-  grid-template-columns: 1fr 140px auto auto auto;
+  grid-template-columns: auto 1fr 140px auto auto auto;
   align-items: center;
   gap: 6px;
+}
+.schemaPropGlyphBtn {
+  border: 1px solid var(--edge);
+  background: var(--input-bg);
+}
+.schemaPropMetaPopover {
+  width: 268px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.schemaResetVisualBtn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  color: var(--fg-soft);
+}
+.schemaResetVisualBtn:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.schemaOptionsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+.schemaOptionTopInput {
+  width: 100%;
+  height: 28px;
+}
+.snapShortcutRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.snapKeyBtn {
+  padding: 0;
+  min-height: 0;
+  border-radius: 6px;
+}
+.snapKeyBtn:hover {
+  background: transparent;
+}
+.snapKeyBtn kbd {
+  padding: 3px 7px;
+  color: var(--fg-soft);
+  border: 1px solid var(--edge-strong);
+  background: var(--subtle-bg);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.snapKeyBtn:hover kbd {
+  color: var(--fg);
+  border-color: var(--blue);
+}
+.snapKeyBtn[aria-pressed="true"] kbd {
+  border-color: var(--blue);
+  color: var(--fg);
 }
 .schemaPropRow input {
   min-width: 0;

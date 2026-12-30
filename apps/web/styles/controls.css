@@ -1,6 +1,6 @@
 .form input[role="switch"]:checked {
-  background: #396bea;
-  border-color: #5986f6;
+  background: var(--checkbox-bg);
+  border-color: var(--checkbox-bg);
 }
 .form input[role="switch"]:checked::after {
   left: 16px;
@@ -237,7 +237,6 @@
   user-select: none;
 }
 .desktop main > aside:first-child {
-  position: relative;
   flex-shrink: 0;
   max-width: 26vw;
 }
@@ -256,9 +255,10 @@
 .grip.right {
   left: -4px;
 }
-button:focus-visible {
-  outline: 1.5px solid #ffffff38;
-  outline-offset: -1px;
+button:focus-visible,
+[role="combobox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 40%, transparent);
 }
 .grip:hover,
 .grip:focus-visible,

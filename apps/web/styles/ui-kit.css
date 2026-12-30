@@ -52,8 +52,8 @@
   border-color: var(--ui-border-strong);
 }
 .ui-btn:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 45%, transparent);
 }
 .ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ui-btn svg { width: 15px; height: 15px; flex: none; }
@@ -146,6 +146,7 @@
   color: var(--ui-fg);
   box-shadow: var(--ui-shadow);
   overflow: hidden;
+  outline: none;
 }
 .ui-dialog-content[data-state="open"] { animation: ui-zoom-in 150ms cubic-bezier(0.16, 1, 0.3, 1); }
 .ui-dialog-content[data-state="closed"] { animation: ui-zoom-out 110ms ease-in; }
@@ -223,6 +224,7 @@
   color: var(--ui-fg);
   box-shadow: var(--ui-shadow);
   animation: ui-fade-in 90ms ease-out;
+  outline: none;
 }
 .ui-popover { padding: 10px; }
 .ui-menu { padding: 4px; min-width: 170px; max-height: 280px; overflow-y: auto; }

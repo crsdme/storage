@@ -85,7 +85,7 @@ export function AppModals(props: {
   save: (next: Snapshot, waitForCommit?: boolean) => Promise<boolean>;
   deleteFolder: () => Promise<void>;
   commit: (card: Card) => Promise<boolean>;
-  attach: (list: FileList | null) => Promise<void>;
+  attach: (list: FileList | null, propId?: string, single?: boolean) => Promise<void>;
   submit: (e: React.FormEvent) => Promise<void>;
   downloadAttachment: (file: Attachment) => Promise<void>;
 }) {

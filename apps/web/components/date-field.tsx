@@ -104,7 +104,7 @@ export function DateField({
       </PopoverTrigger>
       <PopoverContent
           className={"dateMenu" + (alarm ? " withTime" : "")}
-          align="end"
+          align="start"
           sideOffset={6}
           collisionPadding={12}
           aria-label={label}

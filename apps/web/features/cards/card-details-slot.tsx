@@ -1,5 +1,6 @@
 import { useLibrary } from "../../contexts/library-context";
 import { previewToken } from "../../lib/api";
+import { findEntityType } from "../../lib/entity-types";
 import { CardSteps } from "../../components/card-steps";
 import { CardMark, CardStar } from "./card-list";
 import { CardDetails } from "./card-details";
@@ -13,6 +14,7 @@ export function CardDetailsSlot() {
   const c = useLibrary();
   const { selected, derived, mutations, m } = c;
   if (!selected || derived.activity || derived.trash || c.modal) return null;
+  const selectedEt = findEntityType(c.db.schema, selected, c.lang);
   return (
     <CardDetails
       onTag={(tag) =>
@@ -53,6 +55,7 @@ export function CardDetailsSlot() {
           item={selected}
           editing={false}
           inline
+          showSteps={selectedEt?.showSteps}
           ru={derived.ru}
           removeLabel={m.remove}
           onUpdate={(steps) => void mutations.commit({ ...selected, steps })}

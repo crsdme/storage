@@ -103,32 +103,6 @@ export function RelationPicker({
 
   return (
     <div className="propMulti">
-      {ids.map((id) => {
-        const target = byId.get(id);
-        return (
-          <span className="schemaOptionChip relChip" key={id}>
-            {target && (
-              <span className="relChipGlyph">
-                <CardTypeGlyph card={target} schema={schema} lang={lang} />
-              </span>
-            )}
-            <button
-              type="button"
-              className="propRelLink"
-              onClick={() => target && onOpenCard?.(target)}
-            >
-              {target?.name ?? id.slice(0, 8)}
-            </button>
-            <button
-              type="button"
-              aria-label={m.remove}
-              onClick={() => onChange(ids.filter((x) => x !== id))}
-            >
-              <X />
-            </button>
-          </span>
-        );
-      })}
       {hasAvailable && (
         <Popover
           open={open}
@@ -238,6 +212,36 @@ export function RelationPicker({
             </div>
           </PopoverContent>
         </Popover>
+      )}
+      {ids.length > 0 && (
+        <div className="propChips">
+          {ids.map((id) => {
+            const target = byId.get(id);
+            return (
+              <span className="schemaOptionChip relChip" key={id}>
+                {target && (
+                  <span className="relChipGlyph">
+                    <CardTypeGlyph card={target} schema={schema} lang={lang} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="propRelLink"
+                  onClick={() => target && onOpenCard?.(target)}
+                >
+                  {target?.name ?? id.slice(0, 8)}
+                </button>
+                <button
+                  type="button"
+                  aria-label={m.remove}
+                  onClick={() => onChange(ids.filter((x) => x !== id))}
+                >
+                  <X />
+                </button>
+              </span>
+            );
+          })}
+        </div>
       )}
     </div>
   );

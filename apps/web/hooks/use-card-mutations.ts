@@ -159,23 +159,45 @@ export function useCardMutations(ctx: {
     ctx.setSelectedId(null);
   }
 
-  async function attach(list: FileList | null) {
-    if (!list) return;
-    const files = Array.from(list);
-    if (live && ctx.inboxInfo) {
-      ctx.setDraft((d) => ({
+  async function attach(
+    list: FileList | null,
+    propId?: string,
+    single?: boolean,
+  ) {
+    if (!list || !list.length) return;
+    const rawFiles = Array.from(list);
+    const files = single ? rawFiles.slice(0, 1) : rawFiles;
+    const mergeFiles = (d: Card & { parent?: string }, added: Attachment[]) => {
+      const nextFiles = [...d.files, ...added];
+      if (!propId || propId === "files") {
+        return {
+          ...d,
+          files: single ? added : nextFiles,
+          name: d.name || added[0]?.name || "",
+        };
+      }
+      const prevNames = Array.isArray(d.props?.[propId])
+        ? (d.props![propId] as string[])
+        : [];
+      const addedNames = added.map((f) => f.name);
+      const nextNames = single
+        ? addedNames.slice(0, 1)
+        : [...prevNames, ...addedNames.filter((n) => !prevNames.includes(n))];
+      return {
         ...d,
-        files: [
-          ...d.files,
-          ...files.map((local) => ({
-            container: ctx.container,
-            name: local.name,
-            size: local.size,
-            local,
-          })),
-        ],
-        name: d.name || files[0]?.name || "",
+        files: nextFiles,
+        props: { ...(d.props ?? {}), [propId]: nextNames },
+        name: d.name || added[0]?.name || "",
+      };
+    };
+    if (live && ctx.inboxInfo) {
+      const added = files.map((local) => ({
+        container: ctx.container,
+        name: local.name,
+        size: local.size,
+        local,
       }));
+      ctx.setDraft((d) => mergeFiles(d, added));
       return;
     }
     if (files.some((f) => (f.size ?? 0) > 5242880)) return ctx.setError(m.demoFileLimit);
@@ -197,11 +219,7 @@ export function useCardMutations(ctx: {
             }),
         ),
       );
-      ctx.setDraft((d) => ({
-        ...d,
-        files: [...d.files, ...added],
-        name: d.name || added[0]?.name || "",
-      }));
+      ctx.setDraft((d) => mergeFiles(d, added));
     } catch {
       ctx.setError(m.saveFailed);
     } finally {

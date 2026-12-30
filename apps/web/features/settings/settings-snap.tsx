@@ -61,7 +61,18 @@ export function SettingsSnap({
           </small>
         )}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="snapShortcutRow">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={
+            msg(ru).settingsGlobalQuickCaptureSnap
+          }
+          checked={config.enabled}
+          onChange={(e) => {
+            void onChange(e.target.checked);
+          }}
+        />
         <button
           type="button"
           className="snapKeyBtn"
@@ -94,17 +105,6 @@ export function SettingsSnap({
               : config.accelerator.replace("CommandOrControl", "Ctrl")}
           </kbd>
         </button>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={
-            msg(ru).settingsGlobalQuickCaptureSnap
-          }
-          checked={config.enabled}
-          onChange={(e) => {
-            void onChange(e.target.checked);
-          }}
-        />
       </div>
     </div>
   );

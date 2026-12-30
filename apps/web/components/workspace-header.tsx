@@ -66,13 +66,17 @@ export function WorkspaceHeader({
       <span className="slash">/</span>
       <b>{title}</b>
       <div className="actions">
-        {!activity && !modal && (
+        {!activity && modal !== "settings" && (
           <button
-            disabled={!hasSelected && !hasRows}
+            disabled={!hasSelected && !hasRows && modal !== "edit" && modal !== "alarms"}
             title={m.openDetails}
             onClick={onToggleDetails}
           >
-            <PanelRight className={hasSelected ? "blue" : ""} />
+            <PanelRight
+              className={
+                hasSelected || modal === "edit" || modal === "alarms" ? "blue" : ""
+              }
+            />
           </button>
         )}
       </div>

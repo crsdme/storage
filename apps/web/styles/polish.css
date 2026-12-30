@@ -107,12 +107,12 @@
 }
 .focusGoalDialog {
   width: min(350px, 92vw);
-  background: #16161a;
-  border: 1px solid #ffffff1c;
+  background: var(--popover-bg);
+  border: 1px solid var(--edge-strong);
   border-radius: 14px;
   padding: 0;
-  color: #f0f0f5;
-  box-shadow: 0 24px 64px #000000aa;
+  color: var(--fg);
+  box-shadow: var(--ui-shadow);
 }
 .focusGoalModalBody {
   padding: 22px;
@@ -154,7 +154,7 @@
 }
 .focusGoalActions button:not(.focusPrimaryBtn) {
   border: 1px solid var(--edge);
-  background: #202026;
+  background: var(--surface-2);
   justify-content: center;
 }
 nav button.navDragging {

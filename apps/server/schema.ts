@@ -20,6 +20,7 @@ const entityTypeDefSchema = z.object({
   icon: z.string().trim().min(1).max(32).default("list"),
   color: z.string().trim().max(32).optional(),
   showCheckbox: z.boolean().optional(),
+  showSteps: z.boolean().optional(),
   properties: z.array(propertyDefSchema).max(50),
   defaultBody: z.string().max(20000).optional(),
 });

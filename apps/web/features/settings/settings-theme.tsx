@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
+import { HexColorPicker } from "../../components/ui";
 import {
   getThemePreset,
   THEME_PRESETS,
@@ -128,18 +129,11 @@ export function SettingsTheme({
               <div className="themeColorField" key={key}>
                 <span>{label}</span>
                 <div className="themeColorInputRow">
-                  <label className="ui-color-custom-swatch" title={label}>
-                    <span
-                      className="ui-color-swatch"
-                      style={{ backgroundColor: effective }}
-                    />
-                    <input
-                      type="color"
-                      aria-label={label}
-                      value={effective}
-                      onChange={(e) => updateColor(key, e.target.value)}
-                    />
-                  </label>
+                  <HexColorPicker
+                    ariaLabel={label}
+                    value={effective}
+                    onChange={(hex) => updateColor(key, hex)}
+                  />
                   <input
                     type="text"
                     className="ui-color-hex-input"

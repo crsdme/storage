@@ -187,9 +187,7 @@ function AppShell() {
           validView={derived.validView}
           onShowSidebar={() => c.setSide(true)}
           onGo={c.go}
-          onToggleDetails={() =>
-            c.setSelectedId(c.selected ? null : derived.rows[0]?.id)
-          }
+          onToggleDetails={() => c.modal === "edit" || c.modal === "alarms" ? c.setModal("") : c.setSelectedId(c.selected ? null : derived.rows[0]?.id)}
         />
         <div className="body">
           <WorkspaceBody

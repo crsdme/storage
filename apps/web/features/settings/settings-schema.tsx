@@ -1,5 +1,5 @@
 import { msg, t, type MessageKey } from "../../locales";
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   defaultLibrarySchema,
@@ -11,9 +11,19 @@ import {
   type PropertyType,
 } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
-import { Choice } from "../../components/inputs";
 import { ListMetaPicker } from "../../components/list-meta-picker";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui";
 import { resolveListIcon } from "../../lib/list-appearance";
+import { SettingsSchemaPropRow } from "./settings-schema-prop";
 
 const TYPE_LABELS: Record<PropertyType, MessageKey> = {
   text: "propTypeText",
@@ -44,6 +54,7 @@ export function SettingsSchema({
   busy: boolean;
 }) {
   const ru = lang === "ru";
+  const m = msg(ru);
   const { db, change, save: saveDemo } = useLibrary();
   const baseSchema = db.schema ?? defaultLibrarySchema(lang);
 
@@ -52,6 +63,7 @@ export function SettingsSchema({
     baseSchema.entityTypes[0]?.id ?? "task",
   );
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<{ text: string; err?: boolean } | null>(null);
   const [newOptionByProp, setNewOptionByProp] = useState<Record<string, string>>({});
 
@@ -61,19 +73,19 @@ export function SettingsSchema({
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseSchema);
   const active =
-    draft.entityTypes.find((t) => t.id === selectedId) ?? draft.entityTypes[0];
+    draft.entityTypes.find((et) => et.id === selectedId) ?? draft.entityTypes[0];
 
   const typeOptions: [string, string][] = propertyTypes.map((pt) => [
     pt,
-    msg(ru)[TYPE_LABELS[pt]],
+    m[TYPE_LABELS[pt]],
   ]);
 
   function updateActive(patch: Partial<EntityTypeDefinition>) {
     if (!active) return;
     setDraft((prev) => ({
       ...prev,
-      entityTypes: prev.entityTypes.map((t) =>
-        t.id === active.id ? { ...t, ...patch } : t,
+      entityTypes: prev.entityTypes.map((et) =>
+        et.id === active.id ? { ...et, ...patch } : et,
       ),
     }));
   }
@@ -82,10 +94,10 @@ export function SettingsSchema({
     const id = makeId("type");
     const next: EntityTypeDefinition = {
       id,
-      name: msg(ru).settingsNewType,
+      name: m.settingsNewType,
       icon: "sparkles",
       properties: [
-        { id: "tags", name: msg(ru).cardsTags, type: "multi_select", options: [] },
+        { id: "tags", name: m.cardsTags, type: "multi_select", options: [] },
       ],
     };
     setDraft((prev) => ({ ...prev, entityTypes: [...prev.entityTypes, next] }));
@@ -94,16 +106,17 @@ export function SettingsSchema({
 
   function removeActiveType() {
     if (!active || draft.entityTypes.length <= 1) return;
-    const remaining = draft.entityTypes.filter((t) => t.id !== active.id);
+    const remaining = draft.entityTypes.filter((et) => et.id !== active.id);
     setDraft((prev) => ({ ...prev, entityTypes: remaining }));
     setSelectedId(remaining[0].id);
+    setConfirmDelete(false);
   }
 
   function addProperty() {
     if (!active) return;
     const nextProp: PropertyDefinition = {
       id: makeId("prop"),
-      name: msg(ru).settingsNewProperty,
+      name: m.settingsNewProperty,
       type: "text",
     };
     updateActive({ properties: [...active.properties, nextProp] });
@@ -171,7 +184,7 @@ export function SettingsSchema({
         saveDemo({ ...db, schema: next });
         setDraft(next);
       }
-      setNotice({ text: msg(ru).settingsEntitySchemaSaved });
+      setNotice({ text: m.settingsEntitySchemaSaved });
     } catch (e) {
       setNotice({
         text: e instanceof Error ? e.message : String(e),
@@ -190,9 +203,7 @@ export function SettingsSchema({
 
   return (
     <div className="settingStack">
-      <small>
-        {msg(ru).settingsThereAreNoHardcoded}
-      </small>
+      <small>{m.settingsThereAreNoHardcoded}</small>
 
       <div className="schemaTypeTabs">
         {draft.entityTypes.map((et) => {
@@ -211,7 +222,7 @@ export function SettingsSchema({
         })}
         <button type="button" className="schemaTypeAdd" onClick={addEntityType}>
           <Plus />
-          {msg(ru).settingsNewType}
+          {m.settingsNewType}
         </button>
       </div>
 
@@ -219,7 +230,7 @@ export function SettingsSchema({
         <div className="settingCard schemaEditorCard">
           <div className="schemaTypeHeader">
             <input
-              aria-label={msg(ru).settingsTypeName}
+              aria-label={m.settingsTypeName}
               value={active.name}
               maxLength={80}
               onChange={(e) => updateActive({ name: e.target.value })}
@@ -228,8 +239,8 @@ export function SettingsSchema({
               <button
                 type="button"
                 className="dangerBtn"
-                title={msg(ru).settingsDeleteType}
-                onClick={removeActiveType}
+                title={m.settingsDeleteType}
+                onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 />
               </button>
@@ -245,9 +256,7 @@ export function SettingsSchema({
           />
 
           <label className="settingToggle">
-            <span className="settingLabel">
-              {msg(ru).settingsShowCheckboxInList}
-            </span>
+            <span className="settingLabel">{m.settingsShowCheckboxInList}</span>
             <input
               type="checkbox"
               role="switch"
@@ -256,106 +265,43 @@ export function SettingsSchema({
             />
           </label>
 
+          <label className="settingToggle">
+            <span className="settingLabel">{m.settingsShowStepsChecklist}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={active.showSteps ?? active.id === "task"}
+              onChange={(e) => updateActive({ showSteps: e.target.checked })}
+            />
+          </label>
+
           <div className="schemaPropsHead">
-            <h4>{msg(ru).settingsProperties}</h4>
+            <h4>{m.settingsProperties}</h4>
             <button type="button" onClick={addProperty}>
               <Plus />
-              {msg(ru).settingsAddProperty}
+              {m.settingsAddProperty}
             </button>
           </div>
 
           <div className="schemaPropsList">
             {active.properties.map((prop, idx) => (
-              <div className="schemaPropItem" key={prop.id}>
-                <div className="schemaPropRow">
-                  <input
-                    aria-label={msg(ru).settingsPropertyName}
-                    value={prop.name}
-                    maxLength={80}
-                    onChange={(e) => updateProp(prop.id, { name: e.target.value })}
-                  />
-                  <Choice
-                    label={msg(ru).settingsPropertyType}
-                    value={prop.type}
-                    options={typeOptions}
-                    change={(v) => updateProp(prop.id, { type: v as PropertyType })}
-                    align="end"
-                  />
-                  <button
-                    type="button"
-                    className="schemaIconBtn"
-                    disabled={idx === 0}
-                    title={msg(ru).viewsMoveUp}
-                    onClick={() => moveProp(idx, -1)}
-                  >
-                    <ArrowUp />
-                  </button>
-                  <button
-                    type="button"
-                    className="schemaIconBtn"
-                    disabled={idx === active.properties.length - 1}
-                    title={msg(ru).viewsMoveDown}
-                    onClick={() => moveProp(idx, 1)}
-                  >
-                    <ArrowDown />
-                  </button>
-                  <button
-                    type="button"
-                    className="schemaIconBtn danger"
-                    title={msg(ru).settingsDeleteProperty}
-                    onClick={() => removeProp(prop.id)}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-
-                {prop.type === "files" && (
-                  <div className="schemaOptionsRow">
-                    <Choice
-                      label={msg(ru).settingsFileCount}
-                      value={prop.multiple === false ? "single" : "multiple"}
-                      options={[
-                        ["multiple", msg(ru).settingsMultipleFiles],
-                        ["single", msg(ru).settingsSingleFile],
-                      ]}
-                      change={(v) => updateProp(prop.id, { multiple: v === "multiple" })}
-                    />
-                  </div>
-                )}
-                {(prop.type === "select" || prop.type === "multi_select") && (
-                  <div className="schemaOptionsRow">
-                    {(prop.options ?? []).map((opt) => (
-                      <span className="schemaOptionChip" key={opt.id}>
-                        {opt.label}
-                        <button
-                          type="button"
-                          aria-label={t(ru, "removeOptionLabel", { label: opt.label })}
-                          onClick={() => removeOption(prop, opt.id)}
-                        >
-                          <X />
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      className="schemaOptionInput"
-                      placeholder={msg(ru).settingsOptionEnter}
-                      value={newOptionByProp[prop.id] ?? ""}
-                      onChange={(e) =>
-                        setNewOptionByProp((prev) => ({
-                          ...prev,
-                          [prop.id]: e.target.value,
-                        }))
-                      }
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addOption(prop);
-                        }
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
+              <SettingsSchemaPropRow
+                key={prop.id}
+                prop={prop}
+                idx={idx}
+                total={active.properties.length}
+                ru={ru}
+                typeOptions={typeOptions}
+                newOption={newOptionByProp[prop.id] ?? ""}
+                onNewOptionChange={(val) =>
+                  setNewOptionByProp((prev) => ({ ...prev, [prop.id]: val }))
+                }
+                onUpdate={(patch) => updateProp(prop.id, patch)}
+                onMove={(delta) => moveProp(idx, delta)}
+                onRemove={() => removeProp(prop.id)}
+                onAddOption={() => addOption(prop)}
+                onRemoveOption={(optId) => removeOption(prop, optId)}
+              />
             ))}
           </div>
         </div>
@@ -368,18 +314,39 @@ export function SettingsSchema({
           disabled={!dirty || saving || busy}
           onClick={() => void save()}
         >
-          {saving
-            ? msg(ru).settingsSaving
-            : msg(ru).settingsSaveSchema}
+          {saving ? m.settingsSaving : m.settingsSaveSchema}
         </button>
         <button type="button" disabled={saving || busy} onClick={resetPresets}>
           <RotateCcw />
-          {msg(ru).settingsResetPresets}
+          {m.settingsResetPresets}
         </button>
         {notice && (
           <small role={notice.err ? "alert" : "status"}>{notice.text}</small>
         )}
       </div>
+
+      {active && (
+        <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <DialogContent closeLabel={m.close}>
+            <DialogHeader>
+              <DialogTitle>
+                {t(ru, "settingsDeleteTypeConfirm", { name: active.name })}
+              </DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>{m.settingsDeleteTypeDesc}</DialogDescription>
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+                {m.cancel}
+              </Button>
+              <Button variant="danger" onClick={removeActiveType}>
+                {m.delete}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

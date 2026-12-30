@@ -7,6 +7,7 @@ export function CardSteps({
   item,
   editing,
   inline = false,
+  showSteps,
   ru,
   removeLabel,
   onUpdate,
@@ -14,6 +15,7 @@ export function CardSteps({
   item: Card;
   editing: boolean;
   inline?: boolean;
+  showSteps?: boolean;
   ru: boolean;
   removeLabel: string;
   onUpdate: (steps: Step[]) => void;
@@ -24,8 +26,9 @@ export function CardSteps({
   const [adding, setAdding] = useState(false);
   const [newStep, setNewStep] = useState("");
 
+  const allowEmpty = showSteps !== undefined ? showSteps : item.type === 31;
   if (!editing && !inline && !list.length) return null;
-  if (!editing && inline && !list.length && item.type !== 31) return null;
+  if (!editing && inline && !list.length && !allowEmpty) return null;
 
   const changeStep = (i: number, patch: Partial<Step>) =>
     onUpdate(list.map((s, n) => (n === i ? { ...s, ...patch } : s)));

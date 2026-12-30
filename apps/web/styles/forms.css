@@ -355,7 +355,9 @@ main {
 .dateMenu {
   padding: 12px;
   max-height: calc(100vh - 64px);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
 }
 .dateMenu .rdp-root {
   --rdp-accent-color: #7199ff;
@@ -380,6 +382,8 @@ main {
 .presets button:not(.datePresetClear) {
   background: var(--hover);
   font-size: 12px;
+  padding: 4px 8px;
+  white-space: nowrap;
   flex: 1;
   justify-content: center;
 }

@@ -367,7 +367,7 @@ export function WorkspaceBody(props: {
           )}
         </div>
       </div>
-      {!special && !calendar && !writing && (
+      {!special && !calendar && (
         <QuickAddBar
           quick={props.quick}
           busy={busy}

@@ -88,7 +88,10 @@ const CUSTOM_VARS = [
   "--surface",
   "--surface-2",
   "--popover-bg",
+  "--input-bg",
   "--blue",
+  "--checkbox-bg",
+  "--checkbox-check",
   "--primary-bg",
   "--primary-fg",
   "--primary-hover",
@@ -124,17 +127,17 @@ export function applyThemeToDocument(
   }
   if (custom.accent && HEX_RE.test(custom.accent)) {
     const acc = custom.accent;
+    const fg = isLightHex(acc) ? "#0b0c10" : "#ffffff";
     root.style.setProperty("--blue", acc);
+    root.style.setProperty("--checkbox-bg", acc);
+    root.style.setProperty("--checkbox-check", fg);
     root.style.setProperty("--ui-accent", acc);
     root.style.setProperty(
       "--ui-accent-soft",
       `color-mix(in srgb, ${acc} 18%, transparent)`,
     );
     root.style.setProperty("--primary-bg", acc);
-    root.style.setProperty(
-      "--primary-fg",
-      isLightHex(acc) ? "#0b0c10" : "#ffffff",
-    );
+    root.style.setProperty("--primary-fg", fg);
     root.style.setProperty(
       "--primary-hover",
       `color-mix(in srgb, ${acc} 88%, ${isLightHex(acc) ? "#000" : "#fff"})`,

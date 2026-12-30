@@ -1,5 +1,5 @@
 import { msg } from "../../locales";
-import { AlignLeft, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import React, { useRef } from "react";
 import type {
   Card,
@@ -13,10 +13,10 @@ import { Choice, DateField } from "../../components/inputs";
 import { DateTimeField } from "../../components/date-time-field";
 import { ColorPicker } from "../../components/color-label";
 import { findEntityType } from "../../lib/entity-types";
+import { resolvePropertyVisual } from "../../lib/property-defaults";
 import {
   FilesPropControl,
-  MultiSelectPropControl,
-  PROP_ICONS,
+  OptionPicker,
   RelationPicker,
   TextPropInput,
 } from "./card-property-controls";
@@ -40,15 +40,18 @@ export function CardProperties({
   folderOptions?: [string, string][];
   immediate?: boolean;
   onUpdateCard: (next: Card) => void;
-  onAttachFiles?: (files: FileList | null, single?: boolean) => void;
+  onAttachFiles?: (files: FileList | null, single?: boolean, propId?: string) => void;
   onOpenCard?: (card: Card) => void;
   onTagClick?: (tag: string) => void;
 }) {
   const ru = lang === "ru";
+  const m = msg(ru);
   const et = findEntityType(schema, card, lang);
   const props = et?.properties ?? [];
+  const allFilePropIds = props.filter((p) => p.type === "files").map((p) => p.id);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const fileSingleRef = useRef(false);
+  const filePropIdRef = useRef<string | undefined>(undefined);
 
   if (!et) return null;
   const values = card.props ?? {};
@@ -95,12 +98,14 @@ export function CardProperties({
         <FilesPropControl
           card={card}
           prop={prop}
+          allFilePropIds={allFilePropIds}
           ru={ru}
           onUpdateCard={onUpdateCard}
           onPick={
             onAttachFiles
-              ? (single) => {
+              ? (single, propId) => {
                   fileSingleRef.current = single;
+                  filePropIdRef.current = propId;
                   if (fileInputRef.current) {
                     fileInputRef.current.multiple = !single;
                     fileInputRef.current.click();
@@ -254,17 +259,25 @@ export function CardProperties({
     }
 
     if (prop.type === "select") {
-      const options: [string, string][] = [
-        ["", "—"],
-        ...(prop.options ?? []).map((o): [string, string] => [o.id, o.label]),
-      ];
+      const options = (prop.options ?? []).map((o) => ({
+        value: o.id,
+        label: o.label,
+        color: o.color,
+      }));
       const raw = values[prop.id];
+      const current = typeof raw === "string" && raw ? [raw] : [];
       return (
-        <Choice
+        <OptionPicker
           label={prop.name}
-          value={typeof raw === "string" ? raw : ""}
+          multiple={false}
           options={options}
-          change={(v) => setPropValue(prop.id, v)}
+          value={current}
+          placeholder="—"
+          searchPlaceholder={m.search}
+          emptyLabel={m.cardsNoMatchingCards}
+          clearLabel={m.clear}
+          removeLabel={m.remove}
+          onChange={(next) => setPropValue(prop.id, next[0] ?? "")}
         />
       );
     }
@@ -276,12 +289,25 @@ export function CardProperties({
         : Array.isArray(values[prop.id])
           ? (values[prop.id] as string[])
           : [];
+      const options = (prop.options ?? []).map((o) => ({
+        value: isTags ? o.label : o.id,
+        label: o.label,
+        color: o.color,
+      }));
       return (
-        <MultiSelectPropControl
-          prop={prop}
-          selected={selected}
+        <OptionPicker
+          label={prop.name}
+          multiple
+          allowCreate={isTags || options.length === 0}
           isTags={isTags}
-          ru={ru}
+          options={options}
+          value={selected}
+          placeholder={m.cardsSelect}
+          addPlaceholder={m.cardsAddEnter}
+          searchPlaceholder={m.search}
+          emptyLabel={m.cardsNoMatchingCards}
+          clearLabel={m.clear}
+          removeLabel={m.remove}
           onTagClick={onTagClick}
           onChange={(next) =>
             isTags
@@ -327,19 +353,28 @@ export function CardProperties({
         hidden
         type="file"
         onChange={(e) => {
-          onAttachFiles?.(e.target.files, fileSingleRef.current);
+          onAttachFiles?.(e.target.files, fileSingleRef.current, filePropIdRef.current);
           e.target.value = "";
         }}
       />
-      {props.map((prop) => (
-        <div className="cardPropRow" key={prop.id}>
-          <span className="cardPropLabel" title={prop.name}>
-            {React.createElement(PROP_ICONS[prop.type] ?? AlignLeft)}
-            <span>{prop.name}</span>
-          </span>
-          <div className="cardPropVal">{renderControl(prop)}</div>
-        </div>
-      ))}
+      {props.map((prop) => {
+        const visual = resolvePropertyVisual(prop);
+        return (
+          <div className="cardPropRow" key={prop.id}>
+            <span className="cardPropLabel" title={prop.name}>
+              {visual.emoji ? (
+                <span className="emojiGlyph">{visual.emoji}</span>
+              ) : (
+                React.createElement(visual.Icon, {
+                  style: visual.color ? { color: visual.color } : undefined,
+                })
+              )}
+              <span>{prop.name}</span>
+            </span>
+            <div className="cardPropVal">{renderControl(prop)}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -50,6 +50,8 @@ export const propertyDefSchema = z.object({
   id: propertyIdSchema,
   name: z.string().trim().min(1).max(80),
   type: z.enum(propertyTypes),
+  icon: z.string().trim().max(32).optional(),
+  color: z.string().trim().max(32).optional(),
   options: z.array(selectOptionSchema).max(60).optional(),
   showOnCard: z.boolean().optional(),
   single: z.boolean().optional(),

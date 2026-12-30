@@ -194,7 +194,7 @@ export function ListMetaPicker({
         value={color}
         options={colorOptions}
         allowCustom
-        align="end"
+        align="start"
         onChange={onColor}
       />
     </div>

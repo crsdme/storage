@@ -1,13 +1,13 @@
 import { msg } from "../../locales";
-import type React from "react";
-import { Circle, FileText, Image, List } from "lucide-react";
+import React, { useState } from "react";
+import { Check, ChevronDown, Circle, FileText, Image, List, Search } from "lucide-react";
 import { Choice } from "../../components/inputs";
 import { getMessages } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
-import { ListMetaPicker } from "../../components/list-meta-picker";
+import { ListIconGlyph, ListMetaPicker } from "../../components/list-meta-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import { getListMeta } from "../../lib/ui-state";
 import { useLibrary } from "../../contexts/library-context";
-import { resolveListIcon } from "../../lib/list-appearance";
 import {
   applyEntityTypeDefaults,
   getEntityTypes,
@@ -40,7 +40,7 @@ type Props = {
   live: boolean;
   busy: boolean;
   chooser: React.RefObject<HTMLInputElement | null>;
-  attach: (list: FileList | null) => void;
+  attach: (list: FileList | null, propId?: string, single?: boolean) => void;
   submit: React.FormEventHandler<HTMLFormElement>;
   cancel: () => void;
   steps: React.ReactNode;
@@ -66,8 +66,21 @@ export function EditorForm({
   const ru = lang === "ru",
     m = getMessages(lang);
   const { db } = useLibrary();
+  const [typeMenuOpen, setTypeMenuOpen] = useState(false);
+  const [typeQuery, setTypeQuery] = useState("");
   const entityTypes = getEntityTypes(db.schema, lang);
   const activeTypeId = resolveEntityTypeId(draft);
+  const activeEt =
+    entityTypes.find((et) => et.id === activeTypeId) ?? entityTypes[0];
+  const showSteps =
+    activeEt?.showSteps !== undefined
+      ? activeEt.showSteps || !!draft.steps?.length
+      : draft.type === 31 || !!draft.steps?.length;
+  const filteredTypes = typeQuery.trim()
+    ? entityTypes.filter((et) =>
+        et.name.toLowerCase().includes(typeQuery.trim().toLowerCase()),
+      )
+    : entityTypes;
   const folderOptions: [string, string][] = [
     "inbox",
     ...folders.map((f) => f[0]),
@@ -93,10 +106,9 @@ export function EditorForm({
       />
       {editingCard ? (
         <>
-          <div className="kindTabs">
-            {entityTypes.map((et) => {
-              const Icon = resolveListIcon(et.icon);
-              return (
+          {entityTypes.length <= 4 ? (
+            <div className="kindTabs">
+              {entityTypes.map((et) => (
                 <button
                   key={et.id}
                   type="button"
@@ -106,12 +118,77 @@ export function EditorForm({
                       update(applyEntityTypeDefaults(draft, et));
                   }}
                 >
-                  <Icon style={et.color ? { color: et.color } : undefined} />
-                  {et.name}
+                  <ListIconGlyph icon={et.icon} color={et.color} />
+                  <span>{et.name}</span>
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <Popover
+              open={typeMenuOpen}
+              onOpenChange={(next) => {
+                setTypeMenuOpen(next);
+                if (!next) setTypeQuery("");
+              }}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  role="combobox"
+                  aria-expanded={typeMenuOpen}
+                  className="ui-color-trigger kindSelectTrigger"
+                >
+                  <span className="ui-color-trigger-val">
+                    {activeEt && (
+                      <ListIconGlyph icon={activeEt.icon} color={activeEt.color} />
+                    )}
+                    <span>{activeEt?.name ?? activeTypeId}</span>
+                  </span>
+                  <ChevronDown className="ui-color-chevron" aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="optPickerMenu"
+                align="start"
+                sideOffset={6}
+                collisionPadding={12}
+              >
+                <div className="relPickerSearch">
+                  <Search aria-hidden="true" />
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder={msg(ru).search}
+                    value={typeQuery}
+                    onChange={(e) => setTypeQuery(e.target.value)}
+                  />
+                </div>
+                <div className="relPickerList" role="listbox">
+                  {filteredTypes.map((et) => {
+                    const selected = activeTypeId === et.id;
+                    return (
+                      <button
+                        key={et.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={"ui-color-item" + (selected ? " is-selected" : "")}
+                        onClick={() => {
+                          if (!selected) update(applyEntityTypeDefaults(draft, et));
+                          setTypeMenuOpen(false);
+                          setTypeQuery("");
+                        }}
+                      >
+                        <ListIconGlyph icon={et.icon} color={et.color} />
+                        <span className="ui-color-item-label">{et.name}</span>
+                        {selected && <Check className="ui-color-check" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
           <CardProperties
             card={draft}
             schema={db.schema}
@@ -120,15 +197,9 @@ export function EditorForm({
             folderOptions={folderOptions}
             immediate
             onUpdateCard={(next) => update({ ...draft, ...next })}
-            onAttachFiles={(files, single) => {
+            onAttachFiles={(files, single, propId) => {
               if (!files?.length) return;
-              if (single && files.length > 1) {
-                const dt = new DataTransfer();
-                dt.items.add(files[0]);
-                attach(dt.files);
-              } else {
-                attach(files);
-              }
+              attach(files, propId, single);
             }}
           />
           {missingDestination && (
@@ -136,7 +207,7 @@ export function EditorForm({
               {msg(ru).cardsTheOriginalFolderWas}
             </small>
           )}
-          {(draft.type === 31 || !!draft.steps?.length) && steps}
+          {showSteps && steps}
           <DescriptionField
             key={draft.id}
             body={draft.body}
