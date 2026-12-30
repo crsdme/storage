@@ -1,8 +1,8 @@
 import {
-  AlignLeft, ArrowLeft, Bell, Bot, Calendar, CalendarDays, Clock,
-  Columns3, Copy, Folder, HardDrive, History, Image, Images, Inbox, Keyboard,
-  Layers, ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal, SquareCheckBig,
-  Star, Sun, Timer, Trash2, User, type LucideIcon,
+  AlignLeft, ArrowLeft, Bell, Bot, Calendar, Clock,
+  Copy, Folder, HardDrive, History, Image, Images, Inbox, Keyboard,
+  Layers, ListChecks, Palette, PanelLeft, Paperclip, SlidersHorizontal,
+  Timer, Trash2, User, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import type {
@@ -25,7 +25,7 @@ import { SettingsAgents } from "./settings-agents";
 import { SettingsSnap } from "./settings-snap";
 import { SettingsSchema } from "./settings-schema";
 import { SettingsTheme } from "./settings-theme";
-import { getHideSmartLists, getHideTodaySummary, setHideSmartLists, setHideTodaySummary } from "../../lib/ui-state";
+import { getHideTodaySummary, setHideTodaySummary } from "../../lib/ui-state";
 import { msg, getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
@@ -92,7 +92,6 @@ export function SettingsPanel({
 }) {
   const ru = lang === "ru";
   const [loginError, setLoginError] = useState("");
-  const [hideSmart, setHideSmart] = useState(getHideSmartLists);
   const [hideToday, setHideToday] = useState(getHideTodaySummary);
   const m = getMessages(lang);
   const fields: Record<TaskField, [string, LucideIcon]> = {
@@ -108,11 +107,6 @@ export function SettingsPanel({
   };
   const sectionIcons: Record<SidebarSection, LucideIcon> = {
     inbox: Inbox,
-    today: Sun,
-    stars: Star,
-    tasks: SquareCheckBig,
-    board: Columns3,
-    calendar: CalendarDays,
     focus: Timer,
     files: Images,
     duplicates: Copy,
@@ -256,10 +250,6 @@ export function SettingsPanel({
                   </label>
                 );
               })}
-              <label className="settingToggle">
-                <span className="settingLabel"><Star size={15} />{msg(ru).sidebarSmartLists}</span>
-                <input type="checkbox" role="switch" checked={!hideSmart} onChange={() => { setHideSmart(!hideSmart); setHideSmartLists(!hideSmart); }} />
-              </label>
             </div>
           </>
         ) : settingsPage === "shortcuts" ? (

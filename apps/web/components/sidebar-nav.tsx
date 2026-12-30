@@ -27,7 +27,6 @@ import { live } from "../lib/api";
 import { Actions, type Point } from "./commands";
 import { Grip, type useDesktop } from "./desktop";
 import { FolderTree } from "./folder-tree";
-import { SmartListsNav } from "./smart-lists-nav";
 import { ListIconGlyph } from "./list-meta-picker";
 import { CustomSidebar } from "../features/sidebar/custom-sidebar";
 import { useListMetaMap } from "../lib/list-appearance";
@@ -190,22 +189,6 @@ export function SidebarNav(p: Props) {
           onOpenSearch={p.onOpenSavedSearch}
           addTriggerRef={addTriggerRef}
         />
-        {!hiddenBlocks.includes("smart") && (
-          <SmartListsNav
-            ru={ru}
-            m={m}
-            searches={p.searches}
-            savedIndex={p.savedIndex}
-            unpinLabel={p.unpinLabel}
-            searchLabel={p.searchLabel}
-            onOpen={p.onOpenSavedSearch}
-            onRemove={p.onRemoveSavedSearch}
-            onAddPreset={p.onAddSavedSearch}
-            onHeaderContextMenu={(e) =>
-              openBlockMenu("smart", msg(ru).sidebarSmartLists, e)
-            }
-          />
-        )}
         {!hiddenBlocks.includes("favorites") && !!p.favorites.length && (
           <>
             <h4

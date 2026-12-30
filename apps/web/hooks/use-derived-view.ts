@@ -13,7 +13,6 @@ import {
   type SearchFilters,
 } from "../../../packages/contracts/search";
 import { searchFilterMatch } from "../components/search-filters";
-import { localTime, onDate } from "../features/calendar/calendar";
 import { colorName } from "../components/color-label";
 import { duplicateAttachments } from "../lib/duplicates";
 import { compareCardOrder } from "../lib/order";
@@ -62,11 +61,6 @@ export function useDerivedView({
     key === "inbox" || folderIndex.has(key);
   const labels = [
     m.inbox,
-    m.today,
-    m.important,
-    m.tasks,
-    msg(ru).board,
-    m.calendar,
     msg(ru).focusFocus,
     m.files,
     msg(ru).duplicates,
@@ -146,9 +140,9 @@ export function useDerivedView({
   const current = folders.find((f) => f[0] === view);
   const title = searching ? m.searchResults : name(view);
   const folder = current ? view : "inbox";
-  const calendar = !searching && view === "calendar";
+  const calendar = false;
   const focusPage = !searching && view === "focus";
-  const board = !searching && view === "board";
+  const board = false;
   const filesPage = !searching && view === "files";
   const activity = !searching && view === "activity";
   const trash = !searching && view === "trash";
@@ -157,16 +151,8 @@ export function useDerivedView({
 
   const matches = (x: Card, v: string) =>
     ({
-      today:
-        !x.done &&
-        ((x.due && x.due <= today) ||
-          localTime(x.remind).slice(0, 10) === today),
-      calendar: onDate(x, selectedDay),
       focus: false,
       duplicates: duplicates.has(x.id),
-      stars: x.star,
-      tasks: x.type === 31,
-      board: x.type === 31,
       files: x.files.length > 0,
     })[v] ?? x.folder === v;
 

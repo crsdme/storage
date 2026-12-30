@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useLayoutEffect, useRef, useState as use } from "react";
-import type { Card, Folder, Language, Preferences, Search as SavedSearch, Snapshot } from "../../../packages/contracts";
+import type { Card, Folder, Language, ListViewDefinition, Preferences, Search as SavedSearch, Snapshot } from "../../../packages/contracts";
 import { sidebarViews } from "../../../packages/contracts";
 import {
   hasSearchFilters,
@@ -89,7 +89,7 @@ export function useAppController(initial: Snapshot) {
   const [today, refreshDate] = use(() => day());
   const ui = usePersistedUi(start, live);
   const { view, setView, fileFolder, chooseFileFolder, collapsed, setCollapsed, viewOrder, setViewOrder, grid, setGrid, filter, setFilter } = ui;
-  const [draft, setDraft] = use<Card & { parent?: string }>(emptyDraft());
+  const [draft, setDraft] = use<Card & { parent?: string; listIcon?: string; listColor?: string; presetViews?: ListViewDefinition[] }>(emptyDraft());
   const [nav, setNav] = use({ stack: [ui.initialView], pos: 0 });
   const [quickId, setQuickId] = use<Card["id"] | null>(null);
   const [overrideKind, setOverrideKind] = use<number | null>(null);

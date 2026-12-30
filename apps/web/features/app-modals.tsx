@@ -5,6 +5,7 @@ import type {
   Attachment,
   Card,
   Language,
+  ListViewDefinition,
   Preferences,
   Snapshot,
 } from "../../../packages/contracts";
@@ -51,7 +52,12 @@ export function AppModals(props: {
   alarms: (Card & { remind: string })[];
   past: (Card & { remind: string })[];
   upcoming: (Card & { remind: string })[];
-  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
+  draft: Card & {
+    parent?: string;
+    listIcon?: string;
+    listColor?: string;
+    presetViews?: ListViewDefinition[];
+  };
   missingDestination: boolean;
   original: Snapshot["folders"][number] | null;
   chooser: React.RefObject<HTMLInputElement | null>;
@@ -70,7 +76,12 @@ export function AppModals(props: {
   setError: (msg: string) => void;
   setDraft: React.Dispatch<
     React.SetStateAction<
-      Card & { parent?: string; listIcon?: string; listColor?: string }
+      Card & {
+        parent?: string;
+        listIcon?: string;
+        listColor?: string;
+        presetViews?: ListViewDefinition[];
+      }
     >
   >;
   setMissingDestination: (v: boolean) => void;
@@ -277,7 +288,7 @@ export function AppModals(props: {
               onOpen={(item, dayStr) => {
                 props.setModal("");
                 props.selectDay(dayStr);
-                props.go("calendar");
+                props.go(item.folder || "inbox");
                 props.setSelectedId(item.id);
               }}
               onClear={(item) => void props.commit({ ...item, remind: "" })}

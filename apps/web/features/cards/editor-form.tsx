@@ -12,12 +12,13 @@ import {
   applyEntityTypeDefaults,
   getEntityTypes,
 } from "../../lib/entity-types";
-import { resolveEntityTypeId } from "../../../../packages/contracts";
+import { listPresets, resolveEntityTypeId } from "../../../../packages/contracts";
 import { CardProperties } from "./card-properties";
 import type {
   Card,
   Folder as FolderRow,
   Language,
+  ListViewDefinition,
 } from "../../../../packages/contracts";
 export const types: Record<number, typeof Circle> = {
   31: Circle,
@@ -25,7 +26,12 @@ export const types: Record<number, typeof Circle> = {
   33: Image,
 };
 
-type Draft = Card & { parent?: string; listIcon?: string; listColor?: string };
+type Draft = Card & {
+  parent?: string;
+  listIcon?: string;
+  listColor?: string;
+  presetViews?: ListViewDefinition[];
+};
 type Props = {
   draft: Draft;
   update: (next: Draft) => void;
@@ -219,6 +225,61 @@ export function EditorForm({
         </>
       ) : (
         <>
+          {!original && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12px] text-[var(--muted)]">
+                {msg(ru).viewsPresetLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      ...draft,
+                      presetViews: undefined,
+                      listIcon: "list",
+                      listColor: "",
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
+                    !draft.presetViews?.length
+                      ? "border-[var(--blue)] bg-[var(--ui-accent-soft)] text-[var(--fg)]"
+                      : "border-[var(--edge)] bg-[var(--subtle-bg)] text-[var(--fg-soft)] hover:bg-[var(--hover)]"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>{msg(ru).viewsPresetBlank}</span>
+                </button>
+                {listPresets(lang).map((preset) => {
+                  const selected =
+                    draft.presetViews?.[0]?.id === preset.views[0]?.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        update({
+                          ...draft,
+                          name: draft.name.trim() && !listPresets(lang).some((p) => p.name === draft.name.trim()) ? draft.name : preset.name,
+                          listIcon: preset.icon,
+                          listColor: preset.color,
+                          presetViews: preset.views,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
+                        selected
+                          ? "border-[var(--blue)] bg-[var(--ui-accent-soft)] text-[var(--fg)]"
+                          : "border-[var(--edge)] bg-[var(--subtle-bg)] text-[var(--fg-soft)] hover:bg-[var(--hover)]"
+                      }`}
+                    >
+                      <ListIconGlyph icon={preset.icon} color={preset.color} fallback={List} />
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="prop">
             <span>
               <List />

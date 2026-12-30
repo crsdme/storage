@@ -21,7 +21,6 @@ import { stripWikiBrackets } from "../../lib/wiki-links";
 import { AttachmentImage, canPreview } from "../files/attachment-gallery";
 import { CardMark, CardStar } from "./card-mark";
 export { CardMark, CardStar } from "./card-mark";
-import { TodayFocus } from "./today-focus";
 import { ColorDot } from "../../components/color-label";
 import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
@@ -286,9 +285,6 @@ export function CardListView({
 
   return (
     <>
-      {view === "today" && !searching && (
-        <TodayFocus lang={lang} ru={ru} onSelect={onSelect} onCommit={onCommit} />
-      )}
       {visibleGroups.map(({ label, total, slice, full, groupIds }) => (
         <section key={label}>
           <h4>

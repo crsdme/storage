@@ -1,15 +1,10 @@
 import type React from "react";
 import { createRoot } from "react-dom/client";
 import {
-  CalendarDays,
-  Columns3,
   Copy,
   History,
   Images,
   Inbox,
-  SquareCheckBig,
-  Star,
-  Sun,
   Timer,
 } from "lucide-react";
 import { sidebarViews } from "../../packages/contracts";
@@ -31,11 +26,6 @@ import { ErrorBoundary } from "./components/error-boundary";
 
 const icons = [
   Inbox,
-  Sun,
-  Star,
-  SquareCheckBig,
-  Columns3,
-  CalendarDays,
   Timer,
   Images,
   Copy,

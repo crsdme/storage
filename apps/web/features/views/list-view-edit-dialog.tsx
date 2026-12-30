@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowDownAZ,
+  CalendarDays,
   Clock3,
   Columns3,
+  FileText,
+  Image,
   LayoutGrid,
   List,
+  Paperclip,
   Sparkles,
   Table2,
+  Tag,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -17,6 +22,7 @@ import {
   type ListViewDefinition,
   type ListViewDueFilter,
   type ListViewKind,
+  type ListViewStatusFilter,
 } from "../../../../packages/contracts";
 import {
   Button,
@@ -39,6 +45,7 @@ export const VIEW_KIND_ICONS: Record<ListViewKind, LucideIcon> = {
   table: Table2,
   board: Columns3,
   gallery: LayoutGrid,
+  calendar: CalendarDays,
 };
 
 export const VIEW_KIND_LABELS: Record<ListViewKind, MessageKey> = {
@@ -46,6 +53,7 @@ export const VIEW_KIND_LABELS: Record<ListViewKind, MessageKey> = {
   table: "viewKindTable",
   board: "viewKindBoard",
   gallery: "viewKindGallery",
+  calendar: "viewKindCalendar",
 };
 
 export function ListViewEditDialog({
@@ -54,6 +62,7 @@ export function ListViewEditDialog({
   schema,
   lang,
   folderOptions,
+  tags,
   onUpdate,
   onDelete,
   onClose,
@@ -63,6 +72,7 @@ export function ListViewEditDialog({
   schema?: LibrarySchema;
   lang: Language;
   folderOptions?: [string, string][];
+  tags?: string[];
   onUpdate: (patch: Partial<ListViewDefinition>) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -116,6 +126,28 @@ export function ListViewEditDialog({
     { value: "overdue", label: m.viewsDueOverdue, swatch: "#ef4444" },
     { value: "upcoming", label: m.viewsDueUpcoming, swatch: "#3b82f6" },
     { value: "none", label: m.viewsDueNone, swatch: "#71717a" },
+  ];
+
+  const statusOptions: FilterPickerOption[] = [
+    { value: "", label: m.viewsAllStatuses },
+    { value: "open", label: m.viewsOpen, swatch: "#f59e0b" },
+    { value: "done", label: m.viewsCompleted, swatch: "#22c55e" },
+  ];
+
+  const fileOptions: FilterPickerOption[] = [
+    { value: "", label: m.viewsAllTypes },
+    { value: "any", label: m.viewsFileAny, icon: Paperclip },
+    { value: "image", label: m.viewsFileImages, icon: Image },
+    { value: "pdf", label: m.viewsFilePdfs, icon: FileText },
+  ];
+
+  const tagOptions: FilterPickerOption[] = [
+    { value: "", label: m.viewsAllTags },
+    ...(tags ?? []).map((tag) => ({
+      value: tag,
+      label: "#" + tag,
+      icon: Tag,
+    })),
   ];
 
   const sortOptions: FilterPickerOption[] = [
@@ -204,7 +236,8 @@ export function ListViewEditDialog({
                 label={m.fileViewList}
                 value={view.folderFilter ?? ""}
                 options={[
-                  ["", m.viewsAllLists],
+                  ["", m.viewsCurrentList],
+                  ["__all__", m.viewsAllLibrary],
                   ...folderOptions.map(([k, label]): [string, string] => [
                     k,
                     k === "inbox" ? m.viewsUnsortedInbox : label,
@@ -218,17 +251,45 @@ export function ListViewEditDialog({
           )}
 
           <div className="viewCfgField">
+            <span>{m.viewsStatus}</span>
+            <FilterPicker label={m.viewsStatus} value={view.statusFilter ?? ""} options={statusOptions} onChange={(v) => onUpdate({ statusFilter: (v || undefined) as ListViewStatusFilter | undefined })} russian={ru} searchable={false} align="end" />
+          </div>
+          <div className="viewCfgField">
             <span>{m.viewsDueFilter}</span>
+            <FilterPicker label={m.viewsDueFilter} value={view.dueFilter ?? ""} options={dueOptions} onChange={(v) => onUpdate({ dueFilter: (v || undefined) as ListViewDueFilter | undefined })} russian={ru} searchable={false} align="end" />
+          </div>
+          <div className="viewCfgField">
+            <span>{m.viewsFileFilter}</span>
             <FilterPicker
-              label={m.viewsDueFilter}
-              value={view.dueFilter ?? ""}
-              options={dueOptions}
-              onChange={(v) =>
-                onUpdate({ dueFilter: (v || undefined) as ListViewDueFilter | undefined })
-              }
-              russian={ru}
-              searchable={false}
+              label={m.viewsFileFilter} value={view.fileFilter ?? ""} options={fileOptions}
+              onChange={(v) => onUpdate({ fileFilter: v || undefined })} russian={ru} allowCustom
+              customPlaceholder={m.viewsCustomExtPlaceholder}
+              formatCustom={(raw) => { const clean = raw.trim().replace(/^\.+/, "").toLowerCase(); return clean ? { value: clean, label: "." + clean } : null; }}
               align="end"
+            />
+          </div>
+          {tags && tags.length > 0 && (
+            <div className="viewCfgField">
+              <span>{m.viewsTag}</span>
+              <FilterPicker label={m.viewsTag} value={view.tagFilter ?? ""} options={tagOptions} onChange={(v) => onUpdate({ tagFilter: v || undefined })} russian={ru} align="end" />
+            </div>
+          )}
+          <div className="viewCfgField">
+            <span>{m.viewsStarOnly}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!!view.starOnly}
+              onChange={(e) => onUpdate({ starOnly: e.target.checked || undefined })}
+            />
+          </div>
+          <div className="viewCfgField">
+            <span>{m.viewsShowTodaySummary}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!!view.showTodaySummary}
+              onChange={(e) => onUpdate({ showTodaySummary: e.target.checked || undefined })}
             />
           </div>
 

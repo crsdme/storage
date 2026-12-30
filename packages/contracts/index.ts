@@ -102,11 +102,6 @@ export type FocusData = {
 };
 export const sidebarViews = [
   "inbox",
-  "today",
-  "stars",
-  "tasks",
-  "board",
-  "calendar",
   "focus",
   "files",
   "duplicates",

@@ -1,5 +1,5 @@
 import { msg } from "../locales";
-import type { Snapshot } from "../../../packages/contracts";
+import type { ListViewDefinition, Snapshot } from "../../../packages/contracts";
 import type { FolderTarget } from "../components/app-popup";
 import { api, live, uid } from "../lib/api";
 import type { Messages } from "../locales";
@@ -57,6 +57,7 @@ export function useFolderActions(ctx: {
     title: string,
     parent?: string,
     notes?: string,
+    presetViews?: ListViewDefinition[],
   ) {
     if (previous && ctx.pathTo(parent).includes(previous[0])) return false;
     if (
@@ -79,6 +80,9 @@ export function useFolderActions(ctx: {
         }))
       )
         return;
+      if (!previous && presetViews?.length) {
+        await ctx.change("saveListViews", { folder: k, views: presetViews });
+      }
     } else
       ctx.save({
         ...db,
@@ -86,6 +90,10 @@ export function useFolderActions(ctx: {
           notes === undefined
             ? db.folderNotes
             : { ...db.folderNotes, [k]: notes },
+        listViews:
+          !previous && presetViews?.length
+            ? { ...(db.listViews ?? {}), [k]: presetViews }
+            : db.listViews,
         folders: [
           ...folders.filter((f) => f[0] !== k),
           [k, title, parent || undefined],

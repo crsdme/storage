@@ -116,8 +116,7 @@ export function WorkspaceBody(props: {
 }) {
   const { db, lang, ru, m, activity, trash, focusPage, writing, busy, organizing, board, calendar } = props;
   const special = activity || trash || focusPage;
-  const multiViewViews = new Set(["inbox", "stars", "today", "tasks"]);
-  const multiView = !props.searching && !board && !calendar && !organizing && !props.filesPage && (!!props.current || multiViewViews.has(props.view));
+  const multiView = !props.searching && !board && !calendar && !organizing && !props.filesPage && (!!props.current || props.view === "inbox");
   const folderOptions: [string, string][] = [["inbox", msg(ru).inbox], ...db.folders.map(([k]): [string, string] => [k, props.pathLabel(k)])];
   const renderCardList = (asGrid: boolean, listGroups: readonly (readonly [number, Card[]])[], count: number) => (
     <CardListView
@@ -329,12 +328,16 @@ export function WorkspaceBody(props: {
                 <ListMultiView
                   folderKey={props.view}
                   rows={props.rows}
+                  allCards={db.items}
                   lang={lang}
                   selectedId={props.selectedId}
+                  selectedDay={props.selectedDay}
                   doneTitle={m.done}
                   folderOptions={folderOptions}
+                  dayTarget={props.drag.dayTarget}
                   rightActions={toolbarActions}
                   onSelect={props.onSelect}
+                  onSelectDay={props.onSelectDay}
                   onCommit={(c) => void props.onCommit(c)}
                   onNewCard={props.onNewCard}
                   renderList={(asGrid, filtered) => {

@@ -5,6 +5,7 @@ import type {
   Attachment,
   Card,
   Language,
+  ListViewDefinition,
   Snapshot,
   TrashEntry,
 } from "../../../packages/contracts";
@@ -26,7 +27,12 @@ export function useCardMutations(ctx: {
   m: Messages;
   busy: boolean;
   modal: string;
-  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
+  draft: Card & {
+    parent?: string;
+    listIcon?: string;
+    listColor?: string;
+    presetViews?: ListViewDefinition[];
+  };
   original: Snapshot["folders"][number] | null;
   inboxInfo: Snapshot["inbox"];
   container?: string;
@@ -44,6 +50,7 @@ export function useCardMutations(ctx: {
     title: string,
     parent?: string,
     notes?: string,
+    presetViews?: ListViewDefinition[],
   ) => Promise<string | boolean | void>;
   applyRemote: (data: RemoteSnapshot) => void;
   change: (op: string, arg?: object) => Promise<boolean>;
@@ -238,6 +245,7 @@ export function useCardMutations(ctx: {
           ctx.draft.name.trim(),
           ctx.draft.parent,
           ctx.draft.body.trim(),
+          ctx.draft.presetViews,
         );
         if (!savedKey) return;
         if (

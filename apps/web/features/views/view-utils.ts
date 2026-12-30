@@ -10,6 +10,7 @@ import {
 } from "../../../../packages/contracts";
 import { getEntityTypes } from "../../lib/entity-types";
 import { day } from "../../lib/data";
+import { fileExtension } from "../../../../packages/contracts/search";
 
 export function allSchemaProperties(
   schema: LibrarySchema | undefined,
@@ -86,8 +87,39 @@ export function filterAndSortForView(
     ? cards.filter((c) => resolveEntityTypeId(c) === view.entityTypeId)
     : cards;
 
-  if (view.folderFilter) {
+  if (view.folderFilter && view.folderFilter !== "__all__") {
     list = list.filter((c) => c.folder === view.folderFilter);
+  }
+
+  if (view.starOnly) {
+    list = list.filter((c) => !!c.star);
+  }
+
+  if (view.statusFilter === "open") {
+    list = list.filter((c) => !c.done);
+  } else if (view.statusFilter === "done") {
+    list = list.filter((c) => !!c.done);
+  }
+
+  if (view.tagFilter) {
+    const targetTag = view.tagFilter.toLowerCase();
+    list = list.filter((c) =>
+      c.tags?.some((t) => t.toLowerCase() === targetTag),
+    );
+  }
+
+  if (view.fileFilter) {
+    const f = view.fileFilter.toLowerCase();
+    const imageExts = new Set(["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "avif"]);
+    list = list.filter((c) => {
+      if (!c.files?.length) return false;
+      if (f === "any") return true;
+      if (f === "image")
+        return c.files.some((a) => imageExts.has(fileExtension(a.name).toLowerCase()));
+      if (f === "pdf")
+        return c.files.some((a) => fileExtension(a.name).toLowerCase() === "pdf");
+      return c.files.some((a) => fileExtension(a.name).toLowerCase() === f);
+    });
   }
 
   if (view.dueFilter) {
