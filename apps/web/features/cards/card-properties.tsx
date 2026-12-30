@@ -9,6 +9,7 @@ import type {
   PropertyDefinition,
   PropertyValue,
 } from "../../../../packages/contracts";
+import { Checkbox } from "../../components/ui";
 import { Choice, DateField } from "../../components/inputs";
 import { DateTimeField } from "../../components/date-time-field";
 import { ColorPicker } from "../../components/color-label";
@@ -121,15 +122,13 @@ export function CardProperties({
       const checked =
         prop.id === "done" ? Boolean(card.done) : Boolean(values[prop.id]);
       return (
-        <input
-          type="checkbox"
-          className="taskCheck"
+        <Checkbox
           aria-label={prop.name}
           checked={checked}
-          onChange={(e) =>
+          onCheckedChange={(v) =>
             prop.id === "done"
-              ? onUpdateCard({ ...card, done: e.target.checked })
-              : setPropValue(prop.id, e.target.checked)
+              ? onUpdateCard({ ...card, done: v === true })
+              : setPropValue(prop.id, v === true)
           }
         />
       );

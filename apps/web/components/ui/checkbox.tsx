@@ -8,8 +8,8 @@ export const Checkbox = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof RadixCheckbox.Root>
 >(({ className, ...props }, ref) => (
   <RadixCheckbox.Root ref={ref} className={cn("ui-checkbox", className)} {...props}>
-    <RadixCheckbox.Indicator>
-      <Check />
+    <RadixCheckbox.Indicator className="flex items-center justify-center">
+      <Check strokeWidth={2.75} />
     </RadixCheckbox.Indicator>
   </RadixCheckbox.Root>
 ));

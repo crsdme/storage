@@ -10,6 +10,7 @@ import type {
 } from "../../../../packages/contracts";
 import { labelColors } from "../../../../packages/contracts";
 import { msg } from "../../locales";
+import { Checkbox } from "../../components/ui";
 import { Choice, DateField } from "../../components/inputs";
 import { ColorDot, colorName } from "../../components/color-label";
 import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
@@ -100,12 +101,10 @@ export function TableView({
 
     if (prop.type === "checkbox") {
       return (
-        <input
-          type="checkbox"
-          className="taskCheck"
+        <Checkbox
           aria-label={prop.name}
           checked={Boolean(val)}
-          onChange={(e) => onCommit(writePropValue(card, prop, e.target.checked))}
+          onCheckedChange={(v) => onCommit(writePropValue(card, prop, v === true))}
         />
       );
     }

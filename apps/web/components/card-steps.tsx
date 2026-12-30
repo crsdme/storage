@@ -2,6 +2,7 @@ import { msg } from "../locales";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Card, Step } from "../../../packages/contracts";
+import { Checkbox } from "./ui";
 
 export function CardSteps({
   item,
@@ -59,11 +60,10 @@ export function CardSteps({
       </h4>
       {list.map((step, i) => (
         <div key={i} className={inline ? "inlineStepRow" : undefined}>
-          <input
+          <Checkbox
             aria-label={step.name || String(i + 1)}
-            type="checkbox"
             checked={step.done}
-            onChange={(e) => changeStep(i, { done: e.target.checked })}
+            onCheckedChange={(v) => changeStep(i, { done: v === true })}
           />
           {editing ? (
             <>

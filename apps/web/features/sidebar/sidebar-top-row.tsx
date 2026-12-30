@@ -179,7 +179,7 @@ export function SidebarTopRow({
           <small
             className={
               item.id === "activity" && (pendingProposals ?? 0) > 0
-                ? "proposalBadge"
+                ? "px-1.5 py-px rounded-full bg-accent-soft text-accent font-semibold"
                 : item.id === "focus" && focusBadge
                   ? "focusNavBadge"
                   : undefined

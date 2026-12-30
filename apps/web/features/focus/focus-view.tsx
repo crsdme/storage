@@ -19,6 +19,7 @@ import {
   formatClock,
   formatDuration,
 } from "../../lib/focus";
+import { Checkbox } from "../../components/ui";
 import { FocusGoalModal } from "./focus-goal-modal";
 import { FocusHeatmap } from "./focus-heatmap";
 
@@ -121,10 +122,9 @@ export function FocusView({
                   : msg(ru).focusNoBreaks}
               </div>
               <label className="focusSkipToggle">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={skipBreaks}
-                  onChange={(e) => setSkipBreaks(e.target.checked)}
+                  onCheckedChange={(v) => setSkipBreaks(v === true)}
                 />
                 <span>{msg(ru).focusSkipBreaks}</span>
               </label>
