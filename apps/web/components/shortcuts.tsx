@@ -72,7 +72,7 @@ export function ShortcutSettings({
     saveEditor: msg(ru).viewsSaveCardOrFolder,
   };
   return (
-    <div className="shortcuts">
+    <div className="shortcuts [&>div]:flex [&>div]:justify-between [&>div]:items-center [&>div]:gap-2.5 [&>div]:py-2.5 [&>div]:text-[13px] [&>div]:border-b [&>div]:border-edge [&_kbd]:py-[3px] [&_kbd]:px-[7px] [&_kbd]:text-fg-soft [&_kbd]:border [&_kbd]:border-edge-strong [&_kbd]:bg-subtle [&_kbd]:rounded-md [&_button[aria-pressed='true']]:outline [&_button[aria-pressed='true']]:outline-1 [&_button[aria-pressed='true']]:outline-[#719bf4] [&>button]:py-[5px] [&>button]:px-[9px] [&>button]:border [&>button]:border-edge [&>button]:rounded-md">
       {commands.map((command) => (
         <div key={command}>
           <span>{labels[command]}</span>

@@ -216,7 +216,7 @@ export function WorkspaceBody(props: {
         </div>
       )}
       <div className="scroll scroll-pt-16 [scrollbar-gutter:stable]">
-        <div className="content">
+        <div className="content has-[.month]:w-[94%] has-[.month]:max-w-[1180px]">
           <div className="heading tracking-tight">
             <h1>{props.title}</h1>
             {!special && (

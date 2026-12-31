@@ -225,7 +225,7 @@ export function SidebarNav(p: Props) {
                   />
                   <span>{p.pathLabel(key)}</span>
                   {(openTasksByFolder?.get(key) ?? 0) > 0 && (
-                    <span className="folderBadge">
+                    <span className="ml-auto flex-none min-w-[18px] h-[18px] px-[5px] rounded-full bg-accent-soft text-accent text-[11px] font-semibold leading-[18px] text-center">
                       {openTasksByFolder!.get(key)}
                     </span>
                   )}

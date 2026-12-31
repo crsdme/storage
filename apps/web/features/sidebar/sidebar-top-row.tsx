@@ -235,7 +235,7 @@ export function SidebarTopRow({
         <ListIconGlyph icon={meta?.icon} color={meta?.color} />
         <span>{f[1]}</span>
         {(taskBadges?.get(f[0]) ?? 0) > 0 && (
-          <span className="folderBadge">{taskBadges!.get(f[0])}</span>
+          <span className="ml-auto flex-none min-w-[18px] h-[18px] px-[5px] rounded-full bg-accent-soft text-accent text-[11px] font-semibold leading-[18px] text-center">{taskBadges!.get(f[0])}</span>
         )}
       </button>
     );

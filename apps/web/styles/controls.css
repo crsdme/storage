@@ -358,3 +358,17 @@ main > aside header button:hover,
   align-items: center;
   gap: 2px;
 }
+nav [data-drop="active"] {
+  background: #719dff18;
+  color: #bcd0ff;
+  border-color: #779cff;
+  outline: 1px solid #779cff;
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+nav [data-drop="before"] { box-shadow: inset 0 2px 0 #779cff; }
+nav [data-drop="after"] { box-shadow: inset 0 -2px 0 #779cff; }
+@media (max-width: 1080px) {
+  main:has(.surface) > .workspace { min-width: 0; }
+  main:has(.surface) > aside { display: none; }
+}

@@ -157,8 +157,8 @@ export function CardDetails({
         {history}
       </div>
 
-      <footer>
-        <button className="editCard" onClick={onEdit}>
+      <footer className="h-14 gap-2 py-2.5 px-4 bg-surface [&_button]:h-[34px] [&_button]:min-w-[34px] [&_button]:justify-center [&_button]:rounded-lg [&_button]:border [&_button]:border-edge [&_button]:bg-surface-2 [&_button:hover]:bg-[#ffffff19]">
+        <button className="editCard flex-1 bg-surface-2 text-fg font-medium" onClick={onEdit}>
           <Pencil />
           {m.edit}
         </button>

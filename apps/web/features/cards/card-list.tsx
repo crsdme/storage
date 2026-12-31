@@ -249,7 +249,7 @@ export function CardListView({
               {x.name}
             </strong>
             {showingDuplicates ? (
-              <span className="blurb" title={duplicates.get(x.id)}>
+              <span className="blurb block truncate text-[13px] text-muted mt-1 tracking-[-0.01em]" title={duplicates.get(x.id)}>
                 {duplicates.get(x.id)}
               </span>
             ) : (
@@ -257,7 +257,7 @@ export function CardListView({
               visibleField(x, "description") &&
               !showGrid &&
               !prefs.compact && (
-                <span className="blurb">{stripWikiBrackets(x.body).slice(0, 150)}</span>
+                <span className="blurb block truncate text-[13px] text-muted mt-1 tracking-[-0.01em]">{stripWikiBrackets(x.body).slice(0, 150)}</span>
               )
             )}
             {rowInfo(x)}

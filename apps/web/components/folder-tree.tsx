@@ -66,7 +66,7 @@ export function FolderTree({
                 <ListIconGlyph icon={meta?.icon} color={meta?.color} />
                 <span>{label}</span>
                 {openTasks > 0 && (
-                  <span className="folderBadge" data-testid="folder-task-badge">
+                  <span className="ml-auto flex-none min-w-[18px] h-[18px] px-[5px] rounded-full bg-accent-soft text-accent text-[11px] font-semibold leading-[18px] text-center" data-testid="folder-task-badge">
                     {openTasks}
                   </span>
                 )}

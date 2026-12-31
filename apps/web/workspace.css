@@ -1,4 +1,3 @@
 @import "./styles/forms.css" layer(components);
-@import "./styles/details.css" layer(components);
 @import "./styles/modals-filters.css" layer(components);
 @import "./styles/editor.css" layer(components);
