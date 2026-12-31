@@ -51,6 +51,6 @@ export type SnapBridge = {
   captureScreen: () => Promise<unknown>;
   close: () => Promise<unknown>;
   openMain: (payload?: unknown) => Promise<unknown>;
-  onShown: (cb: () => void) => () => void;
+  onShown: (cb: (data?: unknown) => void) => () => void;
   onClosing: (cb: () => void) => () => void;
 };

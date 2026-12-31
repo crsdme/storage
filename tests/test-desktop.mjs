@@ -110,7 +110,7 @@ for (const first of [true, false]) {
       );
       expectedWidth = (await sidebar.boundingBox()).width;
       if (packaged) {
-        await p.getByText("Settings", { exact: true }).click();
+        await p.getByRole("button", { name: "Settings", exact: true }).click();
         await p
           .getByRole("switch", { name: "Start in tray with Windows" })
           .waitFor();

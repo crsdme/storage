@@ -42,6 +42,7 @@ export function useAppShortcuts({
   onQuickCapture: (draft?: {
     text?: string;
     kind?: "note" | "task";
+    entityType?: string;
     files?: import("../../../packages/contracts").Attachment[];
   }) => void;
   onOpenCommands: () => void;

@@ -342,12 +342,22 @@ export async function runPreferenceOp(
     return { sidebarConfig: await saveSidebarConfig(tx, arg.config) };
   }
   if (op === "saveTheme") {
-    const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i).optional();
+    const reqHex = z.string().regex(/^#[0-9a-f]{6}$/i);
+    const hexColor = reqHex.optional();
+    const savedThemeSchema = z.object({
+      id: z.string().trim().min(1).max(80),
+      name: z.string().trim().min(1).max(40),
+      bg: reqHex,
+      sidebar: reqHex,
+      surface: reqHex,
+      accent: reqHex,
+    });
     const appTheme = z
       .object({
         preset: z
-          .enum(["black", "graphite", "midnight", "forest", "espresso", "light"])
+          .enum(["black", "mono", "graphite", "midnight", "forest", "espresso", "light"])
           .optional(),
+        activeCustomId: z.string().trim().max(80).optional(),
         custom: z
           .object({
             bg: hexColor,
@@ -356,6 +366,7 @@ export async function runPreferenceOp(
             accent: hexColor,
           })
           .optional(),
+        savedThemes: z.array(savedThemeSchema).max(20).optional(),
       })
       .parse(arg.theme ?? {});
     await tx.query(

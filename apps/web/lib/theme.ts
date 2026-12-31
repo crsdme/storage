@@ -1,5 +1,6 @@
 export type ThemePresetId =
   | "black"
+  | "mono"
   | "graphite"
   | "midnight"
   | "forest"
@@ -29,6 +30,13 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     sidebar: "#060607",
     surface: "#0e0e11",
     accent: "#4d7cff",
+  },
+  {
+    id: "mono",
+    bg: "#09090b",
+    sidebar: "#0e0e11",
+    surface: "#131317",
+    accent: "#ffffff",
   },
   {
     id: "graphite",
@@ -127,20 +135,21 @@ export function applyThemeToDocument(
   }
   if (custom.accent && HEX_RE.test(custom.accent)) {
     const acc = custom.accent;
-    const fg = isLightHex(acc) ? "#0b0c10" : "#ffffff";
+    const isLight = isLightHex(acc);
+    const fg = isLight ? "#09090b" : "#ffffff";
     root.style.setProperty("--blue", acc);
     root.style.setProperty("--checkbox-bg", acc);
     root.style.setProperty("--checkbox-check", fg);
     root.style.setProperty("--ui-accent", acc);
     root.style.setProperty(
       "--ui-accent-soft",
-      `color-mix(in srgb, ${acc} 18%, transparent)`,
+      `color-mix(in srgb, ${acc} ${isLight ? "11%" : "18%"}, transparent)`,
     );
     root.style.setProperty("--primary-bg", acc);
     root.style.setProperty("--primary-fg", fg);
     root.style.setProperty(
       "--primary-hover",
-      `color-mix(in srgb, ${acc} 88%, ${isLightHex(acc) ? "#000" : "#fff"})`,
+      `color-mix(in srgb, ${acc} 88%, ${isLight ? "#000" : "#fff"})`,
     );
   }
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, Folder, Search } from "lucide-react";
+import { Check, ChevronDown, List, Search } from "lucide-react";
 import { useListMetaMap } from "../lib/list-appearance";
 import { ListIconGlyph } from "./list-meta-picker";
 import {
@@ -63,9 +63,9 @@ export function Choice({
         <span className={PICKER_LABEL_CLS}>
           {folder &&
             (curMeta?.icon || curMeta?.color ? (
-              <ListIconGlyph icon={curMeta.icon} color={curMeta.color} fallback={Folder} />
+              <ListIconGlyph icon={curMeta.icon} color={curMeta.color} fallback={List} />
             ) : (
-              <Folder />
+              <List />
             ))}
           {current}
         </span>
@@ -112,9 +112,9 @@ export function Choice({
               >
                 {folder &&
                   (meta?.icon || meta?.color ? (
-                    <ListIconGlyph icon={meta.icon} color={meta.color} fallback={Folder} />
+                    <ListIconGlyph icon={meta.icon} color={meta.color} fallback={List} />
                   ) : (
-                    <Folder />
+                    <List />
                   ))}
                 <span>{q ? text : leaf}</span>
                 {key === value && <Check className={PICKER_CHECK_CLS} />}

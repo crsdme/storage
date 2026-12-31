@@ -273,7 +273,8 @@ export function useAppController(initial: Snapshot) {
     onQuickCapture: (draft) => {
       if (modal === "settings") setModal("");
       if (draft?.text || draft?.files?.length) {
-        setDraft({ ...emptyDraft(), name: draft.text || "", type: draft.kind === "task" ? 31 : 32, folder: container || "inbox", files: draft.files || [] });
+        const type = draft.entityType === "file" ? 33 : draft.kind === "task" || draft.entityType === "task" ? 31 : 32;
+        setDraft({ ...emptyDraft(), name: draft.text || "", type, entityType: draft.entityType, folder: container || "inbox", files: draft.files || [] });
         setModal("edit");
         return;
       }

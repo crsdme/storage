@@ -9,22 +9,49 @@ import {
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Attachment, Session } from "../../packages/contracts";
-import { IPC } from "../../packages/contracts";
+import {
+  defaultLibrarySchema,
+  IPC,
+  type AppThemeConfig,
+  type Attachment,
+  type EntityTypeDefinition,
+  type LibrarySchema,
+  type Session,
+} from "../../packages/contracts";
 import { snapHtml } from "./snap-html";
 
 export type SnapOpenDraft = {
   text?: string;
   kind?: "note" | "task";
+  entityType?: string;
   files?: Attachment[];
 };
 
 type SnapPayload = {
   text?: string;
   kind?: "note" | "task";
+  entityType?: string;
   attachClipboardImage?: boolean;
   attachCapturedScreen?: boolean;
 };
+
+const PRESET_ACCENT: Record<string, string> = {
+  black: "#4d7cff",
+  mono: "#ffffff",
+  graphite: "#7c9cff",
+  midnight: "#60a5fa",
+  forest: "#34d399",
+  espresso: "#f59e0b",
+  light: "#2563eb",
+};
+
+function isLightHex(hex: string): boolean {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+}
 
 export function createSnapWindow(
   getSession: () => Session | undefined,
@@ -138,6 +165,86 @@ export function createSnapWindow(
     return win;
   }
 
+  let lastEntityTypes: EntityTypeDefinition[] = [];
+
+  async function loadSnapContext(ru: boolean) {
+    const fallbackTypes = defaultLibrarySchema(ru ? "ru" : "en").entityTypes;
+    const session = getSession();
+    if (!session) {
+      lastEntityTypes = fallbackTypes;
+      return {
+        entityTypes: fallbackTypes.map((et) => ({
+          id: et.id,
+          name: et.name,
+          color: et.color || "",
+          showCheckbox: Boolean(et.showCheckbox),
+        })),
+        accent: "#ffffff",
+        primaryFg: "#09090b",
+      };
+    }
+    try {
+      const res = await fetch(session.origin + "/api", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + session.key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ op: "sync", arg: {} }),
+      });
+      if (!res.ok) throw Error();
+      const snap = (await res.json()) as {
+        schema?: LibrarySchema;
+        appTheme?: AppThemeConfig;
+      };
+      const types =
+        snap.schema?.entityTypes?.length ? snap.schema.entityTypes : fallbackTypes;
+      lastEntityTypes = types;
+      const customAcc = snap.appTheme?.custom?.accent;
+      const presetAcc = PRESET_ACCENT[snap.appTheme?.preset ?? "black"] ?? "#4d7cff";
+      const accent =
+        customAcc && /^#[0-9a-f]{6}$/i.test(customAcc) ? customAcc : presetAcc;
+      const primaryFg = isLightHex(accent) ? "#09090b" : "#ffffff";
+      return {
+        entityTypes: types.map((et) => ({
+          id: et.id,
+          name: et.name,
+          color: et.color || "",
+          showCheckbox: Boolean(et.showCheckbox),
+        })),
+        accent,
+        primaryFg,
+      };
+    } catch {
+      lastEntityTypes = fallbackTypes;
+      return {
+        entityTypes: fallbackTypes.map((et) => ({
+          id: et.id,
+          name: et.name,
+          color: et.color || "",
+          showCheckbox: Boolean(et.showCheckbox),
+        })),
+        accent: "#ffffff",
+        primaryFg: "#09090b",
+      };
+    }
+  }
+
+  function resolveCardType(
+    entityType: string | undefined,
+    kind: "note" | "task",
+    filesLen: number,
+    hasText: boolean,
+  ): 31 | 32 | 33 {
+    if (filesLen && !hasText) return 33;
+    if (entityType === "file") return 33;
+    if (entityType === "task") return 31;
+    if (entityType === "note") return 32;
+    const matched = lastEntityTypes.find((t) => t.id === entityType);
+    if (matched?.showCheckbox) return 31;
+    return kind === "task" ? 31 : 32;
+  }
+
   ipcMain.handle(IPC.snapClose, (e) => {
     if (snapWin && e.sender === snapWin.webContents) hideAnimated();
   });
@@ -145,7 +252,9 @@ export function createSnapWindow(
     if (snapWin && e.sender !== snapWin.webContents)
       throw Error("Unknown window");
     const text = String(payload?.text ?? "").trim();
-    const kind = payload?.kind === "task" ? "task" : "note";
+    const entityType = payload?.entityType ? String(payload.entityType) : undefined;
+    const kind =
+      entityType === "task" || payload?.kind === "task" ? "task" : "note";
     const session = getSession();
     let files: Attachment[] = [];
     if (session && (payload?.attachCapturedScreen || payload?.attachClipboardImage)) {
@@ -154,7 +263,9 @@ export function createSnapWindow(
       } catch {}
     }
     hideAnimated();
-    onOpenMain(text || files.length ? { text, kind, files } : undefined);
+    onOpenMain(
+      text || files.length ? { text, kind, entityType, files } : undefined,
+    );
   });
   ipcMain.handle(IPC.snapCapture, async (e) => {
     if (!snapWin || e.sender !== snapWin.webContents)
@@ -186,7 +297,9 @@ export function createSnapWindow(
     const session = getSession();
     if (!session) throw Error("Storage is not ready");
     const text = String(payload?.text ?? "").trim();
-    const kind = payload?.kind === "task" ? "task" : "note";
+    const entityType = payload?.entityType ? String(payload.entityType) : undefined;
+    const kind =
+      entityType === "task" || payload?.kind === "task" ? "task" : "note";
     const files = await uploadPendingFiles(session, payload);
     const name = text || (typeof files[0]?.name === "string" ? files[0].name : "");
     if (!name) throw Error("Empty capture");
@@ -200,6 +313,7 @@ export function createSnapWindow(
     });
     if (!syncRes.ok) throw Error(await syncRes.text());
     const { rev } = (await syncRes.json()) as { rev: number };
+    const cardType = resolveCardType(entityType, kind, files.length, Boolean(text));
     const putRes = await fetch(session.origin + "/api", {
       method: "POST",
       headers: {
@@ -216,7 +330,8 @@ export function createSnapWindow(
             body: "",
             author: "You",
             folder: "inbox",
-            type: files.length && !text ? 33 : kind === "task" ? 31 : 32,
+            type: cardType,
+            ...(entityType ? { entityType } : {}),
             due: "",
             files,
           },
@@ -247,7 +362,11 @@ export function createSnapWindow(
       );
       win.show();
       win.focus();
-      win.webContents.send(IPC.snapShown);
+      void loadSnapContext(getRu()).then((ctx) => {
+        if (snapWin && !snapWin.isDestroyed()) {
+          snapWin.webContents.send(IPC.snapShown, ctx);
+        }
+      });
     },
     dispose() {
       if (hideTimer) clearTimeout(hideTimer);

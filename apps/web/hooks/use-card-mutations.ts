@@ -1,13 +1,14 @@
 import { msg } from "../locales";
 import { useRef } from "react";
 import type React from "react";
-import type {
-  Attachment,
-  Card,
-  Language,
-  ListViewDefinition,
-  Snapshot,
-  TrashEntry,
+import {
+  emptySidebarConfig,
+  type Attachment,
+  type Card,
+  type Language,
+  type ListViewDefinition,
+  type Snapshot,
+  type TrashEntry,
 } from "../../../packages/contracts";
 import { scheduleTask } from "../../../packages/contracts/repeat";
 import {
@@ -16,7 +17,7 @@ import {
   validTags,
 } from "../../../packages/contracts/tags";
 import { api, live, token } from "../lib/api";
-import { setListMeta } from "../lib/ui-state";
+import { getListMetaMap, setListMeta } from "../lib/ui-state";
 import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "./use-library-sync";
 
@@ -252,10 +253,28 @@ export function useCardMutations(ctx: {
           typeof savedKey === "string" &&
           (ctx.draft.listIcon !== undefined || ctx.draft.listColor !== undefined)
         ) {
-          setListMeta(savedKey, {
-            icon: ctx.draft.listIcon,
-            color: ctx.draft.listColor,
-          });
+          const prevMap = {
+            ...getListMetaMap(),
+            ...(ctx.db.sidebarConfig?.listMeta ?? {}),
+          };
+          const prevEntry = prevMap[savedKey] ?? {};
+          const nextEntry = {
+            icon: ctx.draft.listIcon !== undefined ? ctx.draft.listIcon : prevEntry.icon,
+            color: ctx.draft.listColor !== undefined ? ctx.draft.listColor : prevEntry.color,
+          };
+          setListMeta(savedKey, nextEntry);
+          const nextListMeta = { ...prevMap };
+          if (!nextEntry.icon && !nextEntry.color) delete nextListMeta[savedKey];
+          else nextListMeta[savedKey] = nextEntry;
+          const nextCfg = {
+            ...(ctx.db.sidebarConfig ?? emptySidebarConfig()),
+            listMeta: nextListMeta,
+          };
+          if (live) {
+            await ctx.change("saveSidebarConfig", { config: nextCfg });
+          } else {
+            void ctx.save({ ...ctx.db, sidebarConfig: nextCfg });
+          }
         }
       } else {
         const x = {

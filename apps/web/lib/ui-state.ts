@@ -1,3 +1,4 @@
+import type { SavedThemePreset } from "../../../packages/contracts";
 import type { CustomThemeColors, ThemePresetId } from "./theme";
 
 const UI_STATE_KEY = "storage:ui-state:v1";
@@ -19,11 +20,14 @@ export type PersistedUiState = {
   hideTodaySummary?: boolean;
   activeListViewByFolder?: Record<string, string>;
   theme?: ThemePresetId;
+  activeCustomThemeId?: string;
   customTheme?: CustomThemeColors;
+  savedThemes?: SavedThemePreset[];
 };
 
 const VALID_THEMES = new Set<string>([
   "black",
+  "mono",
   "graphite",
   "midnight",
   "forest",
@@ -40,6 +44,19 @@ export function getAppTheme(graphitePref?: boolean): ThemePresetId {
 export function setAppTheme(theme: ThemePresetId) {
   saveUiState({ theme });
   window.dispatchEvent(new CustomEvent("storage:theme"));
+}
+
+export function getSavedThemes(): SavedThemePreset[] {
+  const list = loadUiState().savedThemes;
+  return Array.isArray(list) ? list : [];
+}
+
+export function setSavedThemes(savedThemes: SavedThemePreset[], activeCustomThemeId?: string) {
+  saveUiState({ savedThemes, activeCustomThemeId });
+}
+
+export function getActiveCustomThemeId(): string | undefined {
+  return loadUiState().activeCustomThemeId;
 }
 
 export function getCustomTheme(): CustomThemeColors {

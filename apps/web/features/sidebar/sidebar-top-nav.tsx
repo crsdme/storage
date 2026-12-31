@@ -46,6 +46,7 @@ export function SidebarTopNav({
   smartMeta,
   searchLabel,
   onGo,
+  onEditFolder,
   onOpenSearch,
   onOpenCard,
   onOpenLink,
@@ -84,6 +85,7 @@ export function SidebarTopNav({
   smartMeta: Record<string, SmartListMeta>;
   searchLabel: (s: SavedSearch) => string;
   onGo: (key: string) => void;
+  onEditFolder: (key: string) => void;
   onOpenSearch: (s: SavedSearch) => void;
   onOpenCard: (card: Card) => void;
   onOpenLink: (link: SidebarLink) => void;
@@ -361,6 +363,7 @@ export function SidebarTopNav({
               },
             }}
             onGo={onGo}
+            onEditFolder={onEditFolder}
             onOpenSearch={onOpenSearch}
             onOpenCard={onOpenCard}
             onOpenLink={onOpenLink}

@@ -41,6 +41,7 @@ export function SidebarSectionsBlock({
   onToggleCollapse,
   onAddLinkToSection,
   onOpenFolder,
+  onEditFolder,
   onOpenSearch,
   onOpenCard,
   onOpenLink,
@@ -74,6 +75,7 @@ export function SidebarSectionsBlock({
   onToggleCollapse: (sectionId: string) => void;
   onAddLinkToSection: (sectionId: string) => void;
   onOpenFolder: (key: string) => void;
+  onEditFolder: (key: string) => void;
   onOpenSearch: (s: SavedSearch) => void;
   onOpenCard: (card: Card) => void;
   onOpenLink: (link: SidebarLink) => void;
@@ -198,6 +200,7 @@ export function SidebarSectionsBlock({
                     searchLabel={searchLabel}
                     taskBadges={taskBadges}
                     onOpenFolder={onOpenFolder}
+                    onEditFolder={onEditFolder}
                     onOpenSearch={onOpenSearch}
                     onOpenCard={onOpenCard}
                     onOpenLink={onOpenLink}

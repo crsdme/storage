@@ -110,16 +110,20 @@ export function filterAndSortForView(
 
   if (view.fileFilter) {
     const f = view.fileFilter.toLowerCase();
-    const imageExts = new Set(["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "avif"]);
-    list = list.filter((c) => {
-      if (!c.files?.length) return false;
-      if (f === "any") return true;
-      if (f === "image")
-        return c.files.some((a) => imageExts.has(fileExtension(a.name).toLowerCase()));
-      if (f === "pdf")
-        return c.files.some((a) => fileExtension(a.name).toLowerCase() === "pdf");
-      return c.files.some((a) => fileExtension(a.name).toLowerCase() === f);
-    });
+    if (f === "none") {
+      list = list.filter((c) => !c.files?.length);
+    } else {
+      const imageExts = new Set(["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp", "avif"]);
+      list = list.filter((c) => {
+        if (!c.files?.length) return false;
+        if (f === "any") return true;
+        if (f === "image")
+          return c.files.some((a) => imageExts.has(fileExtension(a.name).toLowerCase()));
+        if (f === "pdf")
+          return c.files.some((a) => fileExtension(a.name).toLowerCase() === "pdf");
+        return c.files.some((a) => fileExtension(a.name).toLowerCase() === f);
+      });
+    }
   }
 
   if (view.dueFilter) {

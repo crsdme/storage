@@ -259,6 +259,7 @@ export function CustomSidebar({
         smartMeta={smartMeta}
         searchLabel={searchLabel}
         onGo={onGo}
+        onEditFolder={(key) => c.folderEditor(key)}
         onOpenSearch={onOpenSearch}
         onOpenCard={c.openRelated}
         onOpenLink={openLink}
@@ -326,6 +327,7 @@ export function CustomSidebar({
         onToggleCollapse={(id) => saveConfig({ ...cfg, sections: cfg.sections.map((s) => (s.id === id ? { ...s, collapsed: !s.collapsed } : s)) })}
         onAddLinkToSection={(sectionId) => setLinkModal({ mode: "create", sectionId })}
         onOpenFolder={onGo}
+        onEditFolder={(key) => c.folderEditor(key)}
         onOpenSearch={onOpenSearch}
         onOpenCard={c.openRelated}
         onOpenLink={openLink}

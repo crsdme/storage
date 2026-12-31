@@ -84,6 +84,10 @@ try {
       },
     ],
     pinnedCards: [String(seed.id), String(seed.id)],
+    listMeta: {
+      today: { icon: "sun", color: "#fbbf24" },
+      empty: { icon: "", color: "" },
+    },
   };
 
   const saved = await uiCall(session, "saveSidebarConfig", { config });
@@ -92,12 +96,18 @@ try {
   assert.equal(saved.body.sidebarConfig.sections[0].icon, "emoji:🚀");
   assert.equal(saved.body.sidebarConfig.links.length, 2);
   assert.deepEqual(saved.body.sidebarConfig.pinnedCards, [String(seed.id)]);
+  assert.deepEqual(saved.body.sidebarConfig.listMeta, {
+    today: { icon: "sun", color: "#fbbf24" },
+  });
 
   // 3. Persists in sync.
   const synced = await uiCall(session, "sync", {});
   assert.equal(synced.ok, true);
   assert.equal(synced.body.sidebarConfig.sections[0].name, "Work");
   assert.equal(synced.body.sidebarConfig.links[1].kind, "path");
+  assert.deepEqual(synced.body.sidebarConfig.listMeta, {
+    today: { icon: "sun", color: "#fbbf24" },
+  });
 
   // 4. Agent key cannot modify sidebarConfig.
   const denied = await uiCall(

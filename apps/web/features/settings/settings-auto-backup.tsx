@@ -100,7 +100,7 @@ export function SettingsAutoBackup({
         <small>{m.autoBackupHint}</small>
       </SettingCardHead>
 
-      <label className="settingToggle">
+      <label className="settingToggle !min-h-10 !border-b-0">
         <span>{m.autoBackupEnable}</span>
         <input
           type="checkbox"
@@ -147,15 +147,9 @@ export function SettingsAutoBackup({
       </div>
 
       <SettingActions>
-        <button
-          disabled={busy || running}
-          onClick={() => void handleChoose(false)}
-        >
-          <FolderOpen />
-          {m.autoBackupChooseFolder}
-        </button>
         {config.dir && (
           <button
+            className="primary"
             disabled={busy || running}
             onClick={() => void handleRunNow()}
           >
@@ -163,6 +157,13 @@ export function SettingsAutoBackup({
             {running ? m.creatingBackup : m.autoBackupRunNow}
           </button>
         )}
+        <button
+          disabled={busy || running}
+          onClick={() => void handleChoose(false)}
+        >
+          <FolderOpen />
+          {m.autoBackupChooseFolder}
+        </button>
         {config.dir && (
           <button
             disabled={busy || running}

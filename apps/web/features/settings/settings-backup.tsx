@@ -84,6 +84,7 @@ export function SettingsBackup({
       <SettingActions>
         {window.storageDesktop && (
           <button
+            className="primary"
             disabled={busy || runningBackup}
             onClick={() => void runBackup()}
           >

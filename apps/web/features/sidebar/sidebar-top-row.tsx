@@ -59,6 +59,7 @@ export function SidebarTopRow({
   dataDrop,
   dnd,
   onGo,
+  onEditFolder,
   onOpenSearch,
   onOpenCard,
   onOpenLink,
@@ -97,6 +98,7 @@ export function SidebarTopRow({
   dataDrop?: string;
   dnd: TopRowDnd;
   onGo: (key: string) => void;
+  onEditFolder: (key: string) => void;
   onOpenSearch: (s: SavedSearch) => void;
   onOpenCard: (card: Card) => void;
   onOpenLink: (link: SidebarLink) => void;
@@ -219,6 +221,14 @@ export function SidebarTopRow({
             title: f[1],
             point: { left: e.clientX, top: e.clientY },
             actions: [
+              {
+                icon: Pencil,
+                label: msg(ru).editFolder,
+                run: () => {
+                  onEditFolder(f[0]);
+                  onMenu(null);
+                },
+              },
               {
                 icon: Trash2,
                 danger: true,

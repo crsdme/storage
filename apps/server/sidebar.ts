@@ -30,12 +30,18 @@ const sectionSchema = z.object({
   items: z.array(sectionItemSchema).max(200),
 });
 
+const listMetaEntrySchema = z.object({
+  icon: z.string().trim().max(64).optional(),
+  color: z.string().trim().max(32).optional(),
+});
+
 const sidebarConfigSchema = z.object({
   topItems: z.array(sectionItemSchema).max(200).optional(),
   hiddenBlocks: z.array(z.enum(["smart", "lists", "favorites"])).max(10).optional(),
   sections: z.array(sectionSchema).max(60),
   links: z.array(linkSchema).max(200),
   pinnedCards: z.array(z.string().trim().min(1).max(80)).max(100),
+  listMeta: z.record(z.string().trim().min(1).max(80), listMetaEntrySchema).optional(),
 });
 
 export function normalizeSidebarConfig(raw: unknown): SidebarConfig {
@@ -75,9 +81,19 @@ export function normalizeSidebarConfig(raw: unknown): SidebarConfig {
   const hiddenBlocks = parsed.data.hiddenBlocks
     ? [...new Set(parsed.data.hiddenBlocks)]
     : undefined;
+  let listMeta: SidebarConfig["listMeta"];
+  if (parsed.data.listMeta !== undefined) {
+    listMeta = {};
+    for (const [k, v] of Object.entries(parsed.data.listMeta)) {
+      const icon = v.icon || undefined;
+      const color = v.color || undefined;
+      if (icon || color) listMeta[k] = { ...(icon ? { icon } : {}), ...(color ? { color } : {}) };
+    }
+  }
   return {
     ...(topItems !== undefined ? { topItems } : {}),
     ...(hiddenBlocks?.length ? { hiddenBlocks } : {}),
+    ...(listMeta !== undefined ? { listMeta } : {}),
     sections,
     links,
     pinnedCards,

@@ -10,7 +10,7 @@ export const PopoverClose = RadixPopover.Close;
 export const PICKER_TRIGGER_CLS = "min-w-[190px] max-w-[280px] justify-between";
 export const PICKER_LABEL_CLS = "inline-flex items-center gap-1.5 min-w-0 truncate";
 export const PICKER_MENU_CLS =
-  "z-[90] w-[max(var(--radix-popover-trigger-width),240px)] max-w-[min(340px,calc(100vw-24px))] max-h-[320px] flex flex-col bg-popover border border-edge-strong rounded-[10px] shadow-[var(--ui-shadow)] overflow-hidden outline-none p-0";
+  "z-[90] w-[max(var(--radix-popover-trigger-width),240px)] max-w-[max(var(--radix-popover-trigger-width),min(340px,calc(100vw-24px)))] max-h-[320px] flex flex-col bg-popover border border-edge-strong rounded-[10px] shadow-[var(--ui-shadow)] overflow-hidden outline-none p-0";
 export const PICKER_SEARCH_CLS =
   "flex items-center gap-[7px] py-2 px-2.5 border-b border-edge text-muted [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:flex-none [&_input]:flex-1 [&_input]:min-w-0 [&_input]:bg-transparent [&_input]:border-0 [&_input]:outline-0 [&_input]:text-fg [&_input]:text-[12.5px]";
 export const PICKER_LIST_CLS = "overflow-y-auto p-1 flex flex-col gap-px";

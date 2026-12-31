@@ -26,12 +26,18 @@ export type SidebarGroup = {
   items: SidebarSectionItem[];
 };
 
+export type SidebarListMeta = {
+  icon?: string;
+  color?: string;
+};
+
 export type SidebarConfig = {
   topItems?: SidebarSectionItem[];
   hiddenBlocks?: SidebarDefaultBlock[];
   sections: SidebarGroup[];
   links: SidebarLink[];
   pinnedCards: string[];
+  listMeta?: Record<string, SidebarListMeta>;
 };
 
 export function emptySidebarConfig(): SidebarConfig {

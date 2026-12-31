@@ -7,6 +7,7 @@ import {
   Clock3,
   Columns3,
   FileText,
+  FileX,
   Image,
   LayoutGrid,
   List,
@@ -146,6 +147,7 @@ export function ListViewEditDialog({
   const fileOptions: FilterPickerOption[] = [
     { value: "", label: m.viewsAllTypes },
     { value: "any", label: m.viewsFileAny, icon: Paperclip },
+    { value: "none", label: m.viewsFileNone, icon: FileX },
     { value: "image", label: m.viewsFileImages, icon: Image },
     { value: "pdf", label: m.viewsFilePdfs, icon: FileText },
   ];

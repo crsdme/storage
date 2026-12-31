@@ -38,7 +38,7 @@ async function ensureIcons() {
     return;
   }
   const iconSvg = Buffer.from(
-    `<svg viewBox="0 0 128 128" width="256" height="256" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="122" height="122" rx="29" fill="#131623"/><g stroke="#8db4ff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M20 44L64 23L108 44L64 65Z" fill="#315bc2"/><path d="M20 65L64 86L108 65M20 86L64 107L108 86"/></g></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="228" ry="228" fill="#000000"/><polygon points="512.0,170.0 840.0,362.0 512.0,554.0 184.0,362.0" fill="#FFFFFF"/><polygon points="184.0,512.0 512.0,704.0 840.0,512.0 747.8,458.0 512.0,596.0 276.2,458.0" fill="#FFFFFF"/><polygon points="184.0,662.0 512.0,854.0 840.0,662.0 747.8,608.0 512.0,746.0 276.2,608.0" fill="#FFFFFF"/></svg>`,
   );
   await sharp(iconSvg).png().toFile("dist/icon.png");
 

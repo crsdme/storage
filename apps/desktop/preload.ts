@@ -64,7 +64,7 @@ const snap: SnapBridge = {
   close: () => ipcRenderer.invoke(IPC.snapClose),
   openMain: (payload) => ipcRenderer.invoke(IPC.snapOpenMain, payload),
   onShown: (cb) => {
-    const listener = () => cb();
+    const listener = (_: unknown, data?: unknown) => cb(data);
     ipcRenderer.on(IPC.snapShown, listener);
     return () => ipcRenderer.removeListener(IPC.snapShown, listener);
   },

@@ -55,6 +55,36 @@
   --z-tooltip: 140;
 }
 
+:root[data-theme="mono"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --sidebar-bg: #0e0e11;
+  --surface: #131317;
+  --surface-2: #1c1c22;
+  --popover-bg: #16161b;
+  --input-bg: #0b0b0e;
+  --subtle-bg: rgba(255, 255, 255, 0.045);
+  --chip-bg: rgba(255, 255, 255, 0.09);
+  --edge: rgba(255, 255, 255, 0.095);
+  --edge-strong: rgba(255, 255, 255, 0.19);
+  --fg: #f4f4f5;
+  --fg-soft: #a1a1aa;
+  --muted: #71717a;
+  --hover: rgba(255, 255, 255, 0.065);
+  --active-bg: rgba(255, 255, 255, 0.11);
+  --row-hover: rgba(255, 255, 255, 0.035);
+  --row-active: rgba(255, 255, 255, 0.085);
+  --blue: #ffffff;
+  --ui-accent: #ffffff;
+  --ui-accent-soft: rgba(255, 255, 255, 0.1);
+  --checkbox-bg: #ffffff;
+  --checkbox-check: #09090b;
+  --switch-bg: #27272a;
+  --primary-bg: #ffffff;
+  --primary-fg: #09090b;
+  --primary-hover: #e4e4e7;
+}
+
 :root[data-theme="graphite"],
 main.graphite {
   --bg: #151518;

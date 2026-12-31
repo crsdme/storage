@@ -165,12 +165,15 @@ export function EditorForm({
                 </button>
               </PopoverTrigger>
               <PopoverContent
-                className={PICKER_MENU_CLS + " w-[var(--radix-popover-trigger-width)]"}
+                className={
+                  PICKER_MENU_CLS +
+                  " w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)]"
+                }
                 align="start"
                 sideOffset={6}
                 collisionPadding={12}
               >
-                <div className={PICKER_SEARCH_CLS}>
+                <div className={PICKER_SEARCH_CLS + " py-2.5 [&_input]:text-[13px]"}>
                   <Search aria-hidden="true" />
                   <input
                     type="text"
@@ -180,7 +183,7 @@ export function EditorForm({
                     onChange={(e) => setTypeQuery(e.target.value)}
                   />
                 </div>
-                <div className={PICKER_LIST_CLS} role="listbox">
+                <div className={PICKER_LIST_CLS + " p-1.5 gap-0.5"} role="listbox">
                   {filteredTypes.map((et) => {
                     const selected = activeTypeId === et.id;
                     return (
@@ -189,7 +192,11 @@ export function EditorForm({
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        className={PICKER_ITEM_CLS + (selected ? " active" : "")}
+                        className={
+                          PICKER_ITEM_CLS +
+                          " min-h-8 py-1.5 text-[13px] [&_svg]:w-4 [&_svg]:h-4" +
+                          (selected ? " active" : "")
+                        }
                         onClick={() => {
                           if (!selected) update(applyEntityTypeDefaults(draft, et));
                           setTypeMenuOpen(false);
@@ -340,7 +347,7 @@ export function EditorForm({
           onChange={(event) => update({ ...draft, body: event.target.value })}
         />
       )}
-      <div className="actions">
+      <div className="actions grid grid-cols-2 gap-2.5 [&_button]:w-full [&_button]:h-9 [&_button]:justify-center">
         <button disabled={busy} type="button" onClick={cancel}>
           {m.cancel}
         </button>

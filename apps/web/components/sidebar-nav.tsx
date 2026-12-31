@@ -3,7 +3,6 @@ import React, { useMemo, useRef, useState } from "react";
 import {
   Bell,
   EyeOff,
-  Layers,
   PanelLeft,
   Plus,
   Search,
@@ -134,8 +133,12 @@ export function SidebarNav(p: Props) {
         />
       )}
       <header className="brandBar px-4 gap-[9px] h-[54px] [&_b]:m-0 [&_b]:text-[15px] [&_b]:tracking-[-0.04em] [&_b]:text-fg [&_button]:ml-auto">
-        <span className="brandMark grid place-items-center text-accent w-[25px] h-[25px] bg-accent-soft border border-accent/35 rounded-lg [&_svg]:w-[17px] [&_svg]:h-[17px]">
-          <Layers />
+        <span className="brandMark grid place-items-center w-[26px] h-[26px] bg-black text-white border border-edge-strong rounded-[7px] [&_svg]:w-full [&_svg]:h-full">
+          <svg viewBox="0 0 1024 1024" aria-hidden="true">
+            <polygon points="512,170 840,362 512,554 184,362" fill="currentColor" />
+            <polygon points="184,512 512,704 840,512 747.8,458 512,596 276.2,458" fill="currentColor" />
+            <polygon points="184,662 512,854 840,662 747.8,608 512,746 276.2,608" fill="currentColor" />
+          </svg>
         </span>
         <b>Storage</b>
         <button title={m.toggleSidebar} onClick={p.onCloseSidebar}>

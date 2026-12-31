@@ -16,6 +16,7 @@ export function LibraryProvider({
   const controller = useAppController(initial);
   const graphite = controller.prefs.graphite;
   const serverTheme = controller.db.appTheme;
+  const serverListMeta = controller.db.sidebarConfig?.listMeta;
 
   useEffect(() => {
     if (serverTheme) {
@@ -31,6 +32,13 @@ export function LibraryProvider({
     window.addEventListener("storage:theme", sync);
     return () => window.removeEventListener("storage:theme", sync);
   }, [graphite, serverTheme]);
+
+  useEffect(() => {
+    if (serverListMeta !== undefined) {
+      saveUiState({ listMeta: serverListMeta });
+      window.dispatchEvent(new CustomEvent("storage:list-meta"));
+    }
+  }, [serverListMeta]);
   return (
     <LibraryContext.Provider value={controller}>
       {children}

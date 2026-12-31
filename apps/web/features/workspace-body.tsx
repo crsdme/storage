@@ -1,7 +1,7 @@
 import { msg } from "../locales";
 import React from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui";
-import { Folder, LayoutGrid, List, Pencil, Pin, Plus, SlidersHorizontal } from "lucide-react";
+import { Folder, Info, LayoutGrid, List, Pin, Plus, SlidersHorizontal } from "lucide-react";
 import type {
   Card,
   FileLayout,
@@ -130,9 +130,7 @@ export function WorkspaceBody(props: {
       onPop={props.onPop} onImportFiles={props.onImportFiles}
     />
   );
-  const [notesOpenView, setNotesOpenView] = React.useState<string | null>(null);
   const folderNotes = !props.searching && !!props.current ? db.folderNotes?.[props.view] : undefined;
-  const notesExpanded = notesOpenView === props.view;
   const toolbarActions = (
     <div className="actions">
       {props.searching && !props.invalidRange && (
@@ -218,7 +216,31 @@ export function WorkspaceBody(props: {
       <div className="scroll scroll-pt-16 [scrollbar-gutter:stable]">
         <div className="content has-[.month]:w-[94%] has-[.month]:max-w-[1180px]">
           <div className="heading tracking-tight [&_h1]:[overflow-wrap:anywhere] [&_.primary]:py-[5px] [&_.primary]:px-[11px] [&_.primary]:rounded-[var(--radius)] [&_.primary]:shrink-0">
-            <h1>{props.title}</h1>
+            <div className="flex items-center gap-2 min-w-0">
+              <h1>{props.title}</h1>
+              {folderNotes && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      title={msg(ru).cardsListNotes}
+                      aria-label={msg(ru).cardsListNotes}
+                      className="grid place-items-center w-6 h-6 min-w-6 min-h-6 p-0 rounded-md text-muted hover:text-fg hover:bg-hover shrink-0"
+                    >
+                      <Info className="w-4 h-4" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={12}
+                    className="z-[70] w-[min(360px,90vw)] py-2.5 px-3 rounded-xl bg-popover border border-edge-strong shadow-[var(--ui-shadow)] text-[13px] leading-[1.5] text-fg-soft whitespace-pre-wrap [overflow-wrap:anywhere] outline-none"
+                  >
+                    {folderNotes}
+                  </PopoverContent>
+                </Popover>
+              )}
+            </div>
             {!special && (
               <button className="primary" disabled={writing} onClick={props.onNewCard}>
                 <Plus />
@@ -226,16 +248,6 @@ export function WorkspaceBody(props: {
               </button>
             )}
           </div>
-          {folderNotes && (
-            <div className="group/notes flex items-start gap-1.5 mt-1.5 mb-0.5">
-              <button type="button" className="listNotesToggle flex-1 min-w-0 min-h-6 py-[3px] px-1.5 -ml-1.5 justify-start text-left text-muted text-[13px] leading-[1.45] rounded-md border-0 hover:bg-hover hover:text-fg" aria-expanded={notesExpanded} onClick={() => setNotesOpenView(notesExpanded ? null : props.view)}>
-                <span className={notesExpanded ? "block text-fg-soft whitespace-pre-wrap [overflow-wrap:anywhere]" : "line-clamp-1 whitespace-pre-wrap [overflow-wrap:anywhere]"}>{folderNotes}</span>
-              </button>
-              <button type="button" className={"flex-none w-6 h-6 min-w-6 min-h-6 p-0 justify-center text-muted transition-opacity duration-140 focus-visible:opacity-100 group-hover/notes:opacity-100 " + (notesExpanded ? "opacity-100" : "opacity-0")} disabled={writing || busy} title={props.folderLabel} onClick={() => props.onEditFolder(props.view)}>
-                <Pencil />
-              </button>
-            </div>
-          )}
           {props.filesPage && (
             <div className="fileModes sticky top-0 z-[6] bg-bg flex items-center gap-1.5 flex-wrap pt-2 mt-2.5 mb-2.5 pb-2.5 border-b border-edge [&>button]:gap-1.5 [&>button]:text-[13px] [&_[aria-pressed='true']]:text-fg [&_[aria-pressed='true']]:bg-active [&_.actions]:ml-auto [&_.actions]:flex [&_.actions]:items-center [&_.actions]:gap-[3px] [&_.actions_button]:p-1.5">
               <button disabled={writing || busy} aria-pressed={!organizing} onClick={() => props.onSwitchFiles(null)}>{msg(ru).viewsAllFiles}</button>

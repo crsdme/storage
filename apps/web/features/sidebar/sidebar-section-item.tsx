@@ -51,6 +51,7 @@ export function SidebarSectionRow({
   searchLabel,
   taskBadges,
   onOpenFolder,
+  onEditFolder,
   onOpenSearch,
   onOpenCard,
   onOpenLink,
@@ -78,6 +79,7 @@ export function SidebarSectionRow({
   searchLabel: (s: SavedSearch) => string;
   taskBadges?: Map<string, number>;
   onOpenFolder: (key: string) => void;
+  onEditFolder: (key: string) => void;
   onOpenSearch: (s: SavedSearch) => void;
   onOpenCard: (card: Card) => void;
   onOpenLink: (link: SidebarLink) => void;
@@ -157,6 +159,14 @@ export function SidebarSectionRow({
             title: f[1],
             point: { left: e.clientX, top: e.clientY },
             actions: [
+              {
+                icon: Pencil,
+                label: msg(ru).editFolder,
+                run: () => {
+                  onEditFolder(f[0]);
+                  onMenu(null);
+                },
+              },
               {
                 icon: Trash2,
                 danger: true,

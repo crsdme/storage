@@ -60,7 +60,7 @@ export function BoardColumns({
   return (
     <dialog
       ref={dialog}
-      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-inherit [&>footer_button]:gap-1.5 [&>footer_button:last-child]:bg-accent [&>footer_button:last-child]:text-white"
+      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-inherit [&>footer_button]:gap-1.5 [&>footer_button:last-child]:bg-primary [&>footer_button:last-child]:text-primary-fg"
       aria-label={title}
       onKeyDown={(e) => {
         e.stopPropagation();

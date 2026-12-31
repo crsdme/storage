@@ -260,7 +260,7 @@ export function DateField({
                       aria-selected={curHour === h}
                       className={
                         "min-h-[26px] h-[26px] px-1 justify-center rounded-md text-xs tabular-nums " +
-                        (curHour === h ? "bg-accent text-white font-semibold" : "text-fg hover:bg-hover")
+                        (curHour === h ? "bg-primary text-primary-fg font-semibold" : "text-fg hover:bg-hover")
                       }
                       onClick={() => chooseTime(`${h}:${curMin}`)}
                     >
@@ -281,7 +281,7 @@ export function DateField({
                       aria-selected={curMin === m}
                       className={
                         "min-h-[26px] h-[26px] px-1 justify-center rounded-md text-xs tabular-nums " +
-                        (curMin === m ? "bg-accent text-white font-semibold" : "text-fg hover:bg-hover")
+                        (curMin === m ? "bg-primary text-primary-fg font-semibold" : "text-fg hover:bg-hover")
                       }
                       onClick={() => chooseTime(`${curHour}:${m}`)}
                     >

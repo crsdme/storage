@@ -130,6 +130,26 @@ export function ShortcutSettings({
         <span>{m.close}</span>
         <kbd>Esc</kbd>
       </div>
+      <h4 className="!mt-6 !mb-1 text-[13px] font-medium text-muted">
+        {msg(ru).shortcutsQuickSection}
+      </h4>
+      {(
+        [
+          [msg(ru).shortcutQuickNew, "C"],
+          [msg(ru).shortcutQuickEdit, "E"],
+          [msg(ru).shortcutQuickMove, "M"],
+          [msg(ru).shortcutQuickDone, "X"],
+          [msg(ru).shortcutQuickStar, "S"],
+          [msg(ru).shortcutQuickTag, "L"],
+          [msg(ru).shortcutQuickDue, "D"],
+          [msg(ru).shortcutQuickUndo, "Ctrl+Z"],
+        ] as const
+      ).map(([label, key]) => (
+        <div key={key}>
+          <span>{label}</span>
+          <kbd>{key}</kbd>
+        </div>
+      ))}
       {error && <p role="alert">{error}</p>}
       <div className="mt-5 pt-1.5 !border-b-0 !min-h-0 [&_button]:inline-flex [&_button]:items-center [&_button]:gap-[7px] [&_button]:px-3 [&_button]:py-[7px] [&_button]:border [&_button]:border-edge [&_button]:rounded-lg [&_button]:bg-subtle [&_button]:text-fg [&_button]:text-[13px] [&_button:hover]:bg-hover [&_button:hover]:border-edge-strong">
         <button

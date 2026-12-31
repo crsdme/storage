@@ -201,15 +201,8 @@ export type AgentDecision = {
   created: number;
   decidedAt: number;
 };
-export type AppThemeConfig = {
-  preset?: "black" | "graphite" | "midnight" | "forest" | "espresso" | "light";
-  custom?: {
-    bg?: string;
-    sidebar?: string;
-    surface?: string;
-    accent?: string;
-  };
-};
+export * from "./theme";
+import type { AppThemeConfig } from "./theme";
 export type Snapshot = {
   fileLayout?: FileLayout;
   boardLayout?: BoardLayout;
