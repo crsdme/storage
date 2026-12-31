@@ -60,7 +60,7 @@ export function BoardColumns({
   return (
     <dialog
       ref={dialog}
-      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
+      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-inherit [&>footer_button]:gap-1.5 [&>footer_button:last-child]:bg-accent [&>footer_button:last-child]:text-white"
       aria-label={title}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -92,8 +92,8 @@ export function BoardColumns({
             ? msg(ru).viewsRestoreColumn
             : msg(ru).viewsRemoveFromBoard;
           return (
-            <div key={id} className="columnRow standardColumn">
-              <span className={"stageDot " + id} />
+            <div key={id} className="flex items-center gap-1.5 flex-wrap my-[5px] pl-2 [&>button]:gap-1.5 [&>button]:text-[13px]">
+              <span className={"w-2 h-2 rounded-full " + (id === "doing" ? "bg-[#79aaff]" : id === "done" ? "bg-[#64cc9c]" : "bg-[#9899a2]")} />
               <span style={{ flex: 1, opacity: removed ? 0.5 : 1 }}>
                 {name}
               </span>
@@ -122,7 +122,7 @@ export function BoardColumns({
           );
         })}
         {rows.map(({ id, name }, i) => (
-          <div className="columnRow" key={id}>
+          <div className="flex gap-[5px] my-[5px] [&_input]:min-w-0 [&_input]:flex-1 [&_input]:py-[7px] [&_input]:px-2.5 [&_input]:border [&_input]:border-edge [&_input]:rounded-[7px] [&_input]:bg-[#ffffff08] [&_input]:text-inherit" key={id}>
             <input
               autoFocus={!name}
               disabled={busy}

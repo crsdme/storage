@@ -66,7 +66,7 @@ export function TaskBoard({
   return (
     <>
       <button
-        className="boardSettings"
+        className="gap-1.5 py-1.5 px-2 text-[13px]"
         disabled={disabled}
         onClick={() => edit(true)}
       >
@@ -74,7 +74,7 @@ export function TaskBoard({
         {msg(ru).viewsBoardColumns}
       </button>
       {!!hidden.length && (hiddenCount > 0 || showHidden) && (
-        <button className="boardSettings" onClick={() => reveal(!showHidden)}>
+        <button className="gap-1.5 py-1.5 px-2 text-[13px]" onClick={() => reveal(!showHidden)}>
           {showHidden
             ? msg(ru).viewsHideRemovedColumns
             : msg(ru).viewsShowHiddenTasks}{" "}
@@ -93,7 +93,7 @@ export function TaskBoard({
         />
       )}
       <div
-        className="taskBoard"
+        className="grid gap-2.5 overflow-x-auto py-2.5"
         style={{
           gridTemplateColumns: `repeat(${options.length}, minmax(180px, 1fr))`,
         }}
@@ -106,7 +106,10 @@ export function TaskBoard({
           return (
             <section
               key={key}
-              className={over ? "boardTarget" : undefined}
+              className={
+                "flex flex-col min-h-[188px] p-[9px] rounded-xl border text-[13px] " +
+                (over ? "bg-[#578fff14] border-accent" : "bg-[#ffffff08] border-[#ffffff0f]")
+              }
               aria-label={label}
               onDragOver={(event) => {
                 if (disabled || !active) return;
@@ -130,13 +133,13 @@ export function TaskBoard({
                 move(active, key);
               }}
             >
-              <strong>
-                <span className={"stageDot " + key} />
+              <strong className="flex items-center gap-2 py-[5px] px-1 [&>span[title]]:truncate">
+                <span className={"w-2 h-2 rounded-full " + (key === "doing" ? "bg-[#79aaff]" : key === "done" ? "bg-[#64cc9c]" : "bg-[#9899a2]")} />
                 <span title={label}>{label}</span> <small>{tasks.length}</small>
               </strong>
               {over && (
                 <div
-                  className="boardPreview"
+                  className="boardPreview border border-dashed border-accent bg-[#578fff1c] text-[#b6d2ff] rounded-lg [overflow-wrap:anywhere] mt-2 p-3 pointer-events-none"
                   aria-hidden
                   style={{ order: position * 2 + 1 }}
                 >
@@ -148,7 +151,8 @@ export function TaskBoard({
                   key={card.id}
                   style={{ order: 2 * i + 2 }}
                   className={
-                    "boardCard" + (active?.id === card.id ? " isDragging" : "")
+                    "boardCard bg-surface mt-2 border border-edge rounded-lg p-1.5 has-[[aria-pressed='true']]:border-accent [&_button]:w-full [&_button]:justify-start [&_button]:text-left [&_button]:whitespace-normal [&_button]:[overflow-wrap:anywhere] [&_button]:h-auto [&[draggable='true']>button:first-child]:cursor-grab [&[draggable='true']>button:first-child]:items-start [&[draggable='true']>button:first-child]:py-1.5 [&[draggable='true']>button:first-child]:px-[3px] [&[draggable='true']>button:first-child]:gap-[5px] [&[draggable='true']>button:first-child]:leading-[1.45] [&_.choice]:w-fit [&_.choice]:max-w-[calc(100%-20px)] [&_.choice]:mt-[5px] [&_.choice]:mb-0.5 [&_.choice]:ml-5 [&_.choice]:justify-between [&_.choice]:text-fg-soft [&_.choice]:text-xs [&_.choice]:min-h-[26px] [&_.choice]:py-[3px] [&_.choice]:px-[7px] [&_.choice_span:first-child]:truncate " +
+                    (active?.id === card.id ? "opacity-50 border-dashed" : "")
                   }
                   draggable={!disabled}
                   onDragStart={(event) => {
@@ -172,7 +176,7 @@ export function TaskBoard({
                     aria-pressed={selected === card.id}
                     onClick={() => open(card.id)}
                   >
-                    <GripVertical aria-hidden className="boardGrip" />
+                    <GripVertical aria-hidden className="boardGrip text-muted flex-none" />
                     <ColorDot color={card.color} ru={ru} />
                     {card.name}
                   </button>

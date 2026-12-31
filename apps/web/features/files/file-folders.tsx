@@ -247,7 +247,7 @@ export function FileFolders({
 
   return (
     <div
-      className="min-w-0 min-h-[calc(100%-56px)]"
+      className="fileFolders min-w-0 min-h-[calc(100%-56px)] [&_button]:gap-1.5 [&_button]:text-[13px] [&_p]:text-muted [&_p]:py-4"
       onContextMenu={(e) => {
         if (lock) return;
         if (
@@ -274,7 +274,7 @@ export function FileFolders({
       />
       <div className="flex items-center justify-between gap-2 flex-wrap my-2.5 mb-3 min-w-0">
         <div
-          className="filePath"
+          className="filePath flex items-center flex-wrap gap-0.5 min-w-0 [&>button]:text-muted [&>button]:bg-transparent [&>button]:border [&>button]:border-transparent [&>button]:py-[5px] [&>button]:px-[7px] [&>button]:max-w-full [&>button:hover]:border-edge-strong [&>button:hover]:text-fg [&>button[aria-current]]:text-fg [&>button[aria-current]]:font-semibold [&>button.dropHere]:bg-accent-soft [&>button.dropHere]:text-accent [&>button.dropHere]:border-accent [&_span]:max-w-[220px] [&_span]:truncate"
           role="group"
           aria-label={msg(ru).filesFolderPath}
         >

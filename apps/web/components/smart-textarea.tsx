@@ -201,7 +201,7 @@ export function SmartTextarea({
   }
 
   return (
-    <div className="smartTextareaWrap">
+    <div className="relative w-full [&_textarea]:w-full">
       <textarea
         ref={ref}
         value={value}
@@ -248,7 +248,10 @@ export function SmartTextarea({
         {...rest}
       />
       {trigger && suggestions.length > 0 && (
-        <div className="smartSuggest" role="listbox">
+        <div
+          className="absolute left-0 right-0 top-[calc(100%+4px)] z-[95] bg-popover border border-edge-strong rounded-[9px] shadow-[var(--ui-shadow)] p-1 flex flex-col gap-px max-h-[220px] overflow-y-auto"
+          role="listbox"
+        >
           {suggestions.map((item, i) => {
             const Icon = item.icon;
             return (
@@ -257,7 +260,10 @@ export function SmartTextarea({
                 type="button"
                 role="option"
                 aria-selected={i === activeIndex}
-                className={i === activeIndex ? "active" : ""}
+                className={
+                  "w-full justify-start gap-[7px] py-[5px] px-2 rounded-md text-[12.5px] [&_svg]:w-[13px] [&_svg]:h-[13px] [&_svg]:flex-none [&_svg]:text-muted [&>span]:flex-1 [&>span]:text-left [&>span]:truncate [&>small]:text-muted [&>small]:text-[11px] " +
+                  (i === activeIndex ? "bg-hover text-fg" : "text-fg-soft hover:bg-hover hover:text-fg")
+                }
                 onMouseDown={(e) => {
                   e.preventDefault();
                   applySuggestion(item);

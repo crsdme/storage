@@ -164,19 +164,24 @@ export function SearchFilterPanel({
     });
   }
 
+  const fieldCls =
+    "flex items-center justify-between gap-2.5 text-[12.5px] text-fg-soft [&_.choice]:min-w-0 [&_.choice]:w-[176px] [&_.choice]:min-h-[30px] [&_.choice]:justify-between";
+  const dateFieldCls =
+    "block [&_.prop]:flex [&_.prop]:items-center [&_.prop]:justify-between [&_.prop]:gap-2.5 [&_.prop]:p-0 [&_.prop]:border-0 [&_.prop>span]:text-[12.5px] [&_.prop>span]:text-fg-soft [&_.prop>span]:gap-[5px] [&_.prop>span_svg]:w-[13px] [&_.prop>span_svg]:h-[13px] [&_.dateTrigger]:w-[176px] [&_.dateTrigger]:min-h-[30px] [&_.dateTrigger]:justify-between";
+
   return (
     <div
       id="search-filters"
-      className="searchFilterPanel"
+      className="flex flex-col gap-2"
       role="region"
       aria-label={m.searchFilters}
     >
-      <div className="searchFilterHead">
+      <div className="flex items-center justify-between pb-1.5 border-b border-edge text-[13px] text-fg">
         <b>{m.viewsFilters}</b>
         {hasAny && (
           <button
             type="button"
-            className="searchFilterClear"
+            className="min-h-0 py-[3px] px-2 gap-[5px] text-xs text-fg-soft bg-transparent rounded-md hover:bg-hover hover:text-fg [&_svg]:w-3 [&_svg]:h-3"
             onClick={() => {
               change({});
               onFilterChange?.(9);
@@ -189,7 +194,7 @@ export function SearchFilterPanel({
       </div>
 
       {onFilterChange && filter !== undefined && (
-        <div className="searchFilterField">
+        <div className={fieldCls}>
           <span>{m.type}</span>
           <FilterPicker
             label={m.type}
@@ -202,7 +207,7 @@ export function SearchFilterPanel({
         </div>
       )}
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.viewsStatus}</span>
         <FilterPicker
           label={m.viewsStatus}
@@ -214,7 +219,7 @@ export function SearchFilterPanel({
         />
       </div>
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.fileViewList}</span>
         <Choice
           label={m.fileViewList}
@@ -226,7 +231,7 @@ export function SearchFilterPanel({
         />
       </div>
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.viewsCreatedBy}</span>
         <FilterPicker
           label={m.viewsCreatedBy}
@@ -237,7 +242,7 @@ export function SearchFilterPanel({
         />
       </div>
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.viewsTag}</span>
         <FilterPicker
           label={m.viewsTag}
@@ -248,7 +253,7 @@ export function SearchFilterPanel({
         />
       </div>
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.cardsLabelColor}</span>
         <FilterPicker
           label={m.cardsLabelColor}
@@ -259,7 +264,7 @@ export function SearchFilterPanel({
         />
       </div>
 
-      <div className="searchFilterField">
+      <div className={fieldCls}>
         <span>{m.viewsAttachmentType}</span>
         <FilterPicker
           label={m.viewsAttachmentType}
@@ -287,7 +292,7 @@ export function SearchFilterPanel({
           ["to", m.viewsModifiedThrough],
         ] as const
       ).map(([key, label]) => (
-        <div className="searchFilterField searchFilterDate" key={key}>
+        <div className={dateFieldCls} key={key}>
           <DateField
             label={label}
             value={filters[key] ?? ""}

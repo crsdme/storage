@@ -127,10 +127,10 @@ export function CardHistory({
   }
 
   return (
-    <section className="cardHistory">
+    <section className="mt-2.5 border-t border-edge pt-2">
       <button
         type="button"
-        className="cardHistoryToggle"
+        className="w-full justify-start gap-1.5 py-[5px] px-1.5 text-xs text-muted rounded-md hover:bg-hover hover:text-fg [&_svg]:w-[13px] [&_svg]:h-[13px] [&_svg]:flex-none"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
@@ -141,37 +141,37 @@ export function CardHistory({
         </span>
       </button>
       {open && (
-        <div className="cardHistoryList">
+        <div className="flex flex-col gap-1 mt-1.5">
           {versions.slice(0, 15).map((ev) => {
             const isExpanded = expandedSeq === ev.seq;
             const prev = cache[ev.seq];
             const diffs = prev ? buildDiff(prev, card, ru) : [];
             return (
-              <div key={ev.seq} className="cardHistoryItem">
+              <div key={ev.seq} className="border border-edge rounded-lg bg-subtle overflow-hidden">
                 <button
                   type="button"
-                  className="cardHistoryRow"
+                  className="w-full justify-between py-1.5 px-2 text-xs text-fg hover:bg-hover"
                   onClick={() => void toggleVersion(ev.seq)}
                 >
-                  <span className="cardHistoryWho">
+                  <span>
                     {ev.author === "You" ? (msg(ru).you) : ev.author}
                   </span>
-                  <span className="cardHistoryTime">
+                  <span className="text-muted text-[11px]">
                     {ev.time ? when(ev.time) : ""}
                   </span>
                 </button>
                 {isExpanded && (
-                  <div className="cardHistoryDiff">
+                  <div className="pt-1.5 px-2 pb-2 border-t border-edge flex flex-col gap-1.5 text-[11.5px]">
                     {loadingSeq === ev.seq ? (
                       <small>{msg(ru).cardsLoading}</small>
                     ) : prev ? (
                       <>
                         {diffs.length ? (
                           diffs.map((row) => (
-                            <div key={row.label} className="cardHistoryDiffRow">
-                              <strong>{row.label}</strong>
-                              <span className="diffBefore">− {row.before}</span>
-                              <span className="diffAfter">+ {row.after}</span>
+                            <div key={row.label} className="flex flex-col gap-0.5">
+                              <strong className="text-[11px] text-muted font-medium">{row.label}</strong>
+                              <span className="text-[#f87171] whitespace-pre-wrap break-words">− {row.before}</span>
+                              <span className="text-[#4ade80] whitespace-pre-wrap break-words">+ {row.after}</span>
                             </div>
                           ))
                         ) : (
@@ -181,7 +181,7 @@ export function CardHistory({
                         )}
                         <button
                           type="button"
-                          className="cardHistoryRestore"
+                          className="self-start mt-0.5 py-1 px-2 gap-[5px] text-[11.5px] border border-edge-strong rounded-md hover:bg-hover [&_svg]:w-3 [&_svg]:h-3"
                           onClick={() =>
                             onRestore({
                               ...prev,

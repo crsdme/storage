@@ -104,7 +104,7 @@ export function InlineTags({
   }
 
   return (
-    <div className="tagList flex flex-wrap items-center gap-1.5 mt-3 mb-3.5 min-h-[26px]">
+    <div className="tagList flex flex-wrap items-center gap-1.5 mt-3 mb-3.5 min-h-[26px] [&_button]:text-accent [&_button]:text-xs [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:[overflow-wrap:anywhere]">
       {tags.map((tag) => (
         <span
           className="inlineTagChip inline-flex items-center h-[26px] gap-px rounded-full border border-edge bg-chip pl-2 pr-1"

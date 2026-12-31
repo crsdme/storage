@@ -16,7 +16,7 @@ export function ColorDot({ color, ru }: Props) {
   const name = colorName(color, ru);
   return (
     <i
-      className="colorDot"
+      className="colorDot inline-block w-2 h-2 flex-none rounded-full me-1.5 align-[0.08em]"
       role="img"
       title={name}
       aria-label={name}

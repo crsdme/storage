@@ -104,7 +104,8 @@ export function DateField({
       </PopoverTrigger>
       <PopoverContent
           className={
-            "dateMenu" + (alarm ? " w-fit min-w-0 flex items-stretch gap-3" : "")
+            "dateMenu [&_.presets]:mb-2.5 [&_.rdp-month_caption]:hidden" +
+            (alarm ? " w-fit min-w-0 flex items-stretch gap-3" : "")
           }
           align="start"
           sideOffset={6}
@@ -132,9 +133,10 @@ export function DateField({
                 <X />
               </button>
             </div>
-            <div className="dateNav">
+            <div className="flex items-center justify-between gap-1 mb-2">
               <button
                 type="button"
+                className="w-7 h-7 p-0 justify-center flex-none text-fg-soft rounded-[7px] hover:bg-hover hover:text-fg"
                 aria-label={msg(russian).previous}
                 onClick={() => {
                   if (pickMode === "years") setYearBase((y) => y - 12);
@@ -148,7 +150,7 @@ export function DateField({
               </button>
               <button
                 type="button"
-                className="dateTitleBtn"
+                className="flex-1 min-h-7 justify-center text-[13.5px] font-semibold text-fg capitalize rounded-[7px] hover:bg-hover"
                 onClick={() => {
                   if (pickMode === "days") {
                     setYearBase(Math.floor(month.getFullYear() / 12) * 12);
@@ -162,6 +164,7 @@ export function DateField({
               </button>
               <button
                 type="button"
+                className="w-7 h-7 p-0 justify-center flex-none text-fg-soft rounded-[7px] hover:bg-hover hover:text-fg"
                 aria-label={msg(russian).next}
                 onClick={() => {
                   if (pickMode === "years") setYearBase((y) => y + 12);
@@ -174,14 +177,19 @@ export function DateField({
                 <ChevronRight />
               </button>
             </div>
-            <div className="dateBody">
+            <div className="h-[256px] flex flex-col justify-center">
               {pickMode === "years" ? (
-                <div className="dateGridPick">
+                <div className="grid grid-cols-3 gap-2 py-1 px-0.5">
                   {Array.from({ length: 12 }, (_, i) => yearBase + i).map((y) => (
                     <button
                       key={y}
                       type="button"
-                      className={y === month.getFullYear() ? "active" : ""}
+                      className={
+                        "h-11 justify-center rounded-lg text-[13px] capitalize " +
+                        (y === month.getFullYear()
+                          ? "bg-primary text-primary-fg font-semibold"
+                          : "text-fg-soft hover:bg-hover hover:text-fg")
+                      }
                       onClick={() => {
                         setMonth(new Date(y, month.getMonth(), 1));
                         setPickMode("months");
@@ -192,12 +200,17 @@ export function DateField({
                   ))}
                 </div>
               ) : pickMode === "months" ? (
-                <div className="dateGridPick">
+                <div className="grid grid-cols-3 gap-2 py-1 px-0.5">
                   {Array.from({ length: 12 }, (_, i) => i).map((m) => (
                     <button
                       key={m}
                       type="button"
-                      className={m === month.getMonth() ? "active" : ""}
+                      className={
+                        "h-11 justify-center rounded-lg text-[13px] capitalize " +
+                        (m === month.getMonth()
+                          ? "bg-primary text-primary-fg font-semibold"
+                          : "text-fg-soft hover:bg-hover hover:text-fg")
+                      }
                       onClick={() => {
                         setMonth(new Date(month.getFullYear(), m, 1));
                         setPickMode("days");

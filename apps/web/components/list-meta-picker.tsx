@@ -124,7 +124,7 @@ export function ListMetaPicker({
           </div>
           {tab === "icons" ? (
             <div
-              className="listMetaGrid"
+              className="grid grid-cols-5 gap-[5px] w-full"
               role="group"
               aria-label={m.sidebarIcon}
             >
@@ -134,7 +134,12 @@ export function ListMetaPicker({
                   type="button"
                   title={label}
                   aria-pressed={icon === id}
-                  className={"listMetaIconBtn" + (icon === id ? " active" : "")}
+                  className={
+                    "w-full aspect-square min-w-8 min-h-8 p-0 inline-flex items-center justify-center rounded-[7px] border [&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:flex-none " +
+                    (icon === id
+                      ? "border-accent bg-accent-soft text-fg"
+                      : "border-edge bg-transparent text-fg-soft hover:bg-hover hover:text-fg")
+                  }
                   onClick={() => {
                     onIcon(id);
                     setIconOpen(false);
@@ -147,7 +152,7 @@ export function ListMetaPicker({
           ) : (
             <div className="flex flex-col gap-1.5">
               <div
-                className="listMetaGrid"
+                className="grid grid-cols-5 gap-[5px] w-full"
                 role="group"
                 aria-label={m.sidebarEmoji}
               >
@@ -159,8 +164,10 @@ export function ListMetaPicker({
                       type="button"
                       aria-pressed={icon === val}
                       className={
-                        "listMetaIconBtn text-[14px] leading-none" +
-                        (icon === val ? " active" : "")
+                        "w-full aspect-square min-w-8 min-h-8 p-0 inline-flex items-center justify-center rounded-[7px] border text-[14px] leading-none " +
+                        (icon === val
+                          ? "border-accent bg-accent-soft text-fg"
+                          : "border-edge bg-transparent text-fg-soft hover:bg-hover hover:text-fg")
                       }
                       onClick={() => {
                         onIcon(val);

@@ -35,7 +35,7 @@ export function LinkEditor({
     : [];
   const label = msg(ru).cardsLinkACard;
   return (
-    <details className="cardLinks group [&_input]:mt-1.5">
+    <details className="cardLinks group [&_input]:mt-1.5 [&_input]:w-full [&_input]:p-2 [&_button]:w-full [&_button]:h-auto [&_button]:p-1.5 [&_button]:justify-between [&_button]:text-left [&_button_span]:whitespace-normal [&_button_span]:[overflow-wrap:anywhere]">
       <summary className="flex items-center gap-[7px] list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium text-fg-soft py-[7px] px-2 -mx-2 rounded-[7px] select-none transition-colors hover:bg-hover hover:text-fg">
         <ChevronRight className="w-3.5 h-3.5 text-muted transition-transform duration-150 group-open:rotate-90" />
         <Link2 className="w-3.5 h-3.5 text-muted" />
@@ -72,7 +72,7 @@ export function LinkEditor({
       {term && !options.length && (
         <small>{msg(ru).viewsNoMatches}</small>
       )}
-      <div className="linkResults">
+      <div className="max-h-[180px] overflow-y-auto">
         {options.map((item) => (
           <button
             key={item.id}
@@ -220,7 +220,7 @@ export function CardLinks({
     );
   }
   return (
-    <div className="cardLinks">
+    <div className="[&_button]:w-full [&_button]:h-auto [&_button]:p-1.5 [&_button]:justify-between [&_button]:text-left [&_button_span]:whitespace-normal [&_button_span]:[overflow-wrap:anywhere]">
       {!!outgoing.length && (
         <section>
           <h4>{msg(ru).cardsCardLinks}</h4>

@@ -81,15 +81,15 @@ export function CardTemplates({
   ];
 
   return (
-    <div className="templateChips" role="group" aria-label={msg(ru).cardsTemplates}>
-      <span className="templateChipsLabel">{msg(ru).cardsTemplate}</span>
+    <div className="flex flex-wrap items-center gap-1.5 py-0.5" role="group" aria-label={msg(ru).cardsTemplates}>
+      <span className="text-[11.5px] text-muted">{msg(ru).cardsTemplate}</span>
       {templates.map((tpl) => {
         const Icon = tpl.icon;
         return (
           <button
             key={tpl.id}
             type="button"
-            className="templateChip"
+            className="py-1 px-2 gap-[5px] text-xs rounded-[7px] border border-edge bg-subtle text-fg hover:bg-hover hover:border-edge-strong [&_svg]:w-[12.5px] [&_svg]:h-[12.5px] [&_svg]:text-muted"
             onClick={() =>
               update({
                 ...draft,

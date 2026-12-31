@@ -149,7 +149,7 @@ export function WorkspaceBody(props: {
             <SlidersHorizontal className={props.filtersActive ? "blue" : ""} />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="searchFilterPopover" align="end" sideOffset={6} collisionPadding={12}>
+        <PopoverContent className="z-[70] w-[min(350px,92vw)] py-3 px-3.5 rounded-xl bg-popover border border-edge-strong shadow-[var(--ui-shadow)] outline-none" align="end" sideOffset={6} collisionPadding={12}>
             <SearchFilterPanel
               tags={[...new Set(db.items.flatMap((c) => c.tags ?? []))].sort((a, b) => a.localeCompare(b, lang))}
               lang={lang}
@@ -237,7 +237,7 @@ export function WorkspaceBody(props: {
             </div>
           )}
           {props.filesPage && (
-            <div className="fileModes sticky top-0 z-[6] bg-bg pt-2 mt-2.5 [&_.actions]:ml-auto [&_.actions]:flex [&_.actions]:items-center [&_.actions]:gap-[3px] [&_.actions_button]:p-1.5">
+            <div className="fileModes sticky top-0 z-[6] bg-bg flex items-center gap-1.5 flex-wrap pt-2 mt-2.5 mb-2.5 pb-2.5 border-b border-edge [&>button]:gap-1.5 [&>button]:text-[13px] [&_[aria-pressed='true']]:text-fg [&_[aria-pressed='true']]:bg-active [&_.actions]:ml-auto [&_.actions]:flex [&_.actions]:items-center [&_.actions]:gap-[3px] [&_.actions_button]:p-1.5">
               <button disabled={writing || busy} aria-pressed={!organizing} onClick={() => props.onSwitchFiles(null)}>{msg(ru).viewsAllFiles}</button>
               <button disabled={writing || busy} aria-pressed={organizing} onClick={() => props.onSwitchFiles(props.container ?? "")}><Folder />{msg(ru).viewsByFolder}</button>
               {!organizing && toolbarActions}

@@ -237,7 +237,7 @@ export function FileTilesGrid({
   );
   if (!folders.length && !entries.length) return null;
   return (
-    <div className="fileTiles">
+    <div className="fileTiles grid grid-cols-[repeat(auto-fill,minmax(min(155px,100%),1fr))] gap-2.5 [&>div]:min-w-0 [&>div]:bg-surface [&>div]:border [&>div]:border-edge [&>div]:rounded-[11px] [&>div]:p-[5px] [&>div>button:first-child]:block [&>div>button:first-child]:w-full [&>div>button:first-child]:cursor-grab [&>div>button:first-child]:text-left [&>div>button:first-child>span]:grid [&>div>button:first-child>span]:place-items-center [&>div>button:first-child>span]:aspect-[16/10] [&>div>button:first-child>span]:w-full [&>div>button:first-child>span]:bg-subtle [&>div>button:first-child>span]:rounded-[7px] [&>div>button:first-child>span]:mb-2 [&>div>button:first-child>span]:overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:rounded-[inherit] [&_img]:pointer-events-none [&>div>button:first-child_svg]:w-7 [&>div>button:first-child_svg]:h-7 [&>div>button:first-child_svg]:text-[#8096bc] [&_strong]:block [&_strong]:truncate [&_small]:block [&_small]:truncate [&_small]:text-muted [&_small]:mt-[3px]">
       {folders.map((folder) => {
         const count = counts.get(folder.id) ?? 0;
         return (

@@ -30,10 +30,10 @@ export function SimilarCards({
   };
   return (
     <details
-      className="similarCards"
+      className="similarCards group"
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <summary>
+      <summary className="flex items-center gap-2 list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium py-[9px] px-2 -mx-2 rounded-[var(--radius)] hover:bg-[#ffffff0b] [&_svg:last-child]:ml-auto group-open:[&_svg:last-child]:rotate-90">
         <Layers aria-hidden />
         {m.cardsSimilarMaterials}
         <ChevronRight aria-hidden />
@@ -44,7 +44,11 @@ export function SimilarCards({
         </small>
       )}
       {results.map(({ card: match, field }) => (
-        <button key={match.id} onClick={() => open(match)}>
+        <button
+          key={match.id}
+          className="grid justify-items-start w-full h-auto p-1.5 text-left gap-[3px] [&>*]:max-w-full [&>*]:truncate"
+          onClick={() => open(match)}
+        >
           <span>{match.name}</span>
           <small>
             {reasons[field]} · {pathLabel(match.folder)}
