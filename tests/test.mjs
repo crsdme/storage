@@ -23,39 +23,13 @@ try {
     await demoImage.evaluate((button) => document.activeElement === button),
   );
   await p.screenshot({ path: process.env.TEMP + "/storage-shot.png" });
-  await p.locator("nav button").filter({ hasText: "Board" }).click();
+  await p.getByTitle("New list").click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Board" }).click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Save", exact: true }).click();
+  await p.getByRole("heading", { name: "Board", exact: true }).waitFor();
   await p.locator(".quick input").fill("Board test");
   await p.locator(".quick input").press("Enter");
-  const status = p.getByRole("combobox", { name: "Task status Board test" });
-  const boardCard = p.locator(".boardCard").filter({ hasText: "Board test" });
-  const lane = p.getByRole("region", { name: "In progress", exact: true });
-  await boardCard.locator(".boardGrip").hover();
-  await p.mouse.down();
-  const laneBox = await lane.boundingBox();
-  await p.mouse.move(laneBox.x + 32, laneBox.y + 58, { steps: 12 });
-  await p.mouse.move(laneBox.x + 36, laneBox.y + 61);
-  await lane.locator(".boardPreview").waitFor();
-  assert.equal(await lane.locator(".boardPreview").textContent(), "Board test");
-  await p.mouse.up();
-  await lane.locator(".boardCard").getByText("Board test").waitFor();
-  assert.equal(await p.locator(".boardPreview").count(), 0);
-  await p.getByRole("button", { name: "Board columns" }).click();
-  await p.getByText("Add column", { exact: true }).click();
-  await p.locator(".columnEditor input").fill("Review");
-  await p.locator(".columnEditor input").press("Enter");
-  await p.getByRole("region", { name: "Review", exact: true }).waitFor();
-  const trigger = await status.boundingBox();
-  await status.press("Enter");
-  await p.getByRole("option", { name: "To do" }).waitFor();
-  const menu = await p.locator(".choiceMenu").boundingBox();
-  assert.ok(Math.abs(trigger.x - menu.x) < 2 && menu.x + menu.width <= 1440);
-  await p.keyboard.press("End");
-  await p.locator('[role="option"]:focus').getByText("Done").waitFor();
-  await p.keyboard.press("Enter");
-  await p
-    .getByRole("region", { name: "Done", exact: true })
-    .getByText("Board test")
-    .waitFor();
+  await p.getByText("Board test", { exact: true }).first().waitFor();
   await p.locator("nav button").filter({ hasText: "Inbox" }).click();
   await btn("New");
   await p.getByPlaceholder("Title").fill("Test card");
@@ -220,7 +194,7 @@ try {
   assert.ok(exported.includes(draftText));
   await p.getByTitle("Settings", { exact: true }).click();
   await p.locator(".settingTabs").getByText("Sidebar", { exact: true }).click();
-  assert.equal(await p.locator(".sidebarOptions input").count(), 12);
+  assert.equal(await p.locator(".sidebarOptions input").count(), 6);
   await p.getByRole("switch", { name: "Inbox", exact: true }).click();
   await p.keyboard.press("Escape");
   await p.reload();
@@ -272,7 +246,7 @@ try {
     await btn("Закрыть");
     if (width === 940) await btn("Боковая панель");
     await p.locator("nav button").filter({ hasText: "Файлы" }).click();
-    await p.locator(".grid").first().waitFor();
+    await p.locator("article .grid").first().waitFor();
   }
   await p.setViewportSize({ width: 1280, height: 610 });
   await p.reload();

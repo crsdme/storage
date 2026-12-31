@@ -1,6 +1,7 @@
 import { ConfirmDialog } from "./confirm-dialog";
 import { Choice } from "./inputs";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Dialog, DialogContent } from "./ui";
+import { useEffect, useState } from "react";
 import type {
   Activity,
   Card,
@@ -108,7 +109,6 @@ export function OperationDialog({
   close: () => void;
   recover: (card: Card) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState<OperationReview>();
   const [selected, select] = useState(seq);
   const [pair, setPair] = useState<Versions>();
@@ -118,11 +118,6 @@ export function OperationDialog({
   const ru = lang === "ru",
     m = getMessages(lang);
   const title = msg(ru).reviewOperation;
-  useLayoutEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
   useEffect(() => {
     let active = true;
     api("operation", { seq })
@@ -161,15 +156,12 @@ export function OperationDialog({
         ? msg(ru).moveCardsBackTo
         : msg(ru).deleteCreatedCards;
   return (
-    <dialog
-      ref={dialog}
-      className="operationReview w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        hideClose
+        className="operationReview w-[min(560px,94vw)] max-w-[560px] max-h-[85vh] p-4 flex flex-col gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
+        aria-label={title}
+      >
       <header>
         <b>
           {title} · {count}
@@ -242,6 +234,7 @@ export function OperationDialog({
           }}
         />
       )}
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

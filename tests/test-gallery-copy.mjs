@@ -166,7 +166,7 @@ try {
     window.__clipboardFail = false;
   });
   await gallery.getByRole("button", { name: "Next image" }).click();
-  await gallery.getByText("Could not open the image.").waitFor();
+  await gallery.getByText("Could not open image.").waitFor();
   assert.equal(await copyBtn.isDisabled(), true);
   assert.equal(await gallery.getByRole("alert").count(), 0);
 

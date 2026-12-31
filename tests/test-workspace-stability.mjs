@@ -145,7 +145,7 @@ try {
   }
 
   // 2. Switch panels and return to main task
-  for (const label of ["Tasks", "Board", "Calendar", "Files", "Activity", "Inbox"]) {
+  for (const label of ["Focus", "Files", "Duplicates", "Activity", "Trash", "Inbox"]) {
     await page.locator("nav button").filter({ hasText: label }).first().click();
   }
   await page.locator(".entry").getByText("Release checklist", { exact: true }).click();

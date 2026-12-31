@@ -147,8 +147,8 @@ export function FileViewControls({
     "min-h-7 px-2 py-1 rounded-[7px] border-0 bg-transparent text-muted text-[12px] gap-[5px] hover:text-fg hover:bg-hover aria-pressed:text-fg aria-pressed:bg-active";
 
   return (
-    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileSortBy}>
+    <div className="fileViewControls flex items-center gap-1.5 flex-wrap min-w-0">
+      <div className="fileSegment inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileSortBy}>
         <button
           type="button"
           className={segBtn}
@@ -190,7 +190,7 @@ export function FileViewControls({
           {prefs.sort === "size" && <DirIcon size={13} />}
         </button>
       </div>
-      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileViewMode}>
+      <div className="fileSegment inline-flex items-center gap-0.5 p-0.5 rounded-[9px] border border-edge bg-surface" role="group" aria-label={m.fileViewMode}>
         <button
           type="button"
           className={segBtn}

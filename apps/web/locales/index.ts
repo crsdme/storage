@@ -40,9 +40,9 @@ export function cardTypeLabel(lang: Language, type: number): string {
 
 export function eventActionLabel(lang: Language, action: number): string {
   const m = locales[lang];
-  if (action === 47) return m.edited;
-  if (action === 48) return m.added;
-  if (action === 49) return m.deleted;
+  if (action === 49) return m.edited;
+  if (action === 50) return m.added;
+  if (action === 51) return m.deleted;
   return m.edited;
 }
 

@@ -61,7 +61,7 @@ export function FileListView({
   );
   if (!folders.length && !entries.length) return null;
   return (
-    <div className="flex flex-col mt-2.5 border border-edge rounded-[11px] bg-surface overflow-hidden min-w-0" role="list">
+    <div className="fileList flex flex-col mt-2.5 border border-edge rounded-[11px] bg-surface overflow-hidden min-w-0" role="list">
       {folders.map((folder) => (
         <button
           key={`folder:${folder.id}`}
@@ -71,7 +71,7 @@ export function FileListView({
           disabled={lock}
           draggable={!lock}
           className={
-            "flex items-center gap-2.5 w-full min-w-0 px-2.5 py-2 border-0 border-b border-edge last:border-b-0 rounded-none text-left cursor-grab hover:bg-[var(--row-hover)] " +
+            "fileListFolderRow flex items-center gap-2.5 w-full min-w-0 px-2.5 py-2 border-0 border-b border-edge last:border-b-0 rounded-none text-left cursor-grab hover:bg-[var(--row-hover)] " +
             (over === folder.id ? "bg-accent-soft text-accent" : "bg-transparent")
           }
           onClick={() => onSelectFolder(folder.id)}
@@ -125,7 +125,7 @@ export function FileListView({
             data-file-key={key}
             role="listitem"
             className={
-              "[content-visibility:auto] [contain-intrinsic-size:46px] flex items-center justify-between gap-2 px-2.5 py-[5px] border-b border-edge last:border-b-0 min-w-0 hover:bg-[var(--row-hover)] " +
+              "fileListRow [content-visibility:auto] [contain-intrinsic-size:46px] flex items-center justify-between gap-2 px-2.5 py-[5px] border-b border-edge last:border-b-0 min-w-0 hover:bg-[var(--row-hover)] " +
               (selected ? "bg-[var(--row-active)]" : "")
             }
             draggable={!lock}
@@ -193,7 +193,7 @@ export function FileListView({
                 )}
               </span>
             </button>
-            <span className="text-muted text-[12px] tabular-nums whitespace-nowrap text-right min-w-[58px] max-[1020px]:min-w-[48px]">{sizeText}</span>
+            <span className="fileListSize text-muted text-[12px] tabular-nums whitespace-nowrap text-right min-w-[58px] max-[1020px]:min-w-[48px]">{sizeText}</span>
           </div>
         );
       })}

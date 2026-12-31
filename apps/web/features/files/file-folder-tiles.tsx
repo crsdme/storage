@@ -246,7 +246,7 @@ export function FileTilesGrid({
             key={`folder:${folder.id}`}
             data-file-folder-id={folder.id}
             className={
-              "relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
+              "fileTileFolder relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
               (over === folder.id ? "bg-accent-soft border-accent/60" : "")
             }
             draggable={!lock}

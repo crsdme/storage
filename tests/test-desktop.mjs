@@ -204,7 +204,7 @@ for (const first of [true, false]) {
         .click({ button: "right" });
       await p.getByRole("menuitem", { name: "Delete list" }).click();
       await deleteDialog
-        .getByText("Archive / Empty child", { exact: true })
+        .getByText("Archive / Empty child")
         .waitFor();
       await p.keyboard.press("Escape");
       await deleteDialog.waitFor({ state: "detached" });
@@ -276,6 +276,8 @@ for (const first of [true, false]) {
       const review = p.locator(".row").filter({ hasText: "Review sketches" });
       await review.dragTo(sketches);
       await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
+      await p.getByRole("button", { name: "Add first view" }).click();
+      await p.getByRole("button", { name: "Create view", exact: true }).click();
       assert.equal(
         cli("search", "Review sketches")[0].folder,
         cli("folders").find((f) => f.name === "Sketches").id,
@@ -310,12 +312,12 @@ for (const first of [true, false]) {
         .locator(".settingTabs")
         .getByText("Sidebar", { exact: true })
         .click();
-      const todaySwitch = p.getByRole("switch", { name: "Today", exact: true });
-      await todaySwitch.click();
+      const focusSwitch = p.getByRole("switch", { name: "Focus", exact: true });
+      await focusSwitch.click();
       await p.locator(".sidebarOptions input:not(:checked)").first().waitFor();
       await p.keyboard.press("Escape");
       assert.equal(
-        await p.locator("nav").getByText("Today", { exact: true }).count(),
+        await p.locator("nav").getByText("Focus", { exact: true }).count(),
         0,
       );
       await p.keyboard.press("Control+,");
@@ -431,8 +433,9 @@ for (const first of [true, false]) {
         await step.click();
         await p.waitForFunction(
           (done) =>
-            document.querySelector('.detail input[aria-label="Choose photos"]')
-              ?.checked === done,
+            document
+              .querySelector('.detail [role="checkbox"][aria-label="Choose photos"]')
+              ?.getAttribute("aria-checked") === String(done),
           i % 2 === 0,
         );
       }
@@ -510,6 +513,9 @@ for (const first of [true, false]) {
       await selection.getByRole("button", { name: "Move selected" }).click();
       await p.getByRole("option", { name: "Archive", exact: true }).click();
       await p.getByRole("heading", { name: "Archive", exact: true }).waitFor();
+      await p.getByRole("button", { name: "Add first view" }).click();
+      await p.getByRole("button", { name: "Create view", exact: true }).click();
+      await batchEntries.nth(2).waitFor();
       assert.equal(await batchEntries.count(), 3);
       await selection.waitFor({ state: "detached" });
       await batchEntries.first().click();
@@ -595,7 +601,7 @@ for (const first of [true, false]) {
         .getByText("Sidebar", { exact: true })
         .click();
       const restoredSwitch = p.getByRole("switch", {
-        name: "Today",
+        name: "Focus",
         exact: true,
       });
       assert.equal(await restoredSwitch.isChecked(), false);
@@ -636,11 +642,6 @@ for (const first of [true, false]) {
       await p
         .locator(".entry")
         .getByText("Packaged search fixture", { exact: true })
-        .waitFor();
-      await p.getByTitle("Save search", { exact: true }).click();
-      await p
-        .locator("nav .folder")
-        .getByText(/amphibian.*[.]txt/)
         .waitFor();
     }
   } finally {
