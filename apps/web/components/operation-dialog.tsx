@@ -73,7 +73,7 @@ function Comparison({
           <section key={label}>
             <h4>{label}</h4>
             {before && (
-              <div className="oldValue">
+              <div className="[&>b]:text-[#ffadad]">
                 <b>{msg(ru).before}</b>
                 <Description body={before} placeholder="" ru={ru} />
               </div>
@@ -163,7 +163,7 @@ export function OperationDialog({
   return (
     <dialog
       ref={dialog}
-      className="operationReview"
+      className="operationReview w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -177,7 +177,7 @@ export function OperationDialog({
         <button onClick={close}>{m.close}</button>
       </header>
       {event && (
-        <div className="reviewBody">
+        <div className="overflow-auto [overflow-wrap:anywhere] [&_p]:whitespace-pre-wrap [&_p]:mt-1 [&_p]:mb-2.5 [&_b]:text-xs [&_b]:text-[#93c5fd]">
           {count > 1 ? (
             <Choice
               label={msg(ru).operationCard}

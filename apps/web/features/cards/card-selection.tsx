@@ -99,7 +99,7 @@ export function SelectionBar({
   const clearLabel = msg(ru).cardsClearSelection;
   return (
     <div
-      className="selectionBar"
+      className="selectionBar sticky top-1.5 z-[1] bg-surface shadow-[0_3px_14px_#0006] flex items-center flex-wrap gap-2 my-2.5 py-1.5 px-2 border border-edge rounded-lg text-[13px] [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:py-1 [&>button]:px-2 [&>button:last-child]:ml-auto"
       role="group"
       aria-label={msg(ru).cardsSelectedCards}
     >
@@ -117,7 +117,7 @@ export function SelectionBar({
         {msg(ru).cardsMoveSelected}
       </button>
       <button
-        className="removeSelected"
+        className="text-[#ff9999] hover:bg-[#ef44441a]"
         disabled={!count || busy}
         onClick={remove}
       >

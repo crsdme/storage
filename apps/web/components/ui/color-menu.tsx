@@ -22,6 +22,29 @@ export interface ColorMenuProps {
   onChange: (value: string) => void;
 }
 
+export const COLOR_TRIGGER_CLS =
+  "ui-color-trigger w-full min-w-0 h-[34px] min-h-[34px] px-2.5 inline-flex items-center justify-between gap-2 rounded-[var(--ui-radius)] border border-[var(--ui-border)] bg-surface-2 text-fg text-[13px] transition-[background,border-color] duration-120 hover:bg-[var(--ui-surface-hover)] hover:border-[var(--ui-border-strong)]";
+
+export const COLOR_TRIGGER_GHOST_CLS =
+  "h-7 min-h-7 px-1.5 border-transparent bg-transparent";
+
+export const COLOR_TRIGGER_VAL_CLS =
+  "inline-flex items-center gap-2 min-w-0 overflow-hidden [&>span:last-child]:truncate";
+
+export const COLOR_CHEVRON_CLS = "ui-color-chevron w-[13px] h-[13px] text-muted flex-none";
+
+export const COLOR_SWATCH_CLS =
+  "w-3 h-3 rounded-full flex-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]";
+
+export const COLOR_SWATCH_EMPTY_CLS =
+  "w-3 h-3 rounded-full flex-none bg-transparent border-[1.5px] border-dashed border-muted";
+
+export const COLOR_HEX_INPUT_CLS =
+  "flex-1 min-w-0 h-7 px-2 rounded-md border border-edge bg-bg text-fg text-xs font-mono focus:outline-none focus:border-accent";
+
+const COLOR_ITEM_CLS =
+  "w-full min-h-[30px] h-[30px] px-2 flex items-center gap-2 rounded-md text-[13px] text-fg hover:bg-hover";
+
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 export function ColorMenu({
@@ -62,42 +85,42 @@ export function ColorMenu({
           aria-expanded={open}
           aria-label={ariaLabel}
           className={cn(
-            "ui-color-trigger",
-            variant === "ghost" && "ui-color-trigger-ghost",
+            COLOR_TRIGGER_CLS,
+            variant === "ghost" && COLOR_TRIGGER_GHOST_CLS,
           )}
         >
-          <span className="ui-color-trigger-val">
+          <span className={COLOR_TRIGGER_VAL_CLS}>
             <span
-              className={cn("ui-color-swatch", !activeHex && "is-empty")}
+              className={activeHex ? COLOR_SWATCH_CLS : COLOR_SWATCH_EMPTY_CLS}
               style={activeHex ? { backgroundColor: activeHex } : undefined}
               aria-hidden="true"
             />
-            <span className={cn(!value && "ui-color-placeholder")}>
+            <span className={cn(!value && "text-muted")}>
               {activeLabel}
             </span>
           </span>
-          <ChevronDown className="ui-color-chevron" aria-hidden="true" />
+          <ChevronDown className={COLOR_CHEVRON_CLS} aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="ui-color-menu"
+        className="w-[max(var(--radix-popover-trigger-width),200px)] max-w-[min(360px,calc(100vw-24px))] p-1"
         align={align}
         sideOffset={6}
         collisionPadding={12}
       >
-        <div role="listbox" aria-label={ariaLabel} className="ui-color-list">
+        <div role="listbox" aria-label={ariaLabel} className="flex flex-col gap-px max-h-[260px] overflow-y-auto">
           <button
             type="button"
             role="option"
             aria-selected={!value}
-            className={cn("ui-color-item", !value && "is-selected")}
+            className={cn(COLOR_ITEM_CLS, !value && "bg-active")}
             onClick={() => pick("")}
           >
-            <span className="ui-color-swatch is-empty" aria-hidden="true" />
-            <span className="ui-color-item-label">{clearLabel}</span>
-            {!value && <Check className="ui-color-check" aria-hidden="true" />}
+            <span className={COLOR_SWATCH_EMPTY_CLS} aria-hidden="true" />
+            <span className="flex-1 min-w-0 truncate">{clearLabel}</span>
+            {!value && <Check className="w-3.5 h-3.5 text-fg flex-none" aria-hidden="true" />}
           </button>
-          <div className="ui-color-sep" role="separator" />
+          <div className="h-px my-1 mx-0.5 bg-edge" role="separator" />
           {options.map((opt) => {
             const selected = value === opt.value;
             return (
@@ -106,24 +129,24 @@ export function ColorMenu({
                 type="button"
                 role="option"
                 aria-selected={selected}
-                className={cn("ui-color-item", selected && "is-selected")}
+                className={cn(COLOR_ITEM_CLS, selected && "bg-active")}
                 onClick={() => pick(opt.value)}
               >
                 <span
-                  className="ui-color-swatch"
+                  className={COLOR_SWATCH_CLS}
                   style={{ backgroundColor: opt.color }}
                   aria-hidden="true"
                 />
-                <span className="ui-color-item-label">{opt.label}</span>
+                <span className="flex-1 min-w-0 truncate">{opt.label}</span>
                 {selected && (
-                  <Check className="ui-color-check" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-fg flex-none" aria-hidden="true" />
                 )}
               </button>
             );
           })}
         </div>
         {allowCustom && (
-          <div className="ui-color-custom">
+          <div className="flex items-center gap-1.5 mt-1 pt-1.5 border-t border-edge">
             <HexColorPicker
               ariaLabel={customLabel}
               value={HEX_RE.test(activeHex) ? activeHex : ""}
@@ -134,7 +157,7 @@ export function ColorMenu({
             />
             <input
               type="text"
-              className="ui-color-hex-input"
+              className={COLOR_HEX_INPUT_CLS}
               placeholder="#60a5fa"
               maxLength={7}
               value={hexDraft}

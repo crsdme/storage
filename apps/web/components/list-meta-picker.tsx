@@ -9,6 +9,7 @@ import {
   resolveListIcon,
 } from "../lib/list-appearance";
 import { ColorMenu, Popover, PopoverContent, PopoverTrigger } from "./ui";
+import { COLOR_CHEVRON_CLS, COLOR_TRIGGER_CLS, COLOR_TRIGGER_VAL_CLS } from "./ui/color-menu";
 
 const LIST_COLOR_NAMES: Record<string, MessageKey> = {
   "#60a5fa": "colorBlue",
@@ -79,24 +80,24 @@ export function ListMetaPicker({
   }));
 
   return (
-    <div className="listMetaMenus">
+    <div className="grid grid-cols-2 gap-2 w-full">
       <Popover open={iconOpen} onOpenChange={setIconOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="ui-color-trigger"
+            className={COLOR_TRIGGER_CLS}
             aria-label={m.sidebarIcon}
             aria-expanded={iconOpen}
           >
-            <span className="ui-color-trigger-val">
+            <span className={COLOR_TRIGGER_VAL_CLS}>
               <ListIconGlyph icon={icon} color={color || undefined} />
               <span>{iconLabel}</span>
             </span>
-            <ChevronDown className="ui-color-chevron" aria-hidden="true" />
+            <ChevronDown className={COLOR_CHEVRON_CLS} aria-hidden="true" />
           </button>
         </PopoverTrigger>
         <PopoverContent
-          className="listMetaIconPopover"
+          className="w-[236px] p-2 flex flex-col gap-2"
           align="start"
           sideOffset={6}
           collisionPadding={12}

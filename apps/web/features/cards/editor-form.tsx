@@ -6,6 +6,7 @@ import { getMessages } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
 import { ListIconGlyph, ListMetaPicker } from "../../components/list-meta-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import { COLOR_CHEVRON_CLS, COLOR_TRIGGER_CLS, COLOR_TRIGGER_VAL_CLS } from "../../components/ui/color-menu";
 import { getListMeta } from "../../lib/ui-state";
 import { useLibrary } from "../../contexts/library-context";
 import {
@@ -142,15 +143,15 @@ export function EditorForm({
                   type="button"
                   role="combobox"
                   aria-expanded={typeMenuOpen}
-                  className="ui-color-trigger w-full"
+                  className={COLOR_TRIGGER_CLS}
                 >
-                  <span className="ui-color-trigger-val">
+                  <span className={COLOR_TRIGGER_VAL_CLS}>
                     {activeEt && (
                       <ListIconGlyph icon={activeEt.icon} color={activeEt.color} />
                     )}
                     <span>{activeEt?.name ?? activeTypeId}</span>
                   </span>
-                  <ChevronDown className="ui-color-chevron" aria-hidden="true" />
+                  <ChevronDown className={COLOR_CHEVRON_CLS} aria-hidden="true" />
                 </button>
               </PopoverTrigger>
               <PopoverContent

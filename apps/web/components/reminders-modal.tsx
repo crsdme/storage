@@ -88,7 +88,7 @@ export function RemindersView(p: Props) {
                     >
                       <span className="w-4 h-[18px] mt-px inline-flex items-center justify-center text-muted flex-none [&_svg]:w-3.5 [&_svg]:h-3.5">
                         {item.done ? (
-                          <CheckCircle2 className="relItemDoneIcon" />
+                          <CheckCircle2 className="text-[#34d399]" />
                         ) : (
                           React.createElement(resolveListIcon(et?.icon), {
                             style: et?.color ? { color: et.color } : undefined,
@@ -122,7 +122,7 @@ export function RemindersView(p: Props) {
                             </span>
                           )}
                           {item.tags && item.tags.length > 0 && (
-                            <span className="relPickerTag">#{item.tags[0]}</span>
+                            <span className="px-[5px] rounded bg-surface-2 text-fg-soft text-[11px]">#{item.tags[0]}</span>
                           )}
                         </small>
                       </span>

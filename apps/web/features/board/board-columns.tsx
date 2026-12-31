@@ -60,7 +60,7 @@ export function BoardColumns({
   return (
     <dialog
       ref={dialog}
-      className="operationReview columnEditor"
+      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
       aria-label={title}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -85,7 +85,7 @@ export function BoardColumns({
       <small>
         {msg(ru).viewsStandardColumnsCanBe}
       </small>
-      <div className="reviewBody">
+      <div className="overflow-auto [overflow-wrap:anywhere] [&_p]:whitespace-pre-wrap [&_p]:mt-1 [&_p]:mb-2.5 [&_b]:text-xs [&_b]:text-[#93c5fd]">
         {standardColumns(ru).map(([id, name]) => {
           const removed = hidden.includes(id);
           const label = removed

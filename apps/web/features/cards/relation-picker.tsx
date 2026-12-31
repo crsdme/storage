@@ -32,7 +32,7 @@ function CardTypeGlyph({
   lang: Language;
 }) {
   if (card.done) {
-    return <CheckCircle2 className="relItemDoneIcon" aria-hidden="true" />;
+    return <CheckCircle2 className="text-[#34d399]" aria-hidden="true" />;
   }
   const et = findEntityType(schema, card, lang);
   if (et?.icon) {
@@ -124,7 +124,7 @@ export function RelationPicker({
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="folderPickerMenu relPickerMenu p-0"
+            className="folderPickerMenu w-[max(var(--radix-popover-trigger-width),260px)] max-w-[min(360px,calc(100vw-24px))] p-0"
             align="start"
             sideOffset={6}
             collisionPadding={12}
@@ -141,7 +141,7 @@ export function RelationPicker({
               {query && (
                 <button
                   type="button"
-                  className="relPickerClear"
+                  className="w-5 h-5 min-w-5 min-h-5 p-0 justify-center rounded-[5px] text-muted [&_svg]:w-3 [&_svg]:h-3"
                   aria-label={m.clear}
                   onClick={() => setQuery("")}
                 >
@@ -157,49 +157,50 @@ export function RelationPicker({
                   const folder = folderMap.get(c.folder);
                   const stepsDone = c.steps?.filter((s) => s.done).length ?? 0;
                   const stepsTotal = c.steps?.length ?? 0;
+                  const metaItemCls = "inline-flex items-center gap-[3px] [&_svg]:w-[11px] [&_svg]:h-[11px]";
                   return (
                     <button
                       key={String(c.id)}
                       type="button"
                       role="option"
                       aria-selected={false}
-                      className={"relPickerItem" + (c.done ? " is-done" : "")}
+                      className="w-full py-[7px] px-2 min-h-11 flex items-center gap-[9px] rounded-[7px] text-left text-fg hover:bg-hover"
                       onClick={() => {
                         onChange([...ids, String(c.id)]);
                         setOpen(false);
                         setQuery("");
                       }}
                     >
-                      <span className="relPickerGlyph">
+                      <span className="w-[22px] h-[22px] mt-px rounded-md bg-surface-2 border border-edge inline-flex items-center justify-center text-fg-soft flex-none [&_svg]:w-[13px] [&_svg]:h-[13px]">
                         <CardTypeGlyph card={c} schema={schema} lang={lang} />
                       </span>
-                      <span className="relPickerBody">
-                        <span className="relPickerTitle">
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span className="flex items-center text-[13px] font-medium leading-[1.3] min-w-0">
                           <ColorDot color={c.color} ru={ru} />
-                          <span>{c.name}</span>
+                          <span className={c.done ? "truncate line-through text-muted" : "truncate"}>{c.name}</span>
                         </span>
-                        <span className="relPickerMeta">
+                        <span className="flex items-center flex-wrap gap-1.5 text-[11.5px] text-muted">
                           {folder && <span>{folder}</span>}
                           {c.due && (
-                            <span className="relPickerMetaItem">
+                            <span className={metaItemCls}>
                               <CalendarDays aria-hidden="true" />
                               {c.due}
                             </span>
                           )}
                           {stepsTotal > 0 && (
-                            <span className="relPickerMetaItem">
+                            <span className={metaItemCls}>
                               <SquareCheckBig aria-hidden="true" />
                               {stepsDone}/{stepsTotal}
                             </span>
                           )}
                           {c.files.length > 0 && (
-                            <span className="relPickerMetaItem">
+                            <span className={metaItemCls}>
                               <Paperclip aria-hidden="true" />
                               {c.files.length}
                             </span>
                           )}
                           {c.tags && c.tags.length > 0 && (
-                            <span className="relPickerTag">
+                            <span className="px-[5px] rounded bg-surface-2 text-fg-soft text-[11px]">
                               #{c.tags[0]}
                               {c.tags.length > 1 ? ` +${c.tags.length - 1}` : ""}
                             </span>
@@ -215,13 +216,13 @@ export function RelationPicker({
         </Popover>
       )}
       {ids.length > 0 && (
-        <div className="propChips">
+        <div className="flex flex-wrap items-center gap-[5px] w-full py-0.5">
           {ids.map((id) => {
             const target = byId.get(id);
             return (
               <span className="schemaOptionChip max-w-full" key={id}>
                 {target && (
-                  <span className="relChipGlyph">
+                  <span className="inline-flex items-center text-muted flex-none [&_svg]:w-3 [&_svg]:h-3">
                     <CardTypeGlyph card={target} schema={schema} lang={lang} />
                   </span>
                 )}

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { cn } from "../../lib/cn";
+import { COLOR_HEX_INPUT_CLS, COLOR_SWATCH_CLS, COLOR_SWATCH_EMPTY_CLS } from "./color-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
@@ -123,7 +124,7 @@ export function HexColorPicker({
           title={ariaLabel}
         >
           <span
-            className={cn("ui-color-swatch", !HEX_RE.test(value) && "is-empty")}
+            className={HEX_RE.test(value) ? COLOR_SWATCH_CLS : COLOR_SWATCH_EMPTY_CLS}
             style={HEX_RE.test(value) ? { backgroundColor: validHex } : undefined}
           />
         </button>
@@ -189,12 +190,12 @@ export function HexColorPicker({
         </div>
         <div className="ui-hex-foot">
           <span
-            className="ui-color-swatch"
+            className={COLOR_SWATCH_CLS}
             style={{ backgroundColor: validHex }}
           />
           <input
             type="text"
-            className="ui-color-hex-input"
+            className={COLOR_HEX_INPUT_CLS}
             maxLength={7}
             value={draft}
             onChange={(e) => {

@@ -92,7 +92,7 @@ export function DateField({
       }}
     >
       <PopoverTrigger
-        className="dateTrigger"
+        className="dateTrigger data-[value='']:text-muted"
         data-value={value}
         type="button"
         aria-label={label}

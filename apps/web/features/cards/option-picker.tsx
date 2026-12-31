@@ -58,7 +58,7 @@ export function OptionPicker({
   }, [options, query]);
 
   const chips = multiple && value.length > 0 && (
-    <div className="propChips">
+    <div className="flex flex-wrap items-center gap-[5px] w-full py-0.5">
       {value.map((id) => {
         const meta = optMap.get(id);
         const display = meta?.label ?? id;
@@ -66,7 +66,7 @@ export function OptionPicker({
           <span className="schemaOptionChip" key={id}>
             {meta?.color && (
               <span
-                className="optChipDot"
+                className="w-2 h-2 rounded-full flex-none"
                 style={{ backgroundColor: colorPalette[meta.color][0] }}
                 aria-hidden="true"
               />
@@ -160,15 +160,15 @@ export function OptionPicker({
             aria-label={label}
             aria-expanded={open}
           >
-            <span className="optTriggerVal">
+            <span className="inline-flex items-center gap-[7px] min-w-0 overflow-hidden [&>span:last-child]:truncate">
               {singleSelected?.color && (
                 <span
-                  className="optChipDot"
+                  className="w-2 h-2 rounded-full flex-none"
                   style={{ backgroundColor: colorPalette[singleSelected.color][0] }}
                   aria-hidden="true"
                 />
               )}
-              <span className={!singleSelected && (multiple || !value[0]) ? "ui-color-placeholder" : ""}>
+              <span className={!singleSelected && (multiple || !value[0]) ? "text-muted" : ""}>
                 {triggerText}
               </span>
             </span>
@@ -200,7 +200,7 @@ export function OptionPicker({
             {query && (
               <button
                 type="button"
-                className="relPickerClear"
+                className="w-5 h-5 min-w-5 min-h-5 p-0 justify-center rounded-[5px] text-muted [&_svg]:w-3 [&_svg]:h-3"
                 aria-label={clearLabel}
                 onClick={() => setQuery("")}
               >

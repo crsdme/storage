@@ -171,7 +171,7 @@ export function FilesPropControl({
         </button>
       )}
       {visibleFiles.length > 0 && (
-        <div className="propChips">
+        <div className="flex flex-wrap items-center gap-[5px] w-full py-0.5">
           {visibleFiles.map((f, idx) => (
             <span className="schemaOptionChip" key={`${f.name}-${idx}`}>
               <span>{f.name}</span>

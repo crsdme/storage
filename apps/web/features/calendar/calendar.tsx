@@ -98,7 +98,7 @@ export function Calendar({
           <ChevronRight />
         </button>
       </div>
-      <div className="monthDays">
+      <div className="monthDays [&>button]:h-[clamp(74px,9vh,99px)] [&>button]:gap-[3px] [&>button]:p-1.5 [@media(max-height:740px)]:[&>button]:h-[67px] [@media(max-height:740px)]:[&>button]:p-1 [@media(max-height:740px)]:[&>button]:gap-px [&>button>span:first-child]:flex-none [&_.eventLine]:flex-none [&_.eventLine]:py-[3px] [&_.eventLine]:px-[5px] [&_.eventLine]:text-[11px] [&_.eventLine]:tracking-[-0.015em] [@media(max-height:740px)]:[&_.eventLine]:py-0.5 [@media(max-height:740px)]:[&_.eventLine]:px-1 [&_.dayMarks]:top-[9px] [&_.dayMarks_small]:text-[11px]">
         {days.slice(0, 7).map((key) => (
           <small key={key}>{format(key, { weekday: "short" })}</small>
         ))}

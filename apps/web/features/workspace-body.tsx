@@ -215,7 +215,7 @@ export function WorkspaceBody(props: {
           {organizing ? m.dropUploadFolder : m.dropCreateCard}
         </div>
       )}
-      <div className="scroll">
+      <div className="scroll scroll-pt-16 [scrollbar-gutter:stable]">
         <div className="content">
           <div className="heading tracking-tight">
             <h1>{props.title}</h1>
@@ -284,7 +284,7 @@ export function WorkspaceBody(props: {
                   }}
                 />
               ) : !props.filesPage && !multiView ? (
-                <div className="toolbar sticky top-0 z-[6] bg-bg pt-2 mt-3.5">
+                <div className="toolbar sticky top-0 z-[6] bg-bg pt-2 mt-3.5 [&>button[aria-pressed='true']]:text-[#a8c1ff]">
                   {[9, 32, 31, 33].map((n, i) => (
                     <button
                       className={props.filter === n ? "active" : ""}

@@ -357,6 +357,9 @@ nav [data-drop="after"],
   border: 1px solid var(--edge);
   background: var(--surface-2);
 }
+.detail footer button:hover {
+  background: #ffffff19;
+}
 .detail footer .editCard {
   flex: 1;
   background: var(--surface-2);

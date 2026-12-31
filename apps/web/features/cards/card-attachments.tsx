@@ -49,7 +49,7 @@ export function CardAttachments({
           <div className="attachment" key={index}>
             {preview && !remove ? (
               <button
-                className="attachmentPreview"
+                className="attachmentPreview w-full min-h-[42px] p-0 focus-visible:-outline-offset-[3px] [&:has(img)_.attachmentPlaceholder]:hidden"
                 type="button"
                 aria-label={previewLabel}
                 aria-haspopup="dialog"

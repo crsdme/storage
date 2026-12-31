@@ -91,7 +91,7 @@ export function CardDetails({
           </button>
         </div>
       </header>
-      <div className="detailBody" key={x.id}>
+      <div className="detailBody [scrollbar-gutter:stable]" key={x.id}>
         <InlineTitle
           card={x}
           ru={ru}

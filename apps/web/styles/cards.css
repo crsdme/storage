@@ -345,3 +345,8 @@ article {
 .grid .row {
   margin-bottom: 0;
 }
+.row.selected,
+.row.selected:hover {
+  background: #253146;
+  border-color: #617a9f;
+}

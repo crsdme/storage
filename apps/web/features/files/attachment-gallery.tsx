@@ -230,7 +230,7 @@ export function AttachmentGallery({
   return (
     <dialog
       ref={dialog}
-      className="attachmentGallery"
+      className="attachmentGallery open:grid open:grid-rows-[auto_minmax(0,1fr)] open:w-dvw open:h-dvh open:max-w-none open:max-h-none open:m-0 open:border-0 open:rounded-none open:bg-[rgba(8,8,11,0.78)] open:backdrop-blur-[18px] backdrop:bg-[rgba(0,0,0,0.45)] backdrop:backdrop-blur-[8px] [&_button]:grid [&_button]:place-items-center [&_button]:p-[9px] [&>header]:py-2.5 [&>header]:px-4 [&>header]:border-b [&>header]:border-edge [&>header]:bg-[rgba(14,14,18,0.7)] [&>header]:justify-between [.desktop_&>header]:pr-[calc(100vw-env(titlebar-area-width,calc(100vw-142px))+16px)] [&>header_button:disabled]:opacity-45 [&>header_button:disabled]:cursor-default"
       aria-label={msg(ru).filesAttachmentGallery}
       onCancel={(e) => {
         e.preventDefault();
@@ -257,7 +257,7 @@ export function AttachmentGallery({
       }}
     >
       <header>
-        <div aria-live="polite" className="galleryCaption">
+        <div aria-live="polite" className="galleryCaption flex gap-3 items-baseline min-w-0 [&>strong]:truncate [&>span]:flex-none [&>span]:text-[#b3b3bd] [&>span]:text-[13px]">
           <strong title={file.name}>{file.name}</strong>
           {last > 0 && (
             <span>
@@ -265,21 +265,21 @@ export function AttachmentGallery({
             </span>
           )}
         </div>
-        <div className="galleryActions">
+        <div className="flex items-center gap-1.5 flex-none">
           {copyState === "copied" && (
-            <span className="galleryStatus" role="status">
+            <span className="text-xs text-[#b3b3bd] whitespace-nowrap" role="status">
               {msg(ru).cardsCopied}
             </span>
           )}
           {copyState === "error" && (
-            <span className="galleryStatus galleryStatusError" role="alert">
+            <span className="text-xs text-[#ff9c9c] whitespace-nowrap" role="alert">
               {msg(ru).filesCouldNotCopyThe}
             </span>
           )}
           {isImage && (
             <button
               type="button"
-              className={copyState === "copied" ? "galleryCopied" : undefined}
+              className={copyState === "copied" ? "text-[#9be0a8]" : undefined}
               disabled={!ready || copyState === "copying"}
               onClick={() => void copyCurrentImage()}
               aria-label={msg(ru).filesCopyImage}
@@ -301,7 +301,7 @@ export function AttachmentGallery({
         </div>
       </header>
       <div
-        className="galleryStage"
+        className="galleryStage grid relative place-items-center min-w-0 min-h-0 overflow-hidden p-2.5 [&_img]:w-auto [&_img]:h-auto [&_img]:max-w-full [&_img]:max-h-full [&_img]:min-w-0 [&_img]:min-h-0 [&_img]:object-contain [&_img]:rounded-[10px] [&_img]:shadow-[0_24px_64px_rgba(0,0,0,0.65)] [&>button]:absolute [&>button]:top-1/2 [&>button]:-translate-y-1/2 [&>button]:border [&>button]:border-[#ffffff38] [&>button]:rounded-lg [&>button]:bg-[#101012e8] [&>button[aria-disabled='true']]:opacity-45"
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
@@ -326,7 +326,7 @@ export function AttachmentGallery({
         {last > 0 && (
           <>
             <button
-              className="galleryPrevious"
+              className="left-2.5"
               aria-label={msg(ru).filesPreviousImage}
               aria-disabled={index === 0}
               onClick={() => step(-1)}
@@ -334,7 +334,7 @@ export function AttachmentGallery({
               <ChevronLeft />
             </button>
             <button
-              className="galleryNext"
+              className="right-2.5"
               aria-label={msg(ru).filesNextImage}
               aria-disabled={index === last}
               onClick={() => step(1)}

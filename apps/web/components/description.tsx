@@ -77,7 +77,7 @@ export function Description({
       {intro && render(intro)}
       <button
         type="button"
-        className="threadLink"
+        className="threadLink w-full bg-[#ffffff06] p-2.5 border border-edge [overflow-wrap:anywhere] text-[13px] [&_svg]:text-accent"
         title={last}
         onClick={async () => {
           try {
