@@ -1,6 +1,16 @@
-import { useLayoutEffect, useRef } from "react";
-import { words } from "../lib/data";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
+import { getMessages, t } from "../locales";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui";
 
 export function FolderDelete({
   lang,
@@ -17,35 +27,49 @@ export function FolderDelete({
   close: () => void;
   remove: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const label = lang === "ru" ? "Удалить список" : "Delete list";
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  const ru = lang === "ru";
+  const m = getMessages(lang);
+  const label = m.deleteList;
+
   return (
-    <dialog
-      ref={ref}
-      className="folderDelete"
-      aria-label={label}
-      aria-describedby="folder-delete-path"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <h2>{label}</h2>
-      <p id="folder-delete-path">{path}</p>
-      {issue && <p role="alert">{issue}</p>}
-      <footer>
-        <button autoFocus disabled={busy} onClick={close}>
-          {words[lang][26]}
-        </button>
-        <button disabled={busy || !!issue} onClick={remove}>
-          {label}
-        </button>
-      </footer>
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && !busy && close()}>
+      <DialogContent
+        className="folderDelete max-w-[400px]"
+        hideClose
+        aria-label={label}
+        onEscapeKeyDown={(e) => {
+          if (busy) e.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Trash2 className="w-4 h-4 text-[var(--ui-danger)]" />
+            <span>{label}</span>
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody className="gap-3">
+          <DialogDescription>
+            {t(ru, "deleteListConfirm", { name: path })}
+          </DialogDescription>
+          {issue && (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-[var(--ui-danger)]/30 bg-[var(--ui-danger-soft)] px-3 py-2 text-[12.5px] text-[var(--ui-danger)]"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{issue}</span>
+            </p>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          <Button autoFocus variant="ghost" disabled={busy} onClick={close}>
+            {m.cancel}
+          </Button>
+          <Button variant="danger" disabled={busy || !!issue} onClick={remove}>
+            {label}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

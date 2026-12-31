@@ -1,9 +1,18 @@
-import * as Popover from "@radix-ui/react-popover";
+import { msg, type MessageKey } from "../locales";
+import {
+  MODAL_BACKDROP_CLS,
+  MODAL_DIALOG_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui";
 import { Bookmark, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Search as SavedSearch } from "../../../packages/contracts";
-import { resolveListIcon } from "../lib/list-appearance";
 import {
   getHideSmartLists,
   getSmartListMetaMap,
@@ -11,38 +20,33 @@ import {
   type SmartListMeta,
 } from "../lib/ui-state";
 import { Actions, type Point } from "./commands";
-import { ListMetaPicker } from "./list-meta-picker";
+import type { Messages } from "../locales";
+import { ListIconGlyph, ListMetaPicker } from "./list-meta-picker";
 
 type Preset = {
-  labelRu: string;
-  labelEn: string;
+  labelKey: MessageKey;
   search: SavedSearch;
 };
 
 const SMART_PRESETS: Preset[] = [
   {
-    labelRu: "Неразобранные (Входящие)",
-    labelEn: "Unsorted (Inbox)",
+    labelKey: "smartPresetUnsorted",
     search: { query: "", filter: 9, grid: false, filters: { folder: "inbox" } },
   },
   {
-    labelRu: "Все задачи",
-    labelEn: "All tasks",
+    labelKey: "smartPresetAllTasks",
     search: { query: "", filter: 31, grid: false },
   },
   {
-    labelRu: "Все заметки",
-    labelEn: "All notes",
+    labelKey: "smartPresetAllNotes",
     search: { query: "", filter: 32, grid: false },
   },
   {
-    labelRu: "С изображениями",
-    labelEn: "With images",
+    labelKey: "smartPresetImages",
     search: { query: "", filter: 9, grid: false, filters: { fileType: "image" } },
   },
   {
-    labelRu: "С PDF документами",
-    labelEn: "With PDFs",
+    labelKey: "smartPresetPdfs",
     search: { query: "", filter: 9, grid: false, filters: { fileType: "pdf" } },
   },
 ];
@@ -53,7 +57,7 @@ function smartKey(s: SavedSearch) {
 
 export function SmartListsNav({
   ru,
-  t,
+  m,
   searches,
   savedIndex,
   unpinLabel,
@@ -61,9 +65,10 @@ export function SmartListsNav({
   onOpen,
   onRemove,
   onAddPreset,
+  onHeaderContextMenu,
 }: {
   ru: boolean;
-  t: readonly string[];
+  m: Messages;
   searches: SavedSearch[];
   savedIndex: number;
   unpinLabel: string;
@@ -71,6 +76,7 @@ export function SmartListsNav({
   onOpen: (search: SavedSearch) => void;
   onRemove: (index: number) => void;
   onAddPreset?: (search: SavedSearch) => void;
+  onHeaderContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<{
@@ -122,44 +128,42 @@ export function SmartListsNav({
 
   return (
     <>
-      <h4>
-        {ru ? "Умные списки" : "Smart lists"}
+      <h4 onContextMenu={onHeaderContextMenu}>
+        {msg(ru).sidebarSmartLists}
         {onAddPreset && (
-          <Popover.Root open={open} onOpenChange={setOpen}>
-            <Popover.Trigger asChild>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
               <button
                 type="button"
-                title={ru ? "Добавить умный список" : "Add smart list"}
+                title={msg(ru).sidebarAddSmartList}
               >
                 <Plus />
               </button>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content
-                className="folderPickerMenu"
+            </PopoverTrigger>
+            <PopoverContent
+                className={PICKER_MENU_CLS}
                 side="right"
                 align="start"
                 sideOffset={6}
               >
-                <div className="folderPickerList">
+                <div className={PICKER_LIST_CLS}>
                   {SMART_PRESETS.map((preset) => (
                     <button
-                      key={preset.labelEn}
+                      key={preset.labelKey}
                       type="button"
-                      className="folderPickerItem"
+                      className={PICKER_ITEM_CLS}
                       onClick={() => {
                         onAddPreset(preset.search);
                         setOpen(false);
                       }}
                     >
                       <Bookmark />
-                      <span>{ru ? preset.labelRu : preset.labelEn}</span>
+                      <span>{m[preset.labelKey]}</span>
                     </button>
                   ))}
                 </div>
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover.Root>
+            </PopoverContent>
+          </Popover>
         )}
       </h4>
       {searches.map((s, i) => {
@@ -167,10 +171,17 @@ export function SmartListsNav({
         const meta = metaMap[key] ?? {};
         const fallback = searchLabel(s);
         const label = meta.name || fallback;
-        const Icon = meta.icon ? resolveListIcon(meta.icon) : Search;
         return (
           <div
             key={i}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "copyMove";
+              e.dataTransfer.setData(
+                "application/x-storage-sidebar-item",
+                JSON.stringify({ kind: "smart", id: key }),
+              );
+            }}
             className={"folder " + (savedIndex === i ? "active" : "")}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -184,9 +195,17 @@ export function SmartListsNav({
             }}
           >
             <button title={label} onClick={() => onOpen(s)}>
-              <Icon style={meta.color ? { color: meta.color } : undefined} />
+              <ListIconGlyph
+                icon={meta.icon}
+                color={meta.color}
+                fallback={Search}
+              />
               <span>{label}</span>
-              {s.filter !== 9 && !meta.name && <small>{t[s.filter]}</small>}
+              {s.filter !== 9 && !meta.name && (
+                <small>
+                  {s.filter === 31 ? m.task : s.filter === 32 ? m.note : s.filter === 33 ? m.file : m.all}
+                </small>
+              )}
             </button>
           </div>
         );
@@ -200,7 +219,7 @@ export function SmartListsNav({
           actions={[
             {
               icon: Pencil,
-              label: ru ? "Редактировать список" : "Edit list",
+              label: msg(ru).sidebarEditList,
               run: () => {
                 const current = metaMap[menu.key] ?? {};
                 setClosing(false);
@@ -229,7 +248,7 @@ export function SmartListsNav({
       {editing &&
         createPortal(
           <div
-            className={"folderModalBackdrop" + (closing ? " closing" : "")}
+            className={MODAL_BACKDROP_CLS + (closing ? " closing" : "")}
             onClick={(e) => {
               if (e.target === e.currentTarget) closeEditor();
             }}
@@ -241,13 +260,13 @@ export function SmartListsNav({
             }}
           >
             <div
-              className="folderModalDialog"
+              className={MODAL_DIALOG_CLS}
               role="dialog"
               aria-modal
-              aria-label={ru ? "Редактировать умный список" : "Edit smart list"}
+              aria-label={msg(ru).sidebarEditSmartList}
             >
               <header>
-                <b>{ru ? "Редактировать умный список" : "Edit smart list"}</b>
+                <b>{msg(ru).sidebarEditSmartList}</b>
                 <button type="button" onClick={closeEditor}>
                   <X />
                 </button>
@@ -282,10 +301,10 @@ export function SmartListsNav({
                 />
                 <div className="actions">
                   <button type="button" onClick={closeEditor}>
-                    {ru ? "Отмена" : "Cancel"}
+                    {msg(ru).cancel}
                   </button>
                   <button type="submit" className="primary">
-                    {ru ? "Сохранить" : "Save"}
+                    {msg(ru).save}
                   </button>
                 </div>
               </form>

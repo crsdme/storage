@@ -10,6 +10,9 @@ import { all } from "./library-schema";
 import { readAgentAccess, setAgentAccess } from "./agent-access";
 import { countPendingProposals } from "./agent-proposals";
 import { logFocusSession, readFocus, setFocusConfig } from "./focus";
+import { readLibrarySchema, saveLibrarySchema } from "./schema";
+import { readListViews, saveListViews } from "./list-views";
+import { readSidebarConfig, saveSidebarConfig } from "./sidebar";
 import {
   readCardOrder,
   readFolderOrder,
@@ -72,10 +75,24 @@ export async function snapshot(tx: Transaction, rev: number, base?: number) {
   const language =
     (await all(tx, "select value from preferences where key='language'"))[0]
       ?.value || "en";
+  const appThemeRow = (
+    await all(tx, "select value from preferences where key='appTheme'")
+  )[0];
   return {
     language,
     boardLayout: await boardLayout(tx),
     fileLayout: await fileLayout(tx),
+    schema: await readLibrarySchema(tx),
+    listViews: await readListViews(tx),
+    sidebarConfig: await readSidebarConfig(tx),
+    appTheme: (() => {
+      try {
+        const parsed = JSON.parse(appThemeRow?.value || "null");
+        return parsed && typeof parsed === "object" ? parsed : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
     focus: await readFocus(tx),
     agentAccess: await readAgentAccess(tx),
     pendingProposals: await countPendingProposals(tx),
@@ -311,6 +328,41 @@ export async function runPreferenceOp(
       [JSON.stringify(layout)],
     );
     return { boardLayout: layout };
+  }
+  if (op === "getSchema") {
+    return { schema: await readLibrarySchema(tx) };
+  }
+  if (op === "saveSchema") {
+    return { schema: await saveLibrarySchema(tx, arg.schema) };
+  }
+  if (op === "saveListViews") {
+    return { listViews: await saveListViews(tx, arg) };
+  }
+  if (op === "saveSidebarConfig") {
+    return { sidebarConfig: await saveSidebarConfig(tx, arg.config) };
+  }
+  if (op === "saveTheme") {
+    const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i).optional();
+    const appTheme = z
+      .object({
+        preset: z
+          .enum(["black", "graphite", "midnight", "forest", "espresso", "light"])
+          .optional(),
+        custom: z
+          .object({
+            bg: hexColor,
+            sidebar: hexColor,
+            surface: hexColor,
+            accent: hexColor,
+          })
+          .optional(),
+      })
+      .parse(arg.theme ?? {});
+    await tx.query(
+      "insert into preferences values ('appTheme',$1) on conflict(key) do update set value=excluded.value",
+      [JSON.stringify(appTheme)],
+    );
+    return { appTheme };
   }
   return undefined;
 }

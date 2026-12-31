@@ -3,6 +3,8 @@ import type { Card } from "../../packages/contracts";
 import { z } from "zod";
 import { findCards } from "./search-cards";
 import { buildDigest } from "./digest";
+import { readLibrarySchema } from "./schema";
+import { readListViews } from "./list-views";
 import { all, deletedCard, id, idOfEvent } from "./library-schema";
 import {
   assertAgentAccess,
@@ -44,6 +46,16 @@ export async function runQueryOp(
   }
   if (op === "digest") {
     return buildDigest(tx, arg, isAgent);
+  }
+  if (op === "schema") {
+    const schema = await readLibrarySchema(tx);
+    const allViews = await readListViews(tx);
+    if (!isAgent) return { schema, listViews: allViews };
+    const allowed = new Set(await getReadableAgentFolders(tx));
+    const listViews = Object.fromEntries(
+      Object.entries(allViews).filter(([folder]) => allowed.has(folder)),
+    );
+    return { schema, listViews };
   }
   if (op === "search" || op === "searchCards") {
     const allowed =

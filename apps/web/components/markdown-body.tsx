@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { memo, useState, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import type { Card } from "../../../packages/contracts";
@@ -35,7 +36,7 @@ function MarkdownLink({
     return (
       <button
         type="button"
-        className="wikiLink"
+        className="inline py-px px-[5px] rounded-[5px] bg-accent-soft text-accent font-inherit cursor-pointer hover:opacity-85 hover:underline"
         onClick={() => onOpenCard(target)}
       >
         {children}
@@ -59,7 +60,7 @@ function MarkdownLink({
       </a>
       {failed && (
         <small role="status">
-          {ru ? "Не удалось открыть ссылку." : "Could not open the link."}
+          {msg(ru).cardsCouldNotOpenThe}
         </small>
       )}
     </>
@@ -84,7 +85,7 @@ export const MarkdownBody = memo(function MarkdownBody({
       ? rewriteWikiLinksForMarkdown(text, cards, currentCardId)
       : text;
   return (
-    <div className="markdownBody">
+    <div className="min-w-0 [overflow-wrap:anywhere] leading-normal [&_p]:my-2 [&_p]:whitespace-normal [&_h1]:mt-3 [&_h1]:mb-1.5 [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h4]:mt-3 [&_h4]:mb-1.5 [&_h5]:mt-3 [&_h5]:mb-1.5 [&_h6]:mt-3 [&_h6]:mb-1.5 [&_ul]:ps-6 [&_ol]:ps-6 [&_pre]:overflow-x-auto [&_pre]:p-2 [&_pre]:border [&_pre]:border-edge [&_pre]:rounded-md [&_blockquote]:mx-0 [&_blockquote]:ps-3 [&_blockquote]:border-s-2 [&_blockquote]:border-edge [&_a]:text-[#a8c1ff] [&_a]:underline">
       <Markdown
         skipHtml
         urlTransform={safeUrl}

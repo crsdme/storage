@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { ChevronRight, File, Folder, X } from "lucide-react";
 import type { MouseEvent, MutableRefObject } from "react";
 import type { Card, FileLayout } from "../../../../packages/contracts";
@@ -10,6 +11,7 @@ import {
   type FileSelection,
 } from "./file-selection";
 import { Choice } from "../../components/inputs";
+import { MODAL_BACKDROP_CLS, MODAL_DIALOG_CLS, PROP_ROW_CLS } from "../../components/ui";
 
 export type FileEntry = {
   card: Card;
@@ -25,13 +27,12 @@ export type FolderDraft = {
 };
 
 function folderCountLabel(count: number, ru: boolean): string {
-  if (!ru) return count === 1 ? "1 file" : `${count} files`;
   const mod10 = count % 10;
   const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} файл`;
+  if (mod10 === 1 && mod100 !== 11) return t(ru, "fileCountOne", { count });
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
-    return `${count} файла`;
-  return `${count} файлов`;
+    return t(ru, "fileCountFew", { count });
+  return t(ru, "fileCountMany", { count });
 }
 
 export function FileFolderForm({
@@ -54,24 +55,24 @@ export function FileFolderForm({
   onCancel: () => void;
 }) {
   const title = editor.id
-    ? ru ? "Переименовать папку" : "Edit folder"
-    : ru ? "Новая папка" : "New folder";
+    ? msg(ru).sidebarEditFolder
+    : msg(ru).filesNewFolder;
   return (
     <div
-      className="folderModalBackdrop"
+      className={MODAL_BACKDROP_CLS}
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
       <div
-        className="folderModalDialog"
+        className={MODAL_DIALOG_CLS}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
         <header>
           <b>{title}</b>
-          <button type="button" disabled={busy} onClick={onCancel} aria-label={ru ? "Закрыть" : "Close"}>
+          <button type="button" disabled={busy} onClick={onCancel} aria-label={msg(ru).close}>
             <X />
           </button>
         </header>
@@ -91,16 +92,16 @@ export function FileFolderForm({
           <input
             className="itemTitle"
             autoFocus
-            aria-label={ru ? "Название папки файлов" : "File folder name"}
-            placeholder={ru ? "Название папки" : "Folder name"}
+            aria-label={msg(ru).sidebarFileFolderName}
+            placeholder={msg(ru).sidebarFolderName}
             maxLength={80}
             value={editor.name}
             onChange={(e) => onChange({ ...editor, name: e.target.value })}
           />
-          <div className="prop">
-            <span>{ru ? "Родительская папка" : "Parent folder"}</span>
+          <div className={PROP_ROW_CLS}>
+            <span>{msg(ru).sidebarParentFolder}</span>
             <Choice
-              label={ru ? "Родительская папка" : "Parent folder"}
+              label={msg(ru).sidebarParentFolder}
               folder
               align="end"
               options={options}
@@ -110,10 +111,10 @@ export function FileFolderForm({
           </div>
           <div className="actions">
             <button type="button" disabled={busy} onClick={onCancel}>
-              {ru ? "Отмена" : "Cancel"}
+              {msg(ru).cancel}
             </button>
             <button className="primary" disabled={lock || !editor.name.trim()}>
-              {ru ? "Сохранить" : "Save"}
+              {msg(ru).save}
             </button>
           </div>
         </form>
@@ -237,14 +238,17 @@ export function FileTilesGrid({
   );
   if (!folders.length && !entries.length) return null;
   return (
-    <div className="fileTiles">
+    <div className="fileTiles grid grid-cols-[repeat(auto-fill,minmax(min(155px,100%),1fr))] gap-2.5 [&>div]:min-w-0 [&>div]:bg-surface [&>div]:border [&>div]:border-edge [&>div]:rounded-[11px] [&>div]:p-[5px] [&>div>button:first-child]:block [&>div>button:first-child]:w-full [&>div>button:first-child]:cursor-grab [&>div>button:first-child]:text-left [&>div>button:first-child>span]:grid [&>div>button:first-child>span]:place-items-center [&>div>button:first-child>span]:aspect-[16/10] [&>div>button:first-child>span]:w-full [&>div>button:first-child>span]:bg-subtle [&>div>button:first-child>span]:rounded-[7px] [&>div>button:first-child>span]:mb-2 [&>div>button:first-child>span]:overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:rounded-[inherit] [&_img]:pointer-events-none [&>div>button:first-child_svg]:w-7 [&>div>button:first-child_svg]:h-7 [&>div>button:first-child_svg]:text-[#8096bc] [&_strong]:block [&_strong]:truncate [&_small]:block [&_small]:truncate [&_small]:text-muted [&_small]:mt-[3px]">
       {folders.map((folder) => {
         const count = counts.get(folder.id) ?? 0;
         return (
           <div
             key={`folder:${folder.id}`}
             data-file-folder-id={folder.id}
-            className={`fileTileFolder${over === folder.id ? " dropHere" : ""}`}
+            className={
+              "fileTileFolder relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
+              (over === folder.id ? "bg-accent-soft border-accent/60" : "")
+            }
             draggable={!lock}
             onDragStart={(e) => {
               draggedFolder.current = folder;
@@ -287,11 +291,11 @@ export function FileTilesGrid({
               onClick={() => onSelectFolder(folder.id)}
             >
               <span>
-                <Folder />
+                <Folder className="!w-[34px] !h-[34px] text-[#91aedb]" />
               </span>
               <strong title={folder.name}>{folder.name}</strong>
-              <div className="fileTileMeta">
-                <small>{folderCountLabel(count, ru)}</small>
+              <div className="flex items-center justify-between gap-1.5 mt-[3px] min-w-0">
+                <small className="!mt-0 min-w-0">{folderCountLabel(count, ru)}</small>
               </div>
             </button>
           </div>
@@ -305,7 +309,10 @@ export function FileTilesGrid({
           <div
             key={key}
             data-file-key={key}
-            className={selected ? "selected" : undefined}
+            className={
+              "relative [content-visibility:auto] [contain-intrinsic-size:0_175px] transition-colors hover:border-edge-strong " +
+              (selected ? "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--blue)]" : "")
+            }
             draggable={!lock}
             onDragStart={(e) => {
               dragged.current =
@@ -365,14 +372,14 @@ export function FileTilesGrid({
               </span>
               <strong title={file.name}>{file.name}</strong>
               {(card.name !== file.name || hasKnownSize(file.size)) && (
-                <div className="fileTileMeta">
+                <div className="flex items-center justify-between gap-1.5 mt-[3px] min-w-0">
                   {card.name !== file.name ? (
-                    <small title={card.name}>{card.name}</small>
+                    <small className="!mt-0 min-w-0" title={card.name}>{card.name}</small>
                   ) : (
                     <span />
                   )}
                   {hasKnownSize(file.size) && (
-                    <small className="fileTileSize">
+                    <small className="!mt-0 shrink-0 tabular-nums">
                       {formatFileSize(file.size, ru)}
                     </small>
                   )}

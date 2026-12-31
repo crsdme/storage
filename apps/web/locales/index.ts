@@ -1,103 +1,61 @@
 import type { Language } from "../../../packages/contracts";
-import { en, type Messages } from "./en";
+import { en, type MessageKey, type Messages } from "./en";
 import { ru } from "./ru";
 
-export type { Messages };
+export type { MessageKey, Messages };
 export const locales: Record<Language, Messages> = { en, ru };
-export const getMessages = (lang: Language): Messages => locales[lang];
+export const toLang = (lang: Language | boolean): Language =>
+  lang === true || lang === "ru" ? "ru" : "en";
+export const getMessages = (lang: Language | boolean): Messages =>
+  locales[toLang(lang)];
+export const msg = getMessages;
+export const getIntlLocale = (lang: Language | boolean): string =>
+  toLang(lang) === "ru" ? "ru-RU" : "en-US";
 
-const orderedKeys: (keyof Messages)[] = [
-  "inbox",
-  "today",
-  "important",
-  "tasks",
-  "files",
-  "activity",
-  "folders",
-  "settings",
-  "search",
-  "all",
-  "notes",
-  "pinned",
-  "otherItems",
-  "addTo",
-  "newFolder",
-  "language",
-  "general",
-  "localPrototype",
-  "folder",
-  "type",
-  "createdBy",
-  "dueDate",
-  "attachments",
-  "description",
-  "descriptionPlaceholder",
-  "save",
-  "cancel",
-  "delete",
-  "undo",
-  "empty",
-  "searchAllFolders",
-  "task",
-  "note",
-  "file",
-  "you",
-  "newItem",
-  "title",
-  "name",
-  "demoNotice",
-  "resetDemo",
-  "resetDemoConfirm",
-  "addFiles",
-  "remove",
-  "saveChanges",
-  "close",
-  "pin",
-  "unpin",
-  "create",
-  "renameFolder",
-  "edited",
-  "added",
-  "deleted",
-  "modified",
-  "download",
-  "chooseFiles",
-  "done",
-  "overdue",
-  "saveFailed",
-  "noActivity",
-  "items",
-  "newButton",
-  "toggleSidebar",
-  "edit",
-  "searchResults",
-  "local",
-  "addTitle",
-  "demoFileLimit",
-  "newerChanges",
-  "undoLast",
-  "restored",
-  "earlier",
-  "noDueDate",
-  "previous",
-  "next",
-  "openDetails",
-  "removeAttachment",
-  "newSubfolder",
-  "parentFolder",
-  "none",
-  "folderExists",
-  "undoLatestOnly",
-  "demoStorageOnly",
-  "calendar",
-  "reminder",
-  "invalidLocalTime",
-  "windowsAlertHint",
-  "demoAlertsUnavailable",
-];
+export function formatMessage(
+  template: string,
+  params?: Record<string, string | number>,
+): string {
+  if (!params) return template;
+  return template.replace(/\{(\w+)\}/g, (_, k: string) =>
+    params[k] !== undefined ? String(params[k]) : `{${k}}`,
+  );
+}
 
-// Legacy indexed view backed by typed locale dictionaries.
-export const words: Record<Language, string[]> = {
-  en: orderedKeys.map((k) => en[k]),
-  ru: orderedKeys.map((k) => ru[k]),
-};
+export function t(
+  lang: Language | boolean,
+  key: MessageKey,
+  params?: Record<string, string | number>,
+): string {
+  return formatMessage(getMessages(lang)[key], params);
+}
+
+export function cardTypeLabel(lang: Language, type: number): string {
+  const m = locales[lang];
+  if (type === 31) return m.task;
+  if (type === 32) return m.note;
+  if (type === 33) return m.file;
+  return m.items;
+}
+
+export function eventActionLabel(lang: Language, action: number): string {
+  const m = locales[lang];
+  if (action === 49) return m.edited;
+  if (action === 50) return m.added;
+  if (action === 51) return m.deleted;
+  return m.edited;
+}
+
+export function groupLabel(lang: Language, id: number): string {
+  const m = locales[lang];
+  switch (id) {
+    case 1: return m.today;
+    case 11: return m.pinned;
+    case 12: return m.otherItems;
+    case 56: return m.done;
+    case 57: return m.overdue;
+    case 70: return m.earlier;
+    case 71: return m.noDueDate;
+    default: return m.items;
+  }
+}

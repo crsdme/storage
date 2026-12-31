@@ -1,76 +1,82 @@
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 import type { DesktopBridge } from "../../packages/contracts";
+import { IPC, type SnapBridge } from "../../packages/contracts/ipc";
+
 const desktop: DesktopBridge = {
-  checkUpdate: () => ipcRenderer.invoke("storage:update", "check"),
+  checkUpdate: () => ipcRenderer.invoke(IPC.update, "check"),
   installUpdate: (version) =>
-    ipcRenderer.invoke("storage:update", "install", version),
-  openUpdates: () => ipcRenderer.invoke("storage:update", "folder"),
-  readSettings: () => ipcRenderer.invoke("storage:settings"),
+    ipcRenderer.invoke(IPC.update, "install", version),
+  openUpdates: () => ipcRenderer.invoke(IPC.update, "folder"),
+  readSettings: () => ipcRenderer.invoke(IPC.settings),
   chooseLibrary: (transfer) =>
-    ipcRenderer.invoke("storage:choose-library", transfer),
-  chooseWorkspace: (reset) => ipcRenderer.invoke("storage:workspace", reset),
+    ipcRenderer.invoke(IPC.chooseLibrary, transfer),
+  chooseWorkspace: (reset) => ipcRenderer.invoke(IPC.workspace, reset),
   chooseFileExportDir: (reset) =>
-    ipcRenderer.invoke("storage:file-export-dir", reset),
-  chooseInboxDir: () => ipcRenderer.invoke("storage:inbox-dir"),
-  runFileExport: () => ipcRenderer.invoke("storage:file-export-run"),
-  createBackup: () => ipcRenderer.invoke("storage:backup"),
+    ipcRenderer.invoke(IPC.fileExportDir, reset),
+  chooseInboxDir: () => ipcRenderer.invoke(IPC.inboxDir),
+  runFileExport: () => ipcRenderer.invoke(IPC.fileExportRun),
+  createBackup: () => ipcRenderer.invoke(IPC.backup),
   chooseAutoBackupDir: (reset) =>
-    ipcRenderer.invoke("storage:auto-backup-dir", reset),
+    ipcRenderer.invoke(IPC.autoBackupDir, reset),
   setAutoBackup: (patch) =>
-    ipcRenderer.invoke("storage:auto-backup-set", patch),
-  runAutoBackupNow: () => ipcRenderer.invoke("storage:auto-backup-run"),
-  checkLibrary: () => ipcRenderer.invoke("storage:check-library"),
-  resize: (side, width) => ipcRenderer.send("storage:resize", side, width),
-  setLogin: (enabled) => ipcRenderer.invoke("storage:login", enabled),
+    ipcRenderer.invoke(IPC.autoBackupSet, patch),
+  runAutoBackupNow: () => ipcRenderer.invoke(IPC.autoBackupRun),
+  checkLibrary: () => ipcRenderer.invoke(IPC.checkLibrary),
+  resize: (side, width) => ipcRenderer.send(IPC.resize, side, width),
+  setLogin: (enabled) => ipcRenderer.invoke(IPC.login, enabled),
   setQuickCapture: (patch) =>
-    ipcRenderer.invoke("storage:quick-capture", patch),
+    ipcRenderer.invoke(IPC.quickCapture, patch),
   version: process.versions.electron,
-  setDirty: (value) => ipcRenderer.send("storage:editing", value),
-  setLocale: (lang) => ipcRenderer.send("storage:language", lang),
+  setDirty: (value) => ipcRenderer.send(IPC.editing, value),
+  setLocale: (lang) => ipcRenderer.send(IPC.language, lang),
   onOpenSettings: (open) => {
     const listener = () => open();
-    ipcRenderer.on("storage:open-settings", listener);
-    return () => ipcRenderer.removeListener("storage:open-settings", listener);
+    ipcRenderer.on(IPC.openSettings, listener);
+    return () => ipcRenderer.removeListener(IPC.openSettings, listener);
   },
   onQuickCapture: (open) => {
     const listener = (
       _e: unknown,
       draft?: { text?: string; kind?: "note" | "task"; files?: unknown[] },
     ) => open(draft as Parameters<typeof open>[0]);
-    ipcRenderer.on("storage:quick-capture", listener);
+    ipcRenderer.on(IPC.quickCapture, listener);
     return () =>
-      ipcRenderer.removeListener("storage:quick-capture", listener);
+      ipcRenderer.removeListener(IPC.quickCapture, listener);
   },
   onUpdateProgress: (cb) => {
     const listener = (_e: unknown, percent: number | null) => cb(percent);
-    ipcRenderer.on("storage:update-progress", listener);
+    ipcRenderer.on(IPC.updateProgress, listener);
     return () =>
-      ipcRenderer.removeListener("storage:update-progress", listener);
+      ipcRenderer.removeListener(IPC.updateProgress, listener);
   },
-  openExternal: (href) => ipcRenderer.invoke("storage:open-external", href),
-  copyImage: (png) => ipcRenderer.invoke("storage:copy-image", png),
-  copyText: (text) => ipcRenderer.send("storage:copy-text", text),
-  notify: (title, body) => ipcRenderer.send("storage:notify", title, body),
+  openExternal: (href) => ipcRenderer.invoke(IPC.openExternal, href),
+  openPath: (target) => ipcRenderer.invoke(IPC.openPath, target),
+  chooseLocalPath: (kind) =>
+    ipcRenderer.invoke(IPC.chooseLocalPath, kind),
+  copyImage: (png) => ipcRenderer.invoke(IPC.copyImage, png),
+  copyText: (text) => ipcRenderer.send(IPC.copyText, text),
+  notify: (title, body) => ipcRenderer.send(IPC.notify, title, body),
 };
+
+const snap: SnapBridge = {
+  submit: (payload) => ipcRenderer.invoke(IPC.snapSubmit, payload),
+  captureScreen: () => ipcRenderer.invoke(IPC.snapCapture),
+  close: () => ipcRenderer.invoke(IPC.snapClose),
+  openMain: (payload) => ipcRenderer.invoke(IPC.snapOpenMain, payload),
+  onShown: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on(IPC.snapShown, listener);
+    return () => ipcRenderer.removeListener(IPC.snapShown, listener);
+  },
+  onClosing: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on(IPC.snapClosing, listener);
+    return () => ipcRenderer.removeListener(IPC.snapClosing, listener);
+  },
+};
+
 contextBridge.exposeInMainWorld("storageDesktop", desktop);
-contextBridge.exposeInMainWorld("storageSnap", {
-  submit: (payload: unknown) =>
-    ipcRenderer.invoke("storage:snap-submit", payload),
-  captureScreen: () => ipcRenderer.invoke("storage:snap-capture"),
-  close: () => ipcRenderer.invoke("storage:snap-close"),
-  openMain: (payload?: unknown) =>
-    ipcRenderer.invoke("storage:snap-open-main", payload),
-  onShown: (cb: () => void) => {
-    const listener = () => cb();
-    ipcRenderer.on("storage:snap-shown", listener);
-    return () => ipcRenderer.removeListener("storage:snap-shown", listener);
-  },
-  onClosing: (cb: () => void) => {
-    const listener = () => cb();
-    ipcRenderer.on("storage:snap-closing", listener);
-    return () => ipcRenderer.removeListener("storage:snap-closing", listener);
-  },
-});
-ipcRenderer.on("storage:trim-memory", () => {
+contextBridge.exposeInMainWorld("storageSnap", snap);
+ipcRenderer.on(IPC.trimMemory, () => {
   webFrame.clearCache();
 });

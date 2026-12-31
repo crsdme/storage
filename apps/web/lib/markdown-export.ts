@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import type { Card } from "../../../packages/contracts";
 import { colorName, repeatName } from "./labels";
 
@@ -34,30 +35,24 @@ export function exportMarkdown(
   function field(label: string, value?: string) {
     if (value) lines.push("- **" + label + "** · " + literal(value));
   }
-  field(ru ? "Папка" : "Folder", folder);
+  field(msg(ru).sidebarFolder, folder);
   if (card.type === 31) {
     field(
-      ru ? "Статус" : "Status",
+      msg(ru).viewsStatus,
       card.done
-        ? ru
-          ? "Готово"
-          : "Done"
+        ? msg(ru).done
         : card.inProgress
-          ? ru
-            ? "В работе"
-            : "In progress"
-          : ru
-            ? "К выполнению"
-            : "To do",
+          ? msg(ru).viewsInProgress
+          : msg(ru).viewsToDo,
     );
-    field(ru ? "Срок" : "Due", card.due);
+    field(msg(ru).viewsDue, card.due);
     if (card.repeat)
-      field(ru ? "Повтор" : "Repeat", repeatName(card.repeat, ru));
+      field(msg(ru).cardsRepeat, repeatName(card.repeat, ru));
   }
-  field(ru ? "Напоминание" : "Reminder", card.remind);
-  field(ru ? "Теги" : "Tags", card.tags?.join(", "));
+  field(msg(ru).reminder, card.remind);
+  field(msg(ru).cardsTags, card.tags?.join(", "));
   if (card.color)
-    field(ru ? "Цвет метки" : "Label color", colorName(card.color, ru));
+    field(msg(ru).cardsLabelColor, colorName(card.color, ru));
   if (card.body)
     lines.push(
       "",
@@ -69,19 +64,19 @@ export function exportMarkdown(
     if (entries.length) lines.push("", "## " + heading, "", ...entries);
   }
   section(
-    ru ? "Шаги" : "Steps",
+    msg(ru).cardsSteps,
     (card.steps ?? []).map(
       (step) => "- [" + (step.done ? "x" : " ") + "] " + literal(step.name),
     ),
   );
   section(
-    ru ? "Вложения" : "Attachments",
+    msg(ru).attachments,
     card.files.map((file) => "- " + literal(file.name)),
   );
   if (card.linkedIds?.length) {
     const linked = new Set(card.linkedIds);
     section(
-      ru ? "Связанные карточки" : "Linked cards",
+      msg(ru).cardsLinkedCards,
       cards
         .filter((item) => linked.has(item.id))
         .map((item) => "- " + literal(item.name)),

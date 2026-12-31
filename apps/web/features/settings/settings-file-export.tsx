@@ -2,7 +2,8 @@ import { FolderOpen, FolderSync } from "lucide-react";
 import { useState } from "react";
 import type { FileExportReport, Language } from "../../../../packages/contracts";
 import type { useDesktop } from "../../components/desktop";
-import { getMessages } from "../../locales";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath } from "./settings-ui";
+import { getMessages, t } from "../../locales";
 
 export function SettingsFileExport({
   lang,
@@ -54,16 +55,16 @@ export function SettingsFileExport({
   }
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <FolderSync />
           {m.fileExportTitle}
         </h4>
         <small>{m.fileExportHint}</small>
-      </div>
-      <div className="settingPath">{dir || m.fileExportNone}</div>
-      <div className="settingCardActions">
+      </SettingCardHead>
+      <SettingPath>{dir || m.fileExportNone}</SettingPath>
+      <SettingActions>
         <button disabled={busy || running} onClick={() => void choose(false)}>
           <FolderOpen />
           {dir ? m.fileExportChange : m.fileExportChoose}
@@ -85,16 +86,19 @@ export function SettingsFileExport({
             </button>
           </>
         )}
-      </div>
+      </SettingActions>
       {report && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.fileExportDone} ·{" "}
-          {ru
-            ? `${report.files} файлов (${report.written} обновлено, ${report.unchanged} без изменений), ${report.folders} папок`
-            : `${report.files} files (${report.written} written, ${report.unchanged} unchanged), ${report.folders} folders`}
+          {t(ru, "fileExportReport", {
+            files: report.files,
+            written: report.written,
+            unchanged: report.unchanged,
+            folders: report.folders,
+          })}
         </small>
       )}
       {error && <p role="alert">{error}</p>}
-    </section>
+    </SettingCard>
   );
 }

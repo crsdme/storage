@@ -8,7 +8,6 @@ import {
   Paperclip,
   Pin,
   SquareCheckBig,
-  Star,
 } from "lucide-react";
 import type {
   Attachment,
@@ -19,55 +18,16 @@ import type {
 } from "../../../../packages/contracts";
 import { day } from "../../lib/data";
 import { stripWikiBrackets } from "../../lib/wiki-links";
-import { types } from "./editor-form";
 import { AttachmentImage, canPreview } from "../files/attachment-gallery";
-import { TodayFocus } from "./today-focus";
+import { CardMark, CardStar } from "./card-mark";
+export { CardMark, CardStar } from "./card-mark";
 import { ColorDot } from "../../components/color-label";
 import { useProgressiveSlice } from "../../hooks/use-progressive-slice";
 import type { useCardSelection } from "./card-selection";
 import type { useLibraryDrag } from "../../hooks/library-drag";
+import { msg, cardTypeLabel, groupLabel, type Messages } from "../../locales";
+import { VirtualList } from "../../components/ui";
 import type { PopupState } from "../../components/app-popup";
-
-export function CardMark({
-  card,
-  doneTitle,
-  onToggleDone,
-}: {
-  card: Card;
-  doneTitle: string;
-  onToggleDone: () => void;
-}) {
-  if (card.type === 31) {
-    return (
-      <input
-        type="checkbox"
-        className="taskCheck"
-        checked={card.done}
-        title={doneTitle}
-        aria-label={doneTitle}
-        onChange={onToggleDone}
-      />
-    );
-  }
-  const Icon = types[card.type];
-  return <Icon className={"type" + card.type} />;
-}
-
-export function CardStar({
-  card,
-  starTitle,
-  onToggleStar,
-}: {
-  card: Card;
-  starTitle: string;
-  onToggleStar: () => void;
-}) {
-  return (
-    <button title={starTitle} onClick={onToggleStar}>
-      <Star className={card.star ? "gold" : ""} />
-    </button>
-  );
-}
 
 export function CardListView({
   groups,
@@ -77,7 +37,7 @@ export function CardListView({
   prefs,
   lang,
   ru,
-  t,
+  m,
   searching,
   current,
   view,
@@ -107,7 +67,7 @@ export function CardListView({
   prefs: Preferences;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   searching: boolean;
   current: unknown;
   view: string;
@@ -145,7 +105,7 @@ export function CardListView({
   function rowInfo(x: Card) {
     const fields: React.ReactNode[] = [];
     if (visibleField(x, "folder"))
-      fields.push(searching || !current ? folderName(x.folder) : t[x.type]);
+      fields.push(searching || !current ? folderName(x.folder) : cardTypeLabel(lang, x.type));
     if (visibleField(x, "author") && x.author !== "You")
       fields.push(
         <>
@@ -171,7 +131,7 @@ export function CardListView({
       fields.push(
         <>
           <CalendarDays />
-          {x.due === day() ? t[1] : date(x.due + "T12:00")}
+          {x.due === day() ? m.today : date(x.due + "T12:00")}
         </>,
       );
     if (visibleField(x, "reminder") && x.remind && !x.done)
@@ -226,15 +186,15 @@ export function CardListView({
   );
   const visibleGroups = React.useMemo(() => {
     let budget = limit;
-    const out: { label: number; total: number; slice: Card[]; groupIds: Card["id"][] }[] = [];
+    const out: { label: number; total: number; slice: Card[]; full: Card[]; groupIds: Card["id"][] }[] = [];
     for (const [label, arr] of activeGroups) {
-      if (!arr.length || budget <= 0) continue;
-      const slice = arr.length > budget ? arr.slice(0, budget) : arr;
-      budget -= slice.length;
-      out.push({ label, total: arr.length, slice, groupIds: arr.map((item) => item.id) });
+      if (!arr.length || (showGrid && budget <= 0)) continue;
+      const slice = showGrid && arr.length > budget ? arr.slice(0, budget) : arr;
+      if (showGrid) budget -= slice.length;
+      out.push({ label, total: arr.length, slice, full: arr, groupIds: arr.map((item) => item.id) });
     }
     return out;
-  }, [activeGroups, limit]);
+  }, [activeGroups, limit, showGrid]);
 
   function renderRow(x: Card, label: number, groupIds: Card["id"][]) {
     return (
@@ -255,22 +215,31 @@ export function CardListView({
           )
         }
         className={
-          "row " +
-          (x.id === selectedId ? "active " : "") +
-          (selection.picked.has(x.id) ? "selected " : "") +
-          (x.done ? "done" : "")
+          "row rounded-[var(--radius)] [content-visibility:auto] [&>svg]:mx-[7px] [&>.taskCheck]:mx-[6.5px] [&>button:not(.ui-checkbox):hover]:bg-transparent [&>button:not(.entry):not(.ui-checkbox):hover]:text-fg [&>small]:whitespace-nowrap [&[draggable='true']_img]:[-webkit-user-drag:none] [&[data-drop='before']]:shadow-[inset_0_2px_0_#779cff] [&[data-drop='after']]:shadow-[inset_0_-2px_0_#779cff] [&:has(.blurb)]:min-h-[77px] " +
+          (showGrid
+            ? "flex flex-wrap items-center content-between min-w-0 h-full min-h-[188px] overflow-hidden [contain-intrinsic-size:0_188px] bg-surface border-edge mb-0 [&>small]:ml-auto " +
+              (x.id === selectedId ? "border-accent " : "")
+            : "[contain-intrinsic-size:0_58px] mb-1 ") +
+          (x.id === selectedId ? "active [&_strong]:text-fg " : "") +
+          (selection.picked.has(x.id) ? "selected !bg-[#253146] !border-[#617a9f] " : "") +
+          (x.done ? "done [&_strong]:line-through [&_strong]:text-muted" : "")
         }
       >
         <CardMark
           card={x}
-          doneTitle={t[55]}
+          doneTitle={m.done}
           onToggleDone={() => {
             setJustToggled((prev) => new Set(prev).add(x.id));
             onCommit({ ...x, done: !x.done });
           }}
         />
         <button
-          className="entry"
+          className={
+            "entry p-1 gap-3 text-fg [&>div]:min-w-0 [&_strong]:block [&_strong]:font-[550] [&_strong]:tracking-[-0.02em] [&_small]:flex [&_small]:items-center [&_small]:flex-wrap [&_small]:gap-[5px] [&_small]:mt-[5px] [&_small]:text-muted [&_small]:leading-[1.4] [&_small]:[overflow-wrap:anywhere] [&_img]:object-cover [&_img]:rounded-[5px] " +
+            (showGrid
+              ? "-order-1 flex-[0_0_100%] w-full min-h-[calc(100%-36px)] flex flex-col items-stretch justify-start gap-1 [&_img]:w-full [&_img]:h-[155px] [&_img]:aspect-[16/10] [&_img]:mb-1.5"
+              : "[&_img]:w-[68px] [&_img]:h-12")
+          }
           aria-pressed={selection.enabled ? selection.picked.has(x.id) : undefined}
           onClick={(event) => {
             if (busy) return;
@@ -289,7 +258,7 @@ export function CardListView({
               {x.name}
             </strong>
             {showingDuplicates ? (
-              <span className="blurb" title={duplicates.get(x.id)}>
+              <span className="blurb block truncate text-[13px] text-muted mt-1 tracking-[-0.01em]" title={duplicates.get(x.id)}>
                 {duplicates.get(x.id)}
               </span>
             ) : (
@@ -297,7 +266,7 @@ export function CardListView({
               visibleField(x, "description") &&
               !showGrid &&
               !prefs.compact && (
-                <span className="blurb">{stripWikiBrackets(x.body).slice(0, 150)}</span>
+                <span className="blurb block truncate text-[13px] text-muted mt-1 tracking-[-0.01em]">{stripWikiBrackets(x.body).slice(0, 150)}</span>
               )
             )}
             {rowInfo(x)}
@@ -306,9 +275,9 @@ export function CardListView({
         {visibleField(x, "modified") && <small>{when(x.time)}</small>}
         {x.pin && (
           <button
-            className="pinButton pinned"
-            title={t[46]}
-            aria-label={t[46]}
+            className="text-accent [&_svg]:fill-current"
+            title={m.unpin}
+            aria-label={m.unpin}
             onClick={() => onCommit({ ...x, pin: false })}
           >
             <Pin />
@@ -316,7 +285,7 @@ export function CardListView({
         )}
         <CardStar
           card={x}
-          starTitle={t[2]}
+          starTitle={m.important}
           onToggleStar={() => onCommit({ ...x, star: !x.star })}
         />
       </div>
@@ -325,54 +294,55 @@ export function CardListView({
 
   return (
     <>
-      {view === "today" && !searching && (
-        <TodayFocus lang={lang} ru={ru} onSelect={onSelect} onCommit={onCommit} />
-      )}
-      {visibleGroups.map(({ label, total, slice, groupIds }) => (
+      {visibleGroups.map(({ label, total, slice, full, groupIds }) => (
         <section key={label}>
           <h4>
             {label === 11 && <Pin />}
-            {t[label]} <small>{total}</small>
+            {groupLabel(lang, label)} <small>{total}</small>
           </h4>
-          <div className={showGrid ? "grid" : ""}>
-            {slice.map((x) => renderRow(x, label, groupIds))}
-          </div>
+          {showGrid ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(216px,100%),1fr))] gap-3.5 items-stretch">
+              {slice.map((x) => renderRow(x, label, groupIds))}
+            </div>
+          ) : (
+            <VirtualList
+              items={full}
+              estimateSize={56}
+              threshold={60}
+              getKey={(x) => x.id}
+              renderItem={(x) => renderRow(x, label, groupIds)}
+            />
+          )}
         </section>
       ))}
       {completedCards.length > 0 && (
-        <details className="completedSection" key={view + "-done"}>
-          <summary>
+        <details className="mt-4 group/done" key={view + "-done"}>
+          <summary className="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden py-[5px] px-2 rounded-[7px] text-muted text-[12.5px] font-medium select-none hover:bg-hover hover:text-fg [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:opacity-75 [&_small]:text-muted group-open/done:mb-1.5">
             <CheckCircle2 />
-            {ru ? "Завершённые" : "Completed"} <small>{completedCards.length}</small>
+            {msg(ru).viewsCompleted} <small>{completedCards.length}</small>
           </summary>
-          <div className={showGrid ? "grid" : ""}>
+          <div className={showGrid ? "grid grid-cols-[repeat(auto-fill,minmax(min(216px,100%),1fr))] gap-3.5 items-stretch" : ""}>
             {completedCards.map((x) =>
               renderRow(x, 59, completedCards.map((c) => c.id)),
             )}
           </div>
         </details>
       )}
-      {hasMore && <div ref={sentinelRef} className="listSentinel" aria-hidden="true" />}
+      {hasMore && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
       {!rowsCount &&
         (hasInbox &&
         !searching &&
         filter === 9 &&
         (!!current || ["inbox", "files"].includes(view)) ? (
-          <div className="capture">
+          <div className="capture flex flex-col items-center text-center pt-[clamp(20px,12vh,120px)] px-5 pb-11 rounded-[14px] mt-7 bg-transparent border-0 [&>svg]:text-muted [&>svg]:w-8 [&>svg]:h-8 [&>svg]:mb-[15px] [&_h2]:text-lg [&_p]:max-w-[350px] [&_p]:mt-[7px] [&_p]:mx-auto [&_p]:mb-[18px] [&_button]:bg-surface-2 [&_button]:py-2 [&_button]:px-3.5 [&_button]:text-[13px]">
             <FolderOpen />
-            <h2>
-              {lang === "en" ? "Drop files here" : "Перетащите файлы сюда"}
-            </h2>
-            <p>
-              {lang === "en"
-                ? "Keep related files together in one card, or start with a note."
-                : "Объедините файлы в одной карточке или начните с заметки."}
-            </p>
+            <h2>{m.dropFilesHere}</h2>
+            <p>{m.dropFilesHint}</p>
             <button
               onClick={() => document.getElementById("import-picker")?.click()}
             >
               <Paperclip />
-              {t[54]}
+              {m.chooseFiles}
             </button>
             <input
               hidden
@@ -388,10 +358,8 @@ export function CardListView({
         ) : (
           <p>
             {showingDuplicates && filter === 9
-              ? ru
-                ? "Точных дубликатов вложений нет"
-                : "No exact duplicate attachments"
-              : t[29]}
+              ? msg(ru).cardsNoExactDuplicateAttachments
+              : m.empty}
           </p>
         ))}
     </>

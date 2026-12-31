@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Attachment, Session } from "../../packages/contracts";
+import { IPC } from "../../packages/contracts";
 import { snapHtml } from "./snap-html";
 
 export type SnapOpenDraft = {
@@ -45,7 +46,7 @@ export function createSnapWindow(
   function hideAnimated() {
     if (!snapWin || snapWin.isDestroyed() || !snapWin.isVisible()) return;
     if (hideTimer) clearTimeout(hideTimer);
-    snapWin.webContents.send("storage:snap-closing");
+    snapWin.webContents.send(IPC.snapClosing);
     hideTimer = setTimeout(() => {
       hideTimer = undefined;
       if (snapWin && !snapWin.isDestroyed()) snapWin.hide();
@@ -137,10 +138,10 @@ export function createSnapWindow(
     return win;
   }
 
-  ipcMain.handle("storage:snap-close", (e) => {
+  ipcMain.handle(IPC.snapClose, (e) => {
     if (snapWin && e.sender === snapWin.webContents) hideAnimated();
   });
-  ipcMain.handle("storage:snap-open-main", async (e, payload?: SnapPayload) => {
+  ipcMain.handle(IPC.snapOpenMain, async (e, payload?: SnapPayload) => {
     if (snapWin && e.sender !== snapWin.webContents)
       throw Error("Unknown window");
     const text = String(payload?.text ?? "").trim();
@@ -155,7 +156,7 @@ export function createSnapWindow(
     hideAnimated();
     onOpenMain(text || files.length ? { text, kind, files } : undefined);
   });
-  ipcMain.handle("storage:snap-capture", async (e) => {
+  ipcMain.handle(IPC.snapCapture, async (e) => {
     if (!snapWin || e.sender !== snapWin.webContents)
       throw Error("Unknown window");
     capturing = true;
@@ -179,7 +180,7 @@ export function createSnapWindow(
       capturing = false;
     }
   });
-  ipcMain.handle("storage:snap-submit", async (e, payload: SnapPayload) => {
+  ipcMain.handle(IPC.snapSubmit, async (e, payload: SnapPayload) => {
     if (!snapWin || e.sender !== snapWin.webContents)
       throw Error("Unknown window");
     const session = getSession();
@@ -246,7 +247,7 @@ export function createSnapWindow(
       );
       win.show();
       win.focus();
-      win.webContents.send("storage:snap-shown");
+      win.webContents.send(IPC.snapShown);
     },
     dispose() {
       if (hideTimer) clearTimeout(hideTimer);

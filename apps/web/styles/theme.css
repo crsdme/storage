@@ -1,0 +1,336 @@
+/* Storage theme presets: black (default), graphite, midnight, forest, espresso, light */
+:root,
+:root[data-theme="black"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --sidebar-bg: #060607;
+  --surface: #0e0e11;
+  --surface-2: #17171b;
+  --popover-bg: #141418;
+  --input-bg: #0a0a0d;
+  --subtle-bg: rgba(255, 255, 255, 0.04);
+  --chip-bg: rgba(255, 255, 255, 0.09);
+  --edge: rgba(255, 255, 255, 0.085);
+  --edge-strong: rgba(255, 255, 255, 0.16);
+  --fg: #ececef;
+  --fg-soft: #a1a1aa;
+  --muted: #82828d;
+  --hover: rgba(255, 255, 255, 0.06);
+  --active-bg: #202024;
+  --row-hover: #101012;
+  --row-active: #19191d;
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+  --grip-hover: rgba(255, 255, 255, 0.18);
+  --grip-active: rgba(255, 255, 255, 0.32);
+  --blue: #5c8aff;
+  --checkbox-bg: #396bea;
+  --checkbox-check: #ffffff;
+  --switch-bg: #36363a;
+  --primary-bg: #366ae6;
+  --primary-fg: #ffffff;
+  --primary-hover: #497cf4;
+  --shadow-panel: -14px 0 38px rgba(0, 0, 0, 0.55);
+
+  --ui-bg: var(--bg);
+  --ui-surface: var(--popover-bg);
+  --ui-surface-2: var(--surface-2);
+  --ui-surface-hover: var(--hover);
+  --ui-border: var(--edge);
+  --ui-border-strong: var(--edge-strong);
+  --ui-fg: var(--fg);
+  --ui-muted: var(--muted);
+  --ui-accent: var(--blue);
+  --ui-accent-soft: color-mix(in srgb, var(--blue) 18%, transparent);
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(248, 113, 113, 0.14);
+  --ui-radius-sm: 6px;
+  --ui-radius: 8px;
+  --ui-radius-lg: 12px;
+  --ui-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --z-dropdown: 70;
+  --z-sheet: 80;
+  --z-dialog: 90;
+  --z-popover: 120;
+  --z-tooltip: 140;
+}
+
+:root[data-theme="graphite"],
+main.graphite {
+  --bg: #151518;
+  --sidebar-bg: #101013;
+  --surface: #1d1d22;
+  --surface-2: #26262c;
+  --popover-bg: #202026;
+  --input-bg: #131317;
+  --edge: rgba(255, 255, 255, 0.09);
+  --edge-strong: rgba(255, 255, 255, 0.17);
+  --fg: #f0f0f3;
+  --fg-soft: #a8a8b4;
+  --muted: #848490;
+  --hover: rgba(255, 255, 255, 0.065);
+  --active-bg: #2c2c34;
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --row-active: rgba(255, 255, 255, 0.085);
+  --blue: #7c9cff;
+  --checkbox-bg: #5882f2;
+  --checkbox-check: #ffffff;
+  --primary-bg: #4b78ee;
+  --primary-fg: #ffffff;
+  --primary-hover: #5e88f5;
+}
+
+:root[data-theme="midnight"] {
+  --bg: #0b101d;
+  --sidebar-bg: #070b14;
+  --surface: #11182a;
+  --surface-2: #192238;
+  --popover-bg: #141d31;
+  --input-bg: #090e1a;
+  --edge: rgba(148, 179, 255, 0.12);
+  --edge-strong: rgba(148, 179, 255, 0.22);
+  --fg: #e8eefc;
+  --fg-soft: #9fb0d0;
+  --muted: #7587aa;
+  --hover: rgba(148, 179, 255, 0.08);
+  --active-bg: rgba(96, 165, 250, 0.16);
+  --row-hover: rgba(148, 179, 255, 0.045);
+  --row-active: rgba(96, 165, 250, 0.12);
+  --blue: #60a5fa;
+  --checkbox-bg: #3b82f6;
+  --checkbox-check: #ffffff;
+  --primary-bg: #3b82f6;
+  --primary-fg: #ffffff;
+  --primary-hover: #5494fa;
+}
+
+:root[data-theme="forest"] {
+  --bg: #0c1411;
+  --sidebar-bg: #080e0c;
+  --surface: #121e19;
+  --surface-2: #1a2a23;
+  --popover-bg: #15231d;
+  --input-bg: #09100d;
+  --edge: rgba(167, 243, 208, 0.11);
+  --edge-strong: rgba(167, 243, 208, 0.2);
+  --fg: #e8f5ef;
+  --fg-soft: #9ec0b1;
+  --muted: #719485;
+  --hover: rgba(167, 243, 208, 0.075);
+  --active-bg: rgba(52, 211, 153, 0.15);
+  --row-hover: rgba(167, 243, 208, 0.045);
+  --row-active: rgba(52, 211, 153, 0.11);
+  --blue: #34d399;
+  --checkbox-bg: #059669;
+  --checkbox-check: #ffffff;
+  --primary-bg: #059669;
+  --primary-fg: #ffffff;
+  --primary-hover: #10b981;
+}
+
+:root[data-theme="espresso"] {
+  --bg: #161210;
+  --sidebar-bg: #100d0b;
+  --surface: #201a16;
+  --surface-2: #2b231e;
+  --popover-bg: #251e19;
+  --input-bg: #130f0d;
+  --edge: rgba(251, 216, 178, 0.11);
+  --edge-strong: rgba(251, 216, 178, 0.2);
+  --fg: #f5eee8;
+  --fg-soft: #bfb0a3;
+  --muted: #8f7e71;
+  --hover: rgba(251, 216, 178, 0.07);
+  --active-bg: rgba(245, 158, 11, 0.16);
+  --row-hover: rgba(251, 216, 178, 0.04);
+  --row-active: rgba(245, 158, 11, 0.11);
+  --blue: #f59e0b;
+  --checkbox-bg: #d97706;
+  --checkbox-check: #ffffff;
+  --primary-bg: #d97706;
+  --primary-fg: #ffffff;
+  --primary-hover: #e58a15;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8f9fb;
+  --sidebar-bg: #eff1f5;
+  --surface: #ffffff;
+  --surface-2: #eceef3;
+  --popover-bg: #ffffff;
+  --input-bg: #ffffff;
+  --subtle-bg: rgba(15, 23, 42, 0.04);
+  --chip-bg: rgba(15, 23, 42, 0.075);
+  --edge: rgba(15, 23, 42, 0.11);
+  --edge-strong: rgba(15, 23, 42, 0.2);
+  --fg: #111318;
+  --fg-soft: #434756;
+  --muted: #666c7c;
+  --hover: rgba(15, 23, 42, 0.055);
+  --active-bg: rgba(15, 23, 42, 0.095);
+  --row-hover: rgba(15, 23, 42, 0.038);
+  --row-active: rgba(37, 99, 235, 0.1);
+  --scroll-thumb: rgba(15, 23, 42, 0.2);
+  --scroll-thumb-hover: rgba(15, 23, 42, 0.34);
+  --grip-hover: rgba(15, 23, 42, 0.18);
+  --grip-active: rgba(15, 23, 42, 0.32);
+  --blue: #2563eb;
+  --checkbox-bg: #2563eb;
+  --checkbox-check: #ffffff;
+  --switch-bg: #cbd0dc;
+  --primary-bg: #2563eb;
+  --primary-fg: #ffffff;
+  --primary-hover: #1d4ed8;
+  --ui-danger: #dc2626;
+  --ui-danger-soft: rgba(220, 38, 38, 0.1);
+  --shadow-panel: -10px 0 30px rgba(15, 23, 42, 0.12);
+  --ui-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+/* Theme customizer in Settings -> Appearance */
+.themeCustomCard {
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+.themeCustomHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.themeCustomReset {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  color: var(--fg-soft);
+}
+.themeCustomReset:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.themeCustomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.themeColorField {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.themeColorField > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.themeColorInputRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* shadcn HexColorPicker */
+.ui-hex-trigger {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border-radius: 6px;
+  border: 1px solid var(--edge-strong);
+  background: var(--input-bg);
+}
+.ui-hex-trigger:hover {
+  border-color: var(--blue);
+}
+.ui-hex-popover {
+  width: 224px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ui-hex-sv {
+  position: relative;
+  width: 100%;
+  height: 132px;
+  border-radius: 7px;
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  background-image:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent);
+}
+.ui-hex-thumb {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.ui-hex-hue {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 99px;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00 100%
+  );
+}
+.ui-hex-hue-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.ui-hex-swatches {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.ui-hex-swatch-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--edge-strong);
+}
+.ui-hex-swatch-btn.active {
+  box-shadow: 0 0 0 1.5px var(--popover-bg), 0 0 0 3px var(--blue);
+}
+.ui-hex-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}

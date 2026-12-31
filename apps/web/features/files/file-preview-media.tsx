@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useEffect, useState } from "react";
 import { Check, Code2, Copy, Eye, Music } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
@@ -132,13 +133,13 @@ export function AttachmentMediaPreview({
 
   if (state.status === "loading") {
     return (
-      <p role="status">{ru ? "Загрузка файла…" : "Loading file…"}</p>
+      <p role="status">{msg(ru).filesLoadingFile}</p>
     );
   }
   if (state.status === "error") {
     return (
       <p role="status">
-        {ru ? "Не удалось открыть файл." : "Could not open the file."}
+        {msg(ru).filesCouldNotOpenThe}
       </p>
     );
   }
@@ -146,7 +147,7 @@ export function AttachmentMediaPreview({
   if (kind === "pdf" && state.status === "blob") {
     return (
       <iframe
-        className="galleryPdf"
+        className="w-[min(92vw,1020px)] h-[min(82vh,860px)] border border-edge rounded-[10px] bg-surface"
         src={state.url}
         title={file.name}
       />
@@ -155,7 +156,7 @@ export function AttachmentMediaPreview({
   if (kind === "video" && state.status === "blob") {
     return (
       <video
-        className="galleryVideo"
+        className="max-w-[min(92vw,1100px)] max-h-[82vh] rounded-[10px] bg-black"
         src={state.url}
         controls
         playsInline
@@ -164,34 +165,30 @@ export function AttachmentMediaPreview({
   }
   if (kind === "audio" && state.status === "blob") {
     return (
-      <div className="galleryAudioBox">
-        <Music />
+      <div className="grid justify-items-center gap-3.5 px-[34px] py-7 min-w-[min(86vw,420px)] rounded-[14px] border border-edge bg-surface text-fg">
+        <Music className="w-[34px] h-[34px] text-accent" />
         <strong>{file.name}</strong>
-        <audio className="galleryAudio" src={state.url} controls />
+        <audio className="w-[min(76vw,380px)]" src={state.url} controls />
       </div>
     );
   }
   if (state.status === "text") {
     return (
-      <div className="galleryTextBox">
-        <div className="galleryTextBar">
+      <div className="w-[min(90vw,880px)] max-h-[82vh] flex flex-col rounded-xl border border-edge bg-surface text-fg overflow-hidden">
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-edge">
           {kind === "markdown" && (
             <button
               type="button"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] rounded-md border border-edge bg-surface-2 text-fg hover:bg-hover"
               onClick={() => setRawMode((v) => !v)}
             >
-              {rawMode ? <Eye /> : <Code2 />}
-              {rawMode
-                ? ru
-                  ? "Просмотр"
-                  : "Preview"
-                : ru
-                  ? "Исходник"
-                  : "Source"}
+              {rawMode ? <Eye className="w-[13px] h-[13px]" /> : <Code2 className="w-[13px] h-[13px]" />}
+              {rawMode ? msg(ru).filesPreview : msg(ru).filesSource}
             </button>
           )}
           <button
             type="button"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] rounded-md border border-edge bg-surface-2 text-fg hover:bg-hover"
             onClick={() => {
               void navigator.clipboard
                 ?.writeText(state.text)
@@ -202,25 +199,17 @@ export function AttachmentMediaPreview({
                 .catch(() => {});
             }}
           >
-            {copied ? <Check /> : <Copy />}
-            {copied
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать"
-                : "Copy"}
+            {copied ? <Check className="w-[13px] h-[13px]" /> : <Copy className="w-[13px] h-[13px]" />}
+            {copied ? msg(ru).cardsCopied : msg(ru).filesCopy}
           </button>
           {state.truncated && (
-            <small>
-              {ru
-                ? "Показаны первые 512 КБ"
-                : "Showing first 512 KB"}
+            <small className="ml-auto text-muted text-[11.5px]">
+              {msg(ru).filesShowingFirst512Kb}
             </small>
           )}
         </div>
         {kind === "markdown" && !rawMode ? (
-          <div className="galleryMarkdown">
+          <div className="px-5 py-4 overflow-auto">
             <Description
               body={state.text}
               markdown
@@ -229,7 +218,7 @@ export function AttachmentMediaPreview({
             />
           </div>
         ) : (
-          <pre className="galleryCode">
+          <pre className="m-0 px-[18px] py-3.5 overflow-auto font-mono text-[12.5px] leading-[1.55] whitespace-pre text-fg">
             <code>{state.text}</code>
           </pre>
         )}

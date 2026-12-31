@@ -1,12 +1,14 @@
+import { msg, t } from "../../locales";
 import { ArrowLeftRight, ArrowUp, Expand, Folder, Paperclip } from "lucide-react";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
+import type { Messages } from "../../locales";
 import { matchesShortcut, shortcutLabel } from "../../components/shortcuts";
 
 export function QuickAddBar({
   quick,
   busy,
   ru,
-  t,
+  m,
   shortcuts,
   view,
   board,
@@ -22,7 +24,7 @@ export function QuickAddBar({
   quick: string;
   busy: boolean;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   shortcuts: Shortcuts;
   view: string;
   board: boolean;
@@ -36,13 +38,14 @@ export function QuickAddBar({
   onToggleKind: () => void;
 }) {
   return (
-    <div className="quick">
+    <div className="quick mt-2.5 mx-auto mb-[18px] pt-3 px-[9px] pb-2 block rounded-[18px] border border-edge-strong bg-surface shadow-[inset_0_1px_var(--hover)] focus-within:border-accent">
       <input
+        className="w-full outline-none pt-[5px] px-[7px] pb-[18px] text-fg placeholder:text-muted"
         maxLength={512}
         readOnly={busy}
         value={quick}
-        placeholder={ru ? "Добавить запись…" : "Add an item…"}
-        aria-label={t[35]}
+        placeholder={msg(ru).cardsAddAnItem}
+        aria-label={m.newItem}
         onChange={(e) => onQuickChange(e.target.value)}
         onPaste={(e) => {
           if (busy || !onPasteFiles) return;
@@ -69,45 +72,41 @@ export function QuickAddBar({
           }
         }}
       />
-      <div className="quickTools">
-        <button title={t[41]} disabled={busy} onClick={onAttachClick}>
+      <div className="quickTools flex items-center gap-1 text-[13px] text-muted [&>button]:gap-1.5 [&>button]:text-fg-soft [&>button]:shrink-0">
+        <button title={m.addFiles} disabled={busy} onClick={onAttachClick}>
           <Paperclip />
         </button>
         <button
-          title={
-            ru
-              ? "Открыть редактор (" +
-                shortcutLabel(shortcuts.expandQuick) +
-                ")"
-              : "Expand editor (" +
-                shortcutLabel(shortcuts.expandQuick) +
-                ")"
-          }
+          title={t(ru, "openEditorShortcut", {
+            shortcut: shortcutLabel(shortcuts.expandQuick),
+          })}
           disabled={busy}
           onClick={onExpand}
         >
           <Expand />
         </button>
-        <span className="destination">
+        <span className="destination ml-auto block truncate max-w-[45%] max-[1120px]:max-w-[27%] min-w-0 text-[13px] text-muted [&_svg]:align-middle [&_svg]:mr-1.5">
           <Folder />
           {folderName}
         </span>
         {view === "today" || view === "tasks" || board || quickKind === 33 ? (
-          <span className="kind">{t[quickKind]}</span>
+          <span className="px-2">
+            {quickKind === 31 ? m.task : quickKind === 32 ? m.note : m.file}
+          </span>
         ) : (
           <button
             disabled={busy}
-            title={ru ? "Сменить тип записи" : "Switch item type"}
+            title={msg(ru).cardsSwitchItemType}
             onClick={onToggleKind}
           >
             <ArrowLeftRight />
-            {t[quickKind]}
+            {quickKind === 31 ? m.task : quickKind === 32 ? m.note : m.file}
           </button>
         )}
         <button
           disabled={busy}
-          className="round"
-          title={ru ? "Добавить (Enter)" : "Add (Enter)"}
+          className="round p-[7px] rounded-full !text-primary-fg ml-1 bg-primary hover:bg-[var(--primary-hover)] hover:!text-primary-fg"
+          title={msg(ru).cardsAddEnter2}
           onClick={onAddQuick}
         >
           <ArrowUp />

@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import React from "react";
 
 type Props = {
@@ -56,12 +57,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
           }}
         >
           <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}>
-            {ru ? "Что-то пошло не так" : "Something went wrong"}
+            {msg(ru).somethingWentWrong}
           </h2>
           <p style={{ margin: 0, fontSize: "13px", color: "var(--muted, #a1a1aa)" }}>
-            {ru
-              ? "Интерфейс столкнулся с неожиданной ошибкой. Ваши данные в библиотеке не затронуты."
-              : "The interface hit an unexpected error. Your library data is safe."}
+            {msg(ru).theInterfaceHitAn}
           </p>
           <pre
             style={{
@@ -92,7 +91,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 cursor: "pointer",
               }}
             >
-              {ru ? "Попробовать снова" : "Try again"}
+              {msg(ru).tryAgain}
             </button>
             <button
               type="button"
@@ -106,7 +105,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 cursor: "pointer",
               }}
             >
-              {ru ? "Перезагрузить" : "Reload"}
+              {msg(ru).reload}
             </button>
           </div>
         </div>

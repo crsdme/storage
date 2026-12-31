@@ -1,28 +1,37 @@
-import React, { useMemo, useState } from "react";
+import { msg } from "../locales";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Bell,
+  EyeOff,
   Layers,
   PanelLeft,
+  Plus,
   Search,
   Settings,
   SquarePen,
   Star,
-  Trash2,
   X,
 } from "lucide-react";
-import type {
-  Card,
-  Language,
-  Preferences,
-  Search as SavedSearch,
-  Snapshot,
+import {
+  emptySidebarConfig,
+  type Card,
+  type Language,
+  type Preferences,
+  type Search as SavedSearch,
+  type SidebarDefaultBlock,
+  type Snapshot,
 } from "../../../packages/contracts";
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
+import { useLibrary } from "../contexts/library-context";
+import { live } from "../lib/api";
+import { Actions, type Point } from "./commands";
 import { Grip, type useDesktop } from "./desktop";
 import { FolderTree } from "./folder-tree";
-import { SmartListsNav } from "./smart-lists-nav";
-import { resolveListIcon, useListMetaMap } from "../lib/list-appearance";
+import { ListIconGlyph } from "./list-meta-picker";
+import { CustomSidebar } from "../features/sidebar/custom-sidebar";
+import { useListMetaMap } from "../lib/list-appearance";
 import type { useLibraryDrag } from "../hooks/library-drag";
+import type { Messages } from "../locales";
 import { shortcutLabel } from "./shortcuts";
 
 type Props = {
@@ -30,7 +39,7 @@ type Props = {
   desktop: ReturnType<typeof useDesktop>;
   ru: boolean;
   lang: Language;
-  t: readonly string[];
+  m: Messages;
   q: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   shortcuts: Shortcuts;
@@ -77,16 +86,35 @@ type Props = {
 };
 
 export function SidebarNav(p: Props) {
-  const { ru, t, prefs } = p;
+  const { ru, m, prefs } = p;
+  const lib = useLibrary();
+  const sidebarCfg = lib.db.sidebarConfig ?? emptySidebarConfig();
+  const hiddenBlocks = sidebarCfg.hiddenBlocks ?? [];
+  const [blockMenu, setBlockMenu] = useState<{
+    block: SidebarDefaultBlock;
+    title: string;
+    point: Point;
+  } | null>(null);
   const listMeta = useListMetaMap();
-  const [dragView, setDragView] = useState<string | null>(null);
-  const [dropHint, setDropHint] = useState<{ key: string; pos: "before" | "after" } | null>(null);
-  const orderedKeys = useMemo(() => {
-    const valid = new Set(p.views);
-    const saved = (p.viewOrder ?? []).filter((k) => valid.has(k));
-    const rest = p.views.filter((k) => !saved.includes(k));
-    return [...saved, ...rest];
-  }, [p.views, p.viewOrder]);
+  const addTriggerRef = useRef<((e: React.MouseEvent) => void) | null>(null);
+
+  function hideDefaultBlock(block: SidebarDefaultBlock) {
+    const next = {
+      ...sidebarCfg,
+      hiddenBlocks: [...new Set([...hiddenBlocks, block])],
+    };
+    if (live) void lib.change("saveSidebarConfig", { config: next });
+    else lib.save({ ...lib.db, sidebarConfig: next });
+  }
+
+  function openBlockMenu(
+    block: SidebarDefaultBlock,
+    title: string,
+    e: React.MouseEvent,
+  ) {
+    e.preventDefault();
+    setBlockMenu({ block, title, point: { left: e.clientX, top: e.clientY } });
+  }
   const openTasksByFolder = useMemo(() => {
     if (!prefs.folderTaskBadges) return undefined;
     const map = new Map<string, number>();
@@ -102,19 +130,19 @@ export function SidebarNav(p: Props) {
         <Grip
           side="left"
           resize={p.desktop.resize}
-          label={ru ? "Ширина меню" : "Sidebar width"}
+          label={msg(ru).sidebarSidebarWidth}
         />
       )}
-      <header className="brandBar">
-        <span className="brandMark">
+      <header className="brandBar px-4 gap-[9px] h-[54px] [&_b]:m-0 [&_b]:text-[15px] [&_b]:tracking-[-0.04em] [&_b]:text-fg [&_button]:ml-auto">
+        <span className="brandMark grid place-items-center text-accent w-[25px] h-[25px] bg-accent-soft border border-accent/35 rounded-lg [&_svg]:w-[17px] [&_svg]:h-[17px]">
           <Layers />
         </span>
         <b>Storage</b>
-        <button title={t[61]} onClick={p.onCloseSidebar}>
+        <button title={m.toggleSidebar} onClick={p.onCloseSidebar}>
           <PanelLeft />
         </button>
       </header>
-      <div className="searchLine">
+      <div className="searchLine flex items-center gap-0.5 mt-[3px] mx-2.5 mb-[13px] [&_button]:text-muted [&_.search]:bg-transparent [&_.search]:border-transparent [&_.search]:px-2 [&_.search:hover]:bg-subtle [&_.search:focus-within]:bg-hover [&_.search:focus-within]:border-transparent [&_.search_input::placeholder]:text-muted [&>button]:ml-1">
         <label className="search">
           <Search />
           <input
@@ -122,7 +150,7 @@ export function SidebarNav(p: Props) {
             maxLength={250}
             value={p.q}
             onChange={(e) => p.onSearchChange(e.target.value)}
-            placeholder={t[8]}
+            placeholder={m.search}
           />
           {p.q ? (
             <button onClick={p.onClearSearch}>
@@ -132,134 +160,50 @@ export function SidebarNav(p: Props) {
             <kbd>{shortcutLabel(p.shortcuts.search)}</kbd>
           )}
         </label>
-        <button disabled={p.writing} title={t[35]} onClick={p.onNewCard}>
+        <button disabled={p.writing} title={m.newItem} onClick={p.onNewCard}>
           <SquarePen />
         </button>
       </div>
       <nav>
-        {orderedKeys.map((k) => {
-          if (prefs[`hide:${k}` as keyof Preferences]) return null;
-          const i = p.views.indexOf(k);
-          const Icon = p.icons[i];
-          const inboxDrop =
-            k === "inbox" || k === "today" || k === "stars"
-              ? p.drag.target(k)
-              : undefined;
-          const cls = [
-            p.view === k && !p.searching ? "active" : "",
-            dragView === k ? "navDragging" : "",
-            dropHint?.key === k
-              ? dropHint.pos === "before"
-                ? "navDropBefore"
-                : "navDropAfter"
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <button
-              key={k}
-              {...inboxDrop}
-              draggable={!!p.onReorderViews}
-              onDragStart={(e) => {
-                if (!p.onReorderViews) return;
-                setDragView(k);
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("application/x-storage-view", k);
-              }}
-              onDragOver={(e) => {
-                if (dragView) {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                  if (dragView !== k) {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const pos = e.clientY < rect.top + rect.height / 2 ? "before" : "after";
-                    setDropHint({ key: k, pos });
-                  }
-                  return;
-                }
-                inboxDrop?.onDragOver?.(e);
-              }}
-              onDragLeave={(e) => {
-                if (dragView) {
-                  if (dropHint?.key === k) setDropHint(null);
-                  return;
-                }
-                inboxDrop?.onDragLeave?.(e);
-              }}
-              onDrop={(e) => {
-                if (dragView && p.onReorderViews) {
-                  e.preventDefault();
-                  if (dragView !== k) {
-                    const next = orderedKeys.filter((x) => x !== dragView);
-                    const idx = next.indexOf(k);
-                    const insertAt = dropHint?.pos === "after" ? idx + 1 : idx;
-                    next.splice(insertAt < 0 ? next.length : insertAt, 0, dragView);
-                    p.onReorderViews(next);
-                  }
-                  setDragView(null);
-                  setDropHint(null);
-                  return;
-                }
-                inboxDrop?.onDrop?.(e);
-              }}
-              onDragEnd={() => {
-                setDragView(null);
-                setDropHint(null);
-              }}
-              className={cls}
-              onClick={() => p.onGo(k)}
-            >
-              <Icon />
-              {p.labels[i]}
-              <small
-                className={
-                  k === "activity" && (p.pendingProposals ?? 0) > 0
-                    ? "proposalBadge"
-                    : k === "focus" && p.focusBadge
-                      ? "focusNavBadge"
-                      : undefined
-                }
-              >
-                {k === "activity" && (p.pendingProposals ?? 0) > 0
-                  ? p.pendingProposals
-                  : k === "focus" && p.focusBadge
-                    ? p.focusBadge
-                    : (prefs.counts &&
-                        !["activity", "calendar", "focus"].includes(k) &&
-                        p.items.filter((y) => p.matches(y, k)).length) ||
-                      ""}
-              </small>
-            </button>
-          );
-        })}
-        {!prefs["hide:trash"] && (
-          <button
-            className={p.view === "trash" && !p.searching ? "active" : ""}
-            disabled={p.writing || p.busy}
-            onClick={() => p.onGo("trash")}
-          >
-            <Trash2 />
-            {ru ? "Корзина" : "Trash"}
-          </button>
-        )}
-        <SmartListsNav
+        <CustomSidebar
           ru={ru}
-          t={t}
+          views={p.views}
+          viewOrder={p.viewOrder}
+          icons={p.icons}
+          labels={p.labels}
+          prefs={prefs}
+          items={p.items}
+          folders={p.folders}
           searches={p.searches}
-          savedIndex={p.savedIndex}
-          unpinLabel={p.unpinLabel}
+          view={p.view}
+          searching={p.searching}
+          writing={p.writing}
+          busy={p.busy}
+          pendingProposals={p.pendingProposals}
+          focusBadge={p.focusBadge}
+          taskBadges={openTasksByFolder}
+          matches={p.matches}
+          drag={p.drag}
           searchLabel={p.searchLabel}
-          onOpen={p.onOpenSavedSearch}
-          onRemove={p.onRemoveSavedSearch}
-          onAddPreset={p.onAddSavedSearch}
+          onGo={p.onGo}
+          onOpenSearch={p.onOpenSavedSearch}
+          addTriggerRef={addTriggerRef}
         />
-        {!!p.favorites.length && (
+        {!hiddenBlocks.includes("favorites") && !!p.favorites.length && (
           <>
-            <h4>{ru ? "Избранные списки" : "Favorite lists"}</h4>
+            <h4
+              onContextMenu={(e) =>
+                openBlockMenu(
+                  "favorites",
+                  msg(ru).sidebarFavoriteLists,
+                  e,
+                )
+              }
+            >
+              {msg(ru).sidebarFavoriteLists}
+            </h4>
             {p.favorites.map((key) => {
               const meta = listMeta[key];
-              const FavIcon = meta?.icon ? resolveListIcon(meta.icon) : Star;
               return (
                 <button
                   key={key}
@@ -274,12 +218,14 @@ export function SidebarNav(p: Props) {
                   }
                   {...p.drag.target(key)}
                 >
-                  <FavIcon
-                    style={meta?.color ? { color: meta.color } : undefined}
+                  <ListIconGlyph
+                    icon={meta?.icon}
+                    color={meta?.color}
+                    fallback={Star}
                   />
                   <span>{p.pathLabel(key)}</span>
                   {(openTasksByFolder?.get(key) ?? 0) > 0 && (
-                    <span className="folderBadge">
+                    <span className="ml-auto flex-none min-w-[18px] h-[18px] px-[5px] rounded-full bg-accent-soft text-accent text-[11px] font-semibold leading-[18px] text-center">
                       {openTasksByFolder!.get(key)}
                     </span>
                   )}
@@ -288,51 +234,87 @@ export function SidebarNav(p: Props) {
             })}
           </>
         )}
-        <FolderTree
-          folders={p.folders}
-          collapsed={p.collapsed}
-          view={p.view}
-          searching={p.searching}
-          writing={p.writing}
-          lang={p.lang}
-          drag={p.drag}
-          taskBadges={openTasksByFolder}
-          open={p.onGo}
-          menu={p.onOpenFolderMenu}
-          create={p.onCreateFolder}
-          toggle={p.onToggleFolder}
-        />
+        {!hiddenBlocks.includes("lists") && (
+          <FolderTree
+            folders={p.folders}
+            collapsed={p.collapsed}
+            view={p.view}
+            searching={p.searching}
+            writing={p.writing}
+            lang={p.lang}
+            drag={p.drag}
+            taskBadges={openTasksByFolder}
+            open={p.onGo}
+            menu={p.onOpenFolderMenu}
+            create={p.onCreateFolder}
+            toggle={p.onToggleFolder}
+            onHeaderContextMenu={(e) => openBlockMenu("lists", m.folders, e)}
+          />
+        )}
+        {blockMenu && (
+          <Actions
+            ru={ru}
+            title={blockMenu.title}
+            point={blockMenu.point}
+            close={() => setBlockMenu(null)}
+            actions={[
+              {
+                icon: EyeOff,
+                label: msg(ru).sidebarHideSection,
+                run: () => {
+                  hideDefaultBlock(blockMenu.block);
+                  setBlockMenu(null);
+                },
+              },
+            ]}
+          />
+        )}
       </nav>
       <footer className="sidebarFooter">
-        <div className="sidebarFooterActions">
+        <div className="flex items-center gap-1">
           <button
-            className="footerIconBtn"
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
             disabled={p.writing}
             title={
               p.desktop.release?.available
-                ? `${t[7]} · ${ru ? "Доступно обновление" : "Update available"} ${p.desktop.release.available}`
-                : t[7]
+                ? `${m.settings} · ${msg(ru).sidebarUpdateAvailable} ${p.desktop.release.available}`
+                : m.settings
             }
-            aria-label={t[7]}
+            aria-label={m.settings}
             onClick={p.onOpenSettings}
           >
             <Settings />
-            {p.desktop.release?.available && <span className="updateDot" />}
+            {p.desktop.release?.available && (
+              <span className="updateDot absolute top-[5px] right-[5px] w-1.5 h-1.5 rounded-full bg-accent" />
+            )}
           </button>
           <button
-            className="footerIconBtn"
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
             disabled={p.writing}
             title={p.reminderLabel}
             aria-label={p.reminderLabel}
             onClick={p.onOpenAlarms}
           >
             <Bell className={p.pastCount ? "alarm" : ""} />
-            {p.pastCount > 0 && <span className="footerBadge">{p.pastCount}</span>}
+            {p.pastCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-3.5 h-3.5 px-[3px] rounded-full bg-[#d9822b] text-white text-[9.5px] font-bold leading-[14px] text-center">
+                {p.pastCount}
+              </span>
+            )}
+          </button>
+          <button
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
+            disabled={p.writing}
+            title={msg(ru).sidebarAddSectionOrLink}
+            aria-label={msg(ru).sidebarAddSectionOrLink}
+            onClick={(e) => addTriggerRef.current?.(e)}
+          >
+            <Plus />
           </button>
         </div>
         <small>
           <i />
-          {t[64]}
+          {m.local}
         </small>
       </footer>
     </aside>

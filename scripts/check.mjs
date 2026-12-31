@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 // Keep the existing npm scripts as the source of truth for the full suite.
@@ -7,9 +7,15 @@ const args = process.argv.slice(2);
 const metrics = args.includes("--metrics");
 const noBuild = args.includes("--no-build");
 const changed = args.includes("--changed");
+const failedOnly = args.includes("--failed");
 const targets = args.filter(
-  (arg) => arg !== "--metrics" && arg !== "--no-build" && arg !== "--changed",
+  (arg) =>
+    arg !== "--metrics" &&
+    arg !== "--no-build" &&
+    arg !== "--changed" &&
+    arg !== "--failed",
 );
+const failedCache = "node_modules/.cache/storage-failed-tests.json";
 const start = performance.now();
 
 async function run(label, argv) {
@@ -28,11 +34,11 @@ async function run(label, argv) {
       )
         return;
       if (
-        /error TS\d+|^(?:\w*Error|Error \[|.*: Timeout \d+ms exceeded)/i.test(
+        /error TS\d+|FAILED SUMMARY|^(?:\w*Error|Error \[|.*: Timeout \d+ms exceeded)/i.test(
           text,
         )
       ) {
-        if (errors.length < 6) errors.push(text);
+        if (errors.length < 8) errors.push(text);
       }
       if (/^(?:\d+ PNG:|MCP read bytes)/.test(text)) {
         if (metrics) console.log(text);
@@ -94,7 +100,18 @@ function changedTests() {
 const npm = (script) =>
   run(script, [process.env.npm_execpath, "--silent", "run", script]);
 
-if (changed) {
+if (failedOnly) {
+  let list = [];
+  try {
+    if (existsSync(failedCache))
+      list = JSON.parse(readFileSync(failedCache, "utf8")).filter(existsSync);
+  } catch {}
+  if (!list.length) {
+    console.log("No cached failed tests.");
+  } else if (noBuild || (await npm("build"))) {
+    await run("tests", ["scripts/run-tests.mjs", ...list]);
+  }
+} else if (changed) {
   const unique = changedTests();
   if (noBuild || (await npm("build"))) {
     if (unique.length === 1) await run(unique[0], [unique[0]]);

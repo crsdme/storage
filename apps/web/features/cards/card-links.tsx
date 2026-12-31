@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { msg } from "../../locales";
+import { useState } from "react";
 import { ChevronRight, GitFork, Link2, X } from "lucide-react";
 import type { Card } from "../../../../packages/contracts";
 import { collectBacklinks, collectOutgoingLinks } from "../../lib/wiki-links";
@@ -32,27 +33,25 @@ export function LinkEditor({
             .includes(term),
       )
     : [];
-  const label = ru ? "Добавить ссылку на карточку" : "Link a card";
+  const label = msg(ru).cardsLinkACard;
   return (
-    <details className="cardLinks">
-      <summary>
-        <ChevronRight className="disclosureChevron" />
-        <Link2 />
-        <span>{ru ? "Ссылки на карточки" : "Card links"}</span>
-        <small className="countPill">{ids.length}</small>
+    <details className="cardLinks group [&_input]:mt-1.5 [&_input]:w-full [&_input]:p-2 [&_button]:w-full [&_button]:h-auto [&_button]:p-1.5 [&_button]:justify-between [&_button]:text-left [&_button_span]:whitespace-normal [&_button_span]:[overflow-wrap:anywhere]">
+      <summary className="flex items-center gap-[7px] list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium text-fg-soft py-[7px] px-2 -mx-2 rounded-[7px] select-none transition-colors hover:bg-hover hover:text-fg">
+        <ChevronRight className="w-3.5 h-3.5 text-muted transition-transform duration-150 group-open:rotate-90" />
+        <Link2 className="w-3.5 h-3.5 text-muted" />
+        <span>{msg(ru).cardsCardLinks}</span>
+        <small className="ml-auto text-[11px] tabular-nums py-px px-[7px] rounded-full bg-chip text-muted">{ids.length}</small>
       </summary>
       {ids.map((id) => {
         const target = cards.find((item) => item.id === id);
         const title = target
           ? target.name + " · " + pathLabel(target.folder)
-          : ru
-            ? "Карточка недоступна"
-            : "Card unavailable";
+          : msg(ru).cardsCardUnavailable;
         return (
           <button
             type="button"
             key={id}
-            aria-label={(ru ? "Убрать ссылку" : "Remove link") + " · " + title}
+            aria-label={(msg(ru).cardsRemoveLink) + " · " + title}
             onClick={() => change(ids.filter((key) => key !== id))}
           >
             <span>{title}</span>
@@ -71,9 +70,9 @@ export function LinkEditor({
         }}
       />
       {term && !options.length && (
-        <small>{ru ? "Нет совпадений" : "No matches"}</small>
+        <small>{msg(ru).viewsNoMatches}</small>
       )}
-      <div className="linkResults">
+      <div className="max-h-[180px] overflow-y-auto">
         {options.map((item) => (
           <button
             key={item.id}
@@ -121,18 +120,18 @@ function LinkGraph({
     total <= 1 ? cy : 22 + (idx * (height - 44)) / (total - 1);
 
   return (
-    <details className="linkGraphWrap">
-      <summary>
-        <ChevronRight className="disclosureChevron" />
-        <GitFork />
-        <span>{ru ? "Граф связей" : "Link graph"}</span>
-        <small className="countPill">{incoming.length + outgoing.length}</small>
+    <details className="mt-2.5 group">
+      <summary className="flex items-center gap-[7px] list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium text-fg-soft py-[7px] px-2 -mx-2 rounded-[7px] select-none transition-colors hover:bg-hover hover:text-fg">
+        <ChevronRight className="w-3.5 h-3.5 text-muted transition-transform duration-150 group-open:rotate-90" />
+        <GitFork className="w-3.5 h-3.5 text-muted" />
+        <span>{msg(ru).cardsLinkGraph}</span>
+        <small className="ml-auto text-[11px] tabular-nums py-px px-[7px] rounded-full bg-chip text-muted">{incoming.length + outgoing.length}</small>
       </summary>
       <svg
-        className="linkGraph"
+        className="w-full h-auto mt-2 rounded-lg border border-edge bg-surface [&_line]:stroke-[var(--edge-strong)] [&_line]:stroke-[1.2] [&_.graphNode]:cursor-pointer [&_.graphNode_rect]:fill-[var(--surface-2)] [&_.graphNode_rect]:stroke-[var(--edge)] [&_.graphNode:hover_rect]:stroke-[var(--edge-strong)] [&_.graphNode_text]:fill-[var(--fg-soft)] [&_.graphNode_text]:text-[10px] [&_.graphNodeCenter_rect]:fill-[var(--active-bg)] [&_.graphNodeCenter_rect]:stroke-[var(--edge-strong)] [&_.graphNodeCenter_text]:fill-[var(--fg)] [&_.graphNodeCenter_text]:text-[10.5px] [&_.graphNodeCenter_text]:font-semibold"
         viewBox={`0 0 340 ${height}`}
         role="img"
-        aria-label={ru ? "Граф связей карточки" : "Card link graph"}
+        aria-label={msg(ru).cardsCardLinkGraph}
       >
         {left.map((item, idx) => {
           const y = yPos(idx, left.length);
@@ -216,21 +215,21 @@ export function CardLinks({
         <span>
           {item.name} · {pathLabel(item.folder)}
         </span>
-        {via === "mention" && <small className="wikiMentionTag">[[]]</small>}
+        {via === "mention" && <small className="ml-auto text-[10.5px] text-muted font-mono">[[]]</small>}
       </button>
     );
   }
   return (
-    <div className="cardLinks">
+    <div className="[&_button]:w-full [&_button]:h-auto [&_button]:p-1.5 [&_button]:justify-between [&_button]:text-left [&_button_span]:whitespace-normal [&_button_span]:[overflow-wrap:anywhere]">
       {!!outgoing.length && (
         <section>
-          <h4>{ru ? "Ссылки на карточки" : "Card links"}</h4>
+          <h4>{msg(ru).cardsCardLinks}</h4>
           {outgoing.map((entry) =>
             entry.card ? (
               link(entry.card, entry.via, entry.key)
             ) : (
               <small key={entry.key}>
-                {ru ? "Карточка недоступна" : "Card unavailable"}
+                {msg(ru).cardsCardUnavailable}
               </small>
             ),
           )}
@@ -238,7 +237,7 @@ export function CardLinks({
       )}
       {!!incoming.length && (
         <section>
-          <h4>{ru ? "Обратные ссылки" : "Backlinks"}</h4>
+          <h4>{msg(ru).cardsBacklinks}</h4>
           {incoming.map((entry) => link(entry.card, entry.via))}
         </section>
       )}

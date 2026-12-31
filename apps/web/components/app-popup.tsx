@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import React from "react";
 import {
   Copy,
@@ -8,16 +9,21 @@ import {
   ListPlus,
   Pencil,
   Pin,
+  PinOff,
   Sparkles,
   Star,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import type {
-  Card,
-  Search as SavedSearch,
-  Snapshot,
+import {
+  emptySidebarConfig,
+  type Card,
+  type Search as SavedSearch,
+  type Snapshot,
 } from "../../../packages/contracts";
+import { useLibrary } from "../contexts/library-context";
+import { live } from "../lib/api";
+import type { Messages } from "../locales";
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
 import { Actions, type Action, type Point } from "./commands";
 import { buildCommandActions } from "./command-actions";
@@ -35,7 +41,7 @@ export type PopupState =
 type Props = {
   popup: NonNullable<PopupState>;
   ru: boolean;
-  t: readonly string[];
+  m: Messages;
   moreLabel: string;
   paletteLabel: string;
   filterLabel: string;
@@ -83,7 +89,21 @@ type Props = {
 };
 
 export function AppPopup(p: Props) {
-  const { popup, ru, t } = p;
+  const { popup, ru, m } = p;
+  const lib = useLibrary();
+  const sidebarCfg = lib.db.sidebarConfig ?? emptySidebarConfig();
+  function toggleSidebarPin(cardId: Card["id"]) {
+    const id = String(cardId);
+    const has = sidebarCfg.pinnedCards.includes(id);
+    const next = {
+      ...sidebarCfg,
+      pinnedCards: has
+        ? sidebarCfg.pinnedCards.filter((x) => x !== id)
+        : [id, ...sidebarCfg.pinnedCards],
+    };
+    if (live) void lib.change("saveSidebarConfig", { config: next });
+    else lib.save({ ...lib.db, sidebarConfig: next });
+  }
   let actions: Action[] = [];
   let title = p.moreLabel;
   let point: Point | undefined;
@@ -97,9 +117,7 @@ export function AppPopup(p: Props) {
     actions = buildCommandActions({ ...p, open });
   } else if (popup.kind === "bulkMove") {
     point = popup.point;
-    title = ru
-      ? `Переместить выбранное (${p.pickedCards.length})`
-      : `Move selected (${p.pickedCards.length})`;
+    title = t(ru, "moveSelectedCount", { count: p.pickedCards.length });
     actions = ["inbox", ...p.folders.map(([key]) => key)]
       .filter((key) => p.pickedCards.some(({ card }) => card.folder !== key))
       .map((key) => ({
@@ -111,7 +129,7 @@ export function AppPopup(p: Props) {
       actions.push({
         icon: Trash2,
         danger: true,
-        label: ru ? "Удалить выбранное" : "Delete selected",
+        label: msg(ru).deleteSelected,
         run: () => p.askRemove(),
       });
   } else if (popup.kind === "folder") {
@@ -121,27 +139,25 @@ export function AppPopup(p: Props) {
     actions = [
       {
         icon: List,
-        label: ru ? "Открыть список" : "Open list",
+        label: msg(ru).openList,
         run: () => open(key),
       },
       {
         icon: Star,
         label: p.favorites.includes(key)
           ? p.removeFavorite
-          : ru
-            ? "Добавить в избранное"
-            : "Add to favorites",
+          : msg(ru).addToFavorites,
         run: () => p.toggleFavorite(key),
       },
       {
         icon: ListPlus,
-        label: t[76],
+        label: m.newSubfolder,
         run: () => p.folderEditor(undefined, key),
       },
       { icon: Pencil, label: p.folderLabel, run: () => p.folderEditor(key) },
       {
         icon: Trash2,
-        label: ru ? "Удалить список" : "Delete list",
+        label: msg(ru).deleteList,
         danger: true,
         run: () => p.setFolderDeletion(popup),
       },
@@ -160,21 +176,24 @@ export function AppPopup(p: Props) {
     } else if (card) {
       point = popup.point;
       actions = [
-        { icon: Pencil, label: t[62], run: () => p.edit(card) },
+        { icon: Pencil, label: m.edit, run: () => p.edit(card) },
         {
           icon: Pin,
-          label: t[card.pin ? 46 : 45],
+          label: card.pin ? m.unpin : m.pin,
           run: () => p.commit({ ...card, pin: !card.pin }),
+        },
+        {
+          icon: sidebarCfg.pinnedCards.includes(String(card.id)) ? PinOff : Pin,
+          label: sidebarCfg.pinnedCards.includes(String(card.id))
+            ? msg(ru).unpinFromSidebar
+            : msg(ru).pinToSidebar,
+          run: () => toggleSidebarPin(card.id),
         },
         {
           icon: Star,
           label: card.star
-            ? ru
-              ? "Убрать из важного"
-              : "Remove from Important"
-            : ru
-              ? "Отметить важным"
-              : "Mark as important",
+            ? msg(ru).removeFromImportant
+            : msg(ru).markAsImportant,
           run: () => p.commit({ ...card, star: !card.star }),
         },
         {
@@ -186,7 +205,7 @@ export function AppPopup(p: Props) {
           ? [
               {
                 icon: Copy,
-                label: ru ? "Копировать ID" : "Copy ID",
+                label: msg(ru).copyId,
                 run: () => p.onCopyId!(card.id),
               },
             ]
@@ -195,31 +214,27 @@ export function AppPopup(p: Props) {
           ? [
               {
                 icon: Sparkles,
-                label: ru
-                  ? "Копировать контекст для AI"
-                  : "Copy context for AI",
+                label: msg(ru).copyContextForAi,
                 run: () => p.onCopyAiContext!(card),
               },
             ]
           : []),
         {
           icon: FileDown,
-          label: ru ? "Экспорт в Markdown" : "Export to Markdown",
+          label: msg(ru).exportToMarkdown,
           run: () => {
             try {
               exportMarkdown(card, p.pathLabel(card.folder), p.items, ru);
             } catch {
               p.onError(
-                ru
-                  ? "Не удалось подготовить файл Markdown."
-                  : "Could not prepare the Markdown file.",
+                msg(ru).couldNotPrepareThe,
               );
             }
           },
         },
         {
           icon: Trash2,
-          label: t[27],
+          label: m.delete,
           danger: true,
           run: () => p.askRemove(card),
         },

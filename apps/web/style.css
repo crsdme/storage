@@ -1,7 +1,56 @@
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "react-day-picker/style.css" layer(base);
+@import "./styles/theme.css" layer(base);
+@import "./styles/base.css" layer(base);
+@import "./styles/shell.css" layer(components);
+@import "./styles/ui-kit.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "./";
-@import "./styles/base.css";
-@import "./styles/cards.css";
-@import "./styles/controls.css";
-@import "./styles/palette.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-popover: var(--popover-bg);
+  --color-input: var(--input-bg);
+  --color-subtle: var(--subtle-bg);
+  --color-chip: var(--chip-bg);
+  --color-hover: var(--hover);
+  --color-active: var(--active-bg);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-muted: var(--muted);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-accent: var(--blue);
+  --color-accent-soft: var(--ui-accent-soft);
+  --color-primary: var(--primary-bg);
+  --color-primary-fg: var(--primary-fg);
+  --color-danger: var(--ui-danger);
+  --color-danger-soft: var(--ui-danger-soft);
+}
+
+@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modalPopIn { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes modalPopOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@keyframes sheetSlideIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes sheetSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(18px); } }
+
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  src: url("@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2")
+    format("woff2");
+}

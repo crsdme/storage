@@ -1,5 +1,7 @@
 import { ConfirmDialog } from "./confirm-dialog";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Choice } from "./inputs";
+import { Dialog, DialogContent } from "./ui";
+import { useEffect, useState } from "react";
 import type {
   Activity,
   Card,
@@ -7,7 +9,7 @@ import type {
   OperationReview,
   Versions,
 } from "../../../packages/contracts";
-import { words } from "../lib/data";
+import { msg, cardTypeLabel, eventActionLabel, getMessages } from "../locales";
 import { Description } from "./description";
 
 export function activityRows(events: Activity[]) {
@@ -31,31 +33,31 @@ function Comparison({
   path: (key: string) => string;
 }) {
   const ru = lang === "ru",
-    t = words[lang];
+    m = getMessages(lang);
   const fields: [string, (card: Card) => string | undefined][] = [
-    [t[36], (c) => c.name],
-    [t[18], (c) => path(c.folder) || c.folder],
-    [t[19], (c) => t[c.type]],
-    [t[23], (c) => c.body],
-    [t[21], (c) => c.due],
-    [t[83], (c) => c.remind],
+    [m.title, (c) => c.name],
+    [m.folder, (c) => path(c.folder) || c.folder],
+    [m.type, (c) => cardTypeLabel(lang, c.type)],
+    [m.description, (c) => c.body],
+    [m.dueDate, (c) => c.due],
+    [m.reminder, (c) => c.remind],
     [
-      ru ? "Шаги" : "Steps",
+      msg(ru).cardsSteps,
       (c) => c.steps?.map((s) => (s.done ? "✓ " : "○ ") + s.name).join("\n"),
     ],
     [
-      t[22],
+      m.attachments,
       (c) =>
         c.files.map((f) => f.name + (f.hash ? " · " + f.hash : "")).join("\n"),
     ],
-    [ru ? "Ссылки" : "Links", (c) => c.linkedIds?.join("\n")],
+    [msg(ru).links, (c) => c.linkedIds?.join("\n")],
     [
-      ru ? "Состояние" : "Status",
+      msg(ru).status,
       (c) =>
         [
-          c.pin && t[11],
-          c.star && t[2],
-          c.done && (ru ? "Выполнено" : "Done"),
+          c.pin && m.pinned,
+          c.star && m.important,
+          c.done && (msg(ru).done2),
           c.bodyFormat,
         ]
           .filter(Boolean)
@@ -72,14 +74,14 @@ function Comparison({
           <section key={label}>
             <h4>{label}</h4>
             {before && (
-              <div className="oldValue">
-                <b>{ru ? "Было" : "Before"}</b>
+              <div className="[&>b]:text-[#ffadad]">
+                <b>{msg(ru).before}</b>
                 <Description body={before} placeholder="" ru={ru} />
               </div>
             )}
             {after && (
               <div>
-                <b>{ru ? "Стало" : "After"}</b>
+                <b>{msg(ru).after}</b>
                 <Description body={after} placeholder="" ru={ru} />
               </div>
             )}
@@ -107,7 +109,6 @@ export function OperationDialog({
   close: () => void;
   recover: (card: Card) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState<OperationReview>();
   const [selected, select] = useState(seq);
   const [pair, setPair] = useState<Versions>();
@@ -115,13 +116,8 @@ export function OperationDialog({
 
   const [confirming, setConfirming] = useState(false);
   const ru = lang === "ru",
-    t = words[lang];
-  const title = ru ? "Проверка операции" : "Review operation";
-  useLayoutEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
+    m = getMessages(lang);
+  const title = msg(ru).reviewOperation;
   useEffect(() => {
     let active = true;
     api("operation", { seq })
@@ -153,59 +149,47 @@ export function OperationDialog({
   const move = event?.batchMove;
   const fileMove = event?.batchFileMove;
   const warning = event?.batchRemove
-    ? ru
-      ? "Восстановить карточки из корзины"
-      : "Restore cards from Trash"
+    ? msg(ru).restoreCardsFromTrash
     : fileMove
-      ? ru
-        ? "Вернуть вложения в прежние папки"
-        : "Move attachments back to their original folders"
+      ? msg(ru).moveAttachmentsBackTo
       : move
-        ? ru
-          ? "Вернуть карточки в прежние папки"
-          : "Move cards back to their original folders"
-        : ru
-          ? "Удалить созданные карточки"
-          : "Delete created cards";
+        ? msg(ru).moveCardsBackTo
+        : msg(ru).deleteCreatedCards;
   return (
-    <dialog
-      ref={dialog}
-      className="operationReview"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        hideClose
+        className="operationReview w-[min(560px,94vw)] max-w-[560px] max-h-[85vh] p-4 flex flex-col gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-[#ffadad]"
+        aria-label={title}
+      >
       <header>
         <b>
           {title} · {count}
         </b>
-        <button onClick={close}>{t[44]}</button>
+        <button onClick={close}>{m.close}</button>
       </header>
       {event && (
-        <div className="reviewBody">
+        <div className="overflow-auto [overflow-wrap:anywhere] [&_p]:whitespace-pre-wrap [&_p]:mt-1 [&_p]:mb-2.5 [&_b]:text-xs [&_b]:text-[#93c5fd]">
           {count > 1 ? (
-            <select
-              aria-label={ru ? "Карточка операции" : "Operation card"}
-              value={selected}
-              onChange={(e) => {
+            <Choice
+              label={msg(ru).operationCard}
+              value={String(selected)}
+              options={(review?.events ?? []).map((ev) => [
+                String(ev.seq),
+                `#${ev.seq} · ${ev.name}`,
+              ])}
+              change={(v) => {
                 setPair(undefined);
-                select(Number(e.target.value));
+                select(Number(v));
               }}
-            >
-              {review?.events.map((e) => (
-                <option key={e.seq} value={e.seq}>
-                  #{e.seq} · {e.name}
-                </option>
-              ))}
-            </select>
+              align="start"
+            />
           ) : (
             <strong>{event.name}</strong>
           )}
           <p>
-            {event.author === "You" ? t[34] : event.author}{" "}
-            {event.model && " · " + event.model} · {t[event.action]} ·{" "}
+            {event.author === "You" ? m.you : event.author}{" "}
+            {event.model && " · " + event.model} · {eventActionLabel(lang, event.action)} ·{" "}
             {new Date(event.time!).toLocaleString(lang)}
           </p>
           {pair && (
@@ -213,7 +197,7 @@ export function OperationDialog({
           )}
           {pair?.before && (
             <button onClick={() => recover(pair.before!)}>
-              {ru ? "Вернуть копию" : "Recover copy"}
+              {msg(ru).recoverCopy}
             </button>
           )}
         </div>
@@ -222,9 +206,7 @@ export function OperationDialog({
         <p role="alert">{error}</p>
       ) : review?.events.some((e) => e.stale) ? (
         <p role="status">
-          {ru
-            ? "Есть более свежие изменения. Отмена недоступна."
-            : "Newer changes exist. Undo is unavailable."}
+          {msg(ru).newerChangesExistUndo}
         </p>
       ) : (
         review?.canUndo && (
@@ -233,7 +215,7 @@ export function OperationDialog({
               {warning} ({count})
             </span>
             <button disabled={!pair} onClick={() => setConfirming(true)}>
-              {ru ? "Отменить операцию" : "Undo operation"}
+              {msg(ru).undoOperation}
             </button>
           </footer>
         )
@@ -244,7 +226,7 @@ export function OperationDialog({
           close={() => setConfirming(false)}
           request={{
             title: warning + " (" + count + ")?",
-            action: ru ? "Отменить операцию" : "Undo operation",
+            action: msg(ru).undoOperation,
             accept: async () => {
               await undo(review.events[0].seq, count);
               close();
@@ -252,6 +234,7 @@ export function OperationDialog({
           }}
         />
       )}
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

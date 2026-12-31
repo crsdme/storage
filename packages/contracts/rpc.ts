@@ -3,6 +3,7 @@ import type {
   AgentAccessMap,
   AgentDecision,
   AgentProposal,
+  AppThemeConfig,
   Archive,
   Attachment,
   BoardLayout,
@@ -14,9 +15,13 @@ import type {
   FocusSession,
   Folder,
   Language,
+  LibrarySchema,
+  ListViewDefinition,
+  ListViewsMap,
   OperationReview,
   Preferences,
   Search,
+  SidebarConfig,
   Snapshot,
   TrashEntry,
   Versions,
@@ -145,6 +150,28 @@ export interface ApiOps {
   };
   boardLayout: { arg: BoardLayout; result: RemoteSnapshot };
   fileLayout: { arg: FileLayout; result: RemoteSnapshot };
+  getSchema: { arg: Record<string, never>; result: { schema: LibrarySchema } };
+  schema: {
+    arg: Record<string, never> | undefined;
+    result: { schema: LibrarySchema; listViews: ListViewsMap };
+  };
+  saveSchema: { arg: { schema: LibrarySchema }; result: { schema: LibrarySchema } };
+  updateProps: {
+    arg: Record<string, unknown>;
+    result: Record<string, unknown>;
+  };
+  saveListViews: {
+    arg: { folder: string; views: ListViewDefinition[] };
+    result: { listViews: ListViewsMap };
+  };
+  saveSidebarConfig: {
+    arg: { config: SidebarConfig };
+    result: { sidebarConfig: SidebarConfig };
+  };
+  saveTheme: {
+    arg: { theme: AppThemeConfig };
+    result: { appTheme: AppThemeConfig };
+  };
   focusConfig: {
     arg: Partial<
       Pick<
@@ -220,6 +247,7 @@ export interface ApiOps {
       limit?: number;
       folder?: string;
       view?: "inbox" | "today" | "stars" | "tasks";
+      entityType?: string;
     };
     result: DigestReport;
   };

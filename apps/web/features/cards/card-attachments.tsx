@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, Eye, Image, Paperclip, X } from "lucide-react";
 import type { Attachment, Language } from "../../../../packages/contracts";
-import { art, words } from "../../lib/data";
+import { art, getMessages, t } from "../../lib/data";
 import {
   AttachmentGallery,
   AttachmentImage,
@@ -32,7 +32,7 @@ export function CardAttachments({
     start: number;
     opener: HTMLButtonElement;
   }>();
-  const t = words[lang];
+  const m = getMessages(lang);
   const images = files
     .map((file, index) => ({ file, index }))
     .filter(({ file }) => canPreview(file, token));
@@ -44,15 +44,15 @@ export function CardAttachments({
           position !== -1 ? (
             <AttachmentImage file={file} token={token} />
           ) : null;
-        const previewLabel =
-          lang === "ru"
-            ? `Открыть изображение «${file.name}»`
-            : `Open image “${file.name}”`;
+        const previewLabel = t(lang, "openImageName", { name: file.name });
         return (
-          <div className="attachment" key={index}>
+          <div
+            className="attachment border border-edge rounded-[10px] overflow-hidden mt-1 mb-2.5 bg-surface-2 [&_.attachmentPreview]:block [&_.attachmentPreview]:w-full [&_.attachmentPreview]:aspect-[16/10] [&_.attachmentPreview]:max-h-[220px] [&_.attachmentPreview]:bg-bg [&_.attachmentPreview]:overflow-hidden [&_.attachmentPreview]:relative [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:max-h-[220px] [&_img]:object-cover [&>div]:py-1.5 [&>div]:px-2.5 [&>div]:text-xs [&>div]:text-fg-soft [&_a]:grid [&_a]:place-items-center [&_button]:grid [&_button]:place-items-center"
+            key={index}
+          >
             {preview && !remove ? (
               <button
-                className="attachmentPreview"
+                className="attachmentPreview w-full min-h-[42px] p-0 focus-visible:-outline-offset-[3px] [&:has(img)_.attachmentPlaceholder]:hidden"
                 type="button"
                 aria-label={previewLabel}
                 aria-haspopup="dialog"
@@ -82,16 +82,12 @@ export function CardAttachments({
                     : Math.ceil((file.size ?? 0) / 1024) + " KB"}
                 </small>
               )}
-              <span className="attachmentActions">
+              <span className="ml-auto inline-flex items-center gap-0.5 flex-none">
                 {!remove && !preview && canQuickView(file, token) && (
                   <button
                     type="button"
-                    title={lang === "ru" ? "Предпросмотр" : "Preview"}
-                    aria-label={
-                      lang === "ru"
-                        ? `Предпросмотр «${file.name}»`
-                        : `Preview “${file.name}”`
-                    }
+                    title={m.preview}
+                    aria-label={t(lang, "previewFileName", { name: file.name })}
                     onClick={(e) =>
                       setGallery({
                         images: [file],
@@ -106,7 +102,7 @@ export function CardAttachments({
                 {remove ? (
                   <button
                     type="button"
-                    title={t[75]}
+                    title={m.removeAttachment}
                     onClick={() => remove(index)}
                   >
                     <X />
@@ -114,14 +110,14 @@ export function CardAttachments({
                 ) : token !== undefined ? (
                   <button
                     type="button"
-                    title={t[53]}
+                    title={m.download}
                     onClick={() => download(file)}
                   >
                     <Download />
                   </button>
                 ) : (
                   <a
-                    title={t[53]}
+                    title={m.download}
                     download={file.name}
                     href={file.art != null ? art(file.art) : file.url}
                   >

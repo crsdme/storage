@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import {
   CheckSquare,
   Code,
@@ -59,21 +60,21 @@ function slashCommands(ru: boolean): Suggestion[] {
   return [
     {
       id: "todo",
-      label: ru ? "Чеклист" : "Checklist",
+      label: msg(ru).cardsChecklist,
       hint: "/todo",
       icon: CheckSquare,
       insert: "- [ ] ",
     },
     {
       id: "h2",
-      label: ru ? "Заголовок" : "Heading",
+      label: msg(ru).cardsHeading,
       hint: "/h2",
       icon: Heading2,
       insert: "## ",
     },
     {
       id: "code",
-      label: ru ? "Блок кода" : "Code block",
+      label: msg(ru).cardsCodeBlock,
       hint: "/code",
       icon: Code,
       insert: "```\n\n```",
@@ -81,23 +82,21 @@ function slashCommands(ru: boolean): Suggestion[] {
     },
     {
       id: "table",
-      label: ru ? "Таблица" : "Table",
+      label: msg(ru).cardsTable,
       hint: "/table",
       icon: Table,
-      insert: ru
-        ? "| Колонка 1 | Колонка 2 |\n| --- | --- |\n|  |  |"
-        : "| Column 1 | Column 2 |\n| --- | --- |\n|  |  |",
+      insert: msg(ru).cardsColumn1Column2,
     },
     {
       id: "callout",
-      label: ru ? "Выноска" : "Callout",
+      label: msg(ru).cardsCallout,
       hint: "/callout",
       icon: MessageSquareQuote,
       insert: "> [!NOTE]\n> ",
     },
     {
       id: "divider",
-      label: ru ? "Разделитель" : "Divider",
+      label: msg(ru).cardsDivider,
       hint: "/hr",
       icon: Minus,
       insert: "\n---\n",
@@ -202,7 +201,7 @@ export function SmartTextarea({
   }
 
   return (
-    <div className="smartTextareaWrap">
+    <div className="relative w-full [&_textarea]:w-full">
       <textarea
         ref={ref}
         value={value}
@@ -249,7 +248,10 @@ export function SmartTextarea({
         {...rest}
       />
       {trigger && suggestions.length > 0 && (
-        <div className="smartSuggest" role="listbox">
+        <div
+          className="absolute left-0 right-0 top-[calc(100%+4px)] z-[95] bg-popover border border-edge-strong rounded-[9px] shadow-[var(--ui-shadow)] p-1 flex flex-col gap-px max-h-[220px] overflow-y-auto"
+          role="listbox"
+        >
           {suggestions.map((item, i) => {
             const Icon = item.icon;
             return (
@@ -258,7 +260,10 @@ export function SmartTextarea({
                 type="button"
                 role="option"
                 aria-selected={i === activeIndex}
-                className={i === activeIndex ? "active" : ""}
+                className={
+                  "w-full justify-start gap-[7px] py-[5px] px-2 rounded-md text-[12.5px] [&_svg]:w-[13px] [&_svg]:h-[13px] [&_svg]:flex-none [&_svg]:text-muted [&>span]:flex-1 [&>span]:text-left [&>span]:truncate [&>small]:text-muted [&>small]:text-[11px] " +
+                  (i === activeIndex ? "bg-hover text-fg" : "text-fg-soft hover:bg-hover hover:text-fg")
+                }
                 onMouseDown={(e) => {
                   e.preventDefault();
                   applySuggestion(item);

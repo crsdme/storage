@@ -1,9 +1,11 @@
+import { msg } from "../locales";
 import { useRef } from "react";
 import type React from "react";
 import type {
   Attachment,
   Card,
   Language,
+  ListViewDefinition,
   Snapshot,
   TrashEntry,
 } from "../../../packages/contracts";
@@ -15,16 +17,22 @@ import {
 } from "../../../packages/contracts/tags";
 import { api, live, token } from "../lib/api";
 import { setListMeta } from "../lib/ui-state";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "./use-library-sync";
 
 export function useCardMutations(ctx: {
   db: Snapshot;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   busy: boolean;
   modal: string;
-  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
+  draft: Card & {
+    parent?: string;
+    listIcon?: string;
+    listColor?: string;
+    presetViews?: ListViewDefinition[];
+  };
   original: Snapshot["folders"][number] | null;
   inboxInfo: Snapshot["inbox"];
   container?: string;
@@ -42,6 +50,7 @@ export function useCardMutations(ctx: {
     title: string,
     parent?: string,
     notes?: string,
+    presetViews?: ListViewDefinition[],
   ) => Promise<string | boolean | void>;
   applyRemote: (data: RemoteSnapshot) => void;
   change: (op: string, arg?: object) => Promise<boolean>;
@@ -56,7 +65,7 @@ export function useCardMutations(ctx: {
   setQuickId: (id: Card["id"] | null) => void;
   onCardCommit?: (prev: Card | undefined, next: Card) => void;
 }) {
-  const { db, lang, ru, t } = ctx;
+  const { db, lang, ru, m } = ctx;
   const { items, events } = db;
   const submitting = useRef(false);
 
@@ -103,7 +112,7 @@ export function useCardMutations(ctx: {
       const old = db.trash?.find((row) => row.card.id === entry.id)?.card;
       if (!old || items.some((item) => item.id === entry.id))
         throw Error(
-          ru ? "Карточки больше нет в корзине" : "Card no longer in trash",
+          msg(ru).cardsCardNoLongerIn,
         );
       if (
         !(await ctx.save(
@@ -128,7 +137,7 @@ export function useCardMutations(ctx: {
           true,
         ))
       )
-        throw Error(t[57]);
+        throw Error(m.saveFailed);
     }
     ctx.reveal(folder);
     ctx.go(folder);
@@ -157,26 +166,48 @@ export function useCardMutations(ctx: {
     ctx.setSelectedId(null);
   }
 
-  async function attach(list: FileList | null) {
-    if (!list) return;
-    const files = Array.from(list);
-    if (live && ctx.inboxInfo) {
-      ctx.setDraft((d) => ({
+  async function attach(
+    list: FileList | null,
+    propId?: string,
+    single?: boolean,
+  ) {
+    if (!list || !list.length) return;
+    const rawFiles = Array.from(list);
+    const files = single ? rawFiles.slice(0, 1) : rawFiles;
+    const mergeFiles = (d: Card & { parent?: string }, added: Attachment[]) => {
+      const nextFiles = [...d.files, ...added];
+      if (!propId || propId === "files") {
+        return {
+          ...d,
+          files: single ? added : nextFiles,
+          name: d.name || added[0]?.name || "",
+        };
+      }
+      const prevNames = Array.isArray(d.props?.[propId])
+        ? (d.props![propId] as string[])
+        : [];
+      const addedNames = added.map((f) => f.name);
+      const nextNames = single
+        ? addedNames.slice(0, 1)
+        : [...prevNames, ...addedNames.filter((n) => !prevNames.includes(n))];
+      return {
         ...d,
-        files: [
-          ...d.files,
-          ...files.map((local) => ({
-            container: ctx.container,
-            name: local.name,
-            size: local.size,
-            local,
-          })),
-        ],
-        name: d.name || files[0]?.name || "",
+        files: nextFiles,
+        props: { ...(d.props ?? {}), [propId]: nextNames },
+        name: d.name || added[0]?.name || "",
+      };
+    };
+    if (live && ctx.inboxInfo) {
+      const added = files.map((local) => ({
+        container: ctx.container,
+        name: local.name,
+        size: local.size,
+        local,
       }));
+      ctx.setDraft((d) => mergeFiles(d, added));
       return;
     }
-    if (files.some((f) => (f.size ?? 0) > 5242880)) return ctx.setError(t[66]);
+    if (files.some((f) => (f.size ?? 0) > 5242880)) return ctx.setError(m.demoFileLimit);
     ctx.setBusy(true);
     try {
       const added = await Promise.all(
@@ -195,13 +226,9 @@ export function useCardMutations(ctx: {
             }),
         ),
       );
-      ctx.setDraft((d) => ({
-        ...d,
-        files: [...d.files, ...added],
-        name: d.name || added[0]?.name || "",
-      }));
+      ctx.setDraft((d) => mergeFiles(d, added));
     } catch {
-      ctx.setError(t[57]);
+      ctx.setError(m.saveFailed);
     } finally {
       ctx.setBusy(false);
     }
@@ -218,6 +245,7 @@ export function useCardMutations(ctx: {
           ctx.draft.name.trim(),
           ctx.draft.parent,
           ctx.draft.body.trim(),
+          ctx.draft.presetViews,
         );
         if (!savedKey) return;
         if (
@@ -240,11 +268,7 @@ export function useCardMutations(ctx: {
         };
         if (!validTags(x.tags)) return ctx.setError(tagError[lang]);
         if (live && items.find((y) => y.id === x.id)?.time !== x.time) {
-          ctx.setError(
-            lang === "en"
-              ? "Card changed. Copy your draft and reopen it."
-              : "Карточка изменилась. Скопируйте черновик и откройте её заново.",
-          );
+          ctx.setError(m.cardChangedReload);
           return;
         }
         ctx.setBusy(true);

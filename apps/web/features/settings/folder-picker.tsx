@@ -1,5 +1,19 @@
+import { msg } from "../../locales";
 import { useMemo, useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import {
+  CHOICE_TRIGGER_CLS,
+  PICKER_CHECK_CLS,
+  PICKER_EMPTY_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LABEL_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  PICKER_TRIGGER_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../components/ui";
 import { Check, ChevronDown, Folder, Search } from "lucide-react";
 import type { FileLayout } from "../../../../packages/contracts";
 
@@ -43,7 +57,7 @@ export function FolderPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const tree = useMemo(() => buildTree(folders), [folders]);
-  const rootLabel = ru ? "Мои файлы (корень)" : "My files (root)";
+  const rootLabel = msg(ru).settingsMyFilesRoot;
   const selected = tree.find((n) => n.id === value);
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -58,46 +72,45 @@ export function FolderPicker({
   };
 
   return (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) setQuery("");
       }}
     >
-      <Popover.Trigger type="button" className="choice folderPickerTrigger">
-        <span className="folderPickerLabel">
+      <PopoverTrigger type="button" className={`${CHOICE_TRIGGER_CLS} ${PICKER_TRIGGER_CLS}`}>
+        <span className={PICKER_LABEL_CLS}>
           <Folder />
           {selected ? selected.path : rootLabel}
         </span>
         <ChevronDown />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          className="folderPickerMenu"
+      </PopoverTrigger>
+      <PopoverContent
+          className={PICKER_MENU_CLS}
           align="end"
           sideOffset={6}
           collisionPadding={12}
         >
-          <div className="folderPickerSearch">
+          <div className={PICKER_SEARCH_CLS}>
             <Search />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ru ? "Поиск папки…" : "Search folders…"}
+              placeholder={msg(ru).settingsSearchFolders}
               autoFocus
             />
           </div>
-          <div className="folderPickerList">
+          <div className={PICKER_LIST_CLS}>
             {(!q || rootLabel.toLowerCase().includes(q)) && (
               <button
                 type="button"
-                className={"folderPickerItem" + (!selected ? " active" : "")}
+                className={PICKER_ITEM_CLS + (!selected ? " active" : "")}
                 onClick={() => pick("")}
               >
                 <Folder />
                 <span>{rootLabel}</span>
-                {!selected && <Check className="folderPickerCheck" />}
+                {!selected && <Check className={PICKER_CHECK_CLS} />}
               </button>
             )}
             {filtered.map((node) => (
@@ -105,7 +118,7 @@ export function FolderPicker({
                 key={node.id}
                 type="button"
                 className={
-                  "folderPickerItem" + (value === node.id ? " active" : "")
+                  PICKER_ITEM_CLS + (value === node.id ? " active" : "")
                 }
                 style={{ paddingLeft: q ? 10 : 10 + (node.depth + 1) * 14 }}
                 title={node.path}
@@ -113,17 +126,16 @@ export function FolderPicker({
               >
                 <Folder />
                 <span>{q ? node.path : node.name}</span>
-                {value === node.id && <Check className="folderPickerCheck" />}
+                {value === node.id && <Check className={PICKER_CHECK_CLS} />}
               </button>
             ))}
             {q && !filtered.length && !rootLabel.toLowerCase().includes(q) && (
-              <small className="folderPickerEmpty">
-                {ru ? "Папки не найдены" : "No folders found"}
+              <small className={PICKER_EMPTY_CLS}>
+                {msg(ru).settingsNoFoldersFound}
               </small>
             )}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverContent>
+    </Popover>
   );
 }

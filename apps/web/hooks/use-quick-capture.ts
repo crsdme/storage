@@ -1,7 +1,8 @@
 import type React from "react";
-import type { Card, Snapshot } from "../../../packages/contracts";
+import type { Card, ListViewDefinition, Snapshot } from "../../../packages/contracts";
 import { emptyDraft, uid } from "../lib/api";
 import { day } from "../lib/data";
+import { getActiveListView } from "../lib/ui-state";
 import { parseQuickInput } from "../lib/quick-parse";
 import { uploadDirectToFolder } from "../lib/direct-upload";
 
@@ -29,7 +30,16 @@ export function useQuickCapture(ctx: {
   setMissingDestination: (v: boolean) => void;
   setOriginal: (row: Snapshot["folders"][number] | null) => void;
   setOriginalNotes: (v: string) => void;
-  setDraft: React.Dispatch<React.SetStateAction<Card & { parent?: string }>>;
+  setDraft: React.Dispatch<
+    React.SetStateAction<
+      Card & {
+        parent?: string;
+        listIcon?: string;
+        listColor?: string;
+        presetViews?: ListViewDefinition[];
+      }
+    >
+  >;
   setModal: (m: string) => void;
   setQuick: (v: string) => void;
   setQuickId: (id: Card["id"] | null) => void;
@@ -38,13 +48,18 @@ export function useQuickCapture(ctx: {
   setFilter: (f: number) => void;
   setSelectedId: (id: Card["id"] | null) => void;
 }) {
+  const listViews = ctx.db.listViews?.[ctx.view];
+  const activeViewId = getActiveListView(ctx.view);
+  const activeView =
+    listViews?.find((v) => v.id === activeViewId) ?? listViews?.[0];
+
   const defaultKind =
-    ctx.view === "tasks" ||
-    ctx.view === "today" ||
-    ctx.calendar ||
-    ctx.board
+    activeView?.entityTypeId === "task" ||
+    activeView?.kind === "calendar" ||
+    activeView?.kind === "board" ||
+    activeView?.dueFilter === "today"
       ? 31
-      : ctx.view === "files"
+      : activeView?.entityTypeId === "file" || ctx.view === "files"
         ? 33
         : ctx.filter === 9
           ? 32
@@ -52,27 +67,28 @@ export function useQuickCapture(ctx: {
   const quickKind = ctx.overrideKind ?? defaultKind;
 
   function freshCard(): Card {
-    const hidden = ctx.db.boardLayout?.hidden ?? [];
-    const firstCustom = ctx.db.boardLayout?.columns[0]?.id;
+    const targetFolder =
+      activeView?.folderFilter === "__all__"
+        ? "inbox"
+        : activeView?.folderFilter || ctx.folder;
     return {
-      ...(ctx.board &&
-        hidden.includes("todo") &&
-        (!hidden.includes("doing") || firstCustom) && {
-          inProgress: true,
-          boardColumn: hidden.includes("doing") ? firstCustom : undefined,
-        }),
       id: uid(),
       name: "",
       body: "",
       author: "You",
-      folder: ctx.folder,
+      folder: targetFolder,
       type: defaultKind,
-      due: ctx.calendar
-        ? ctx.selectedDay
-        : ctx.view === "today"
-          ? day()
-          : "",
-      star: ctx.view === "stars",
+      ...(activeView?.entityTypeId
+        ? { entityType: activeView.entityTypeId }
+        : {}),
+      due:
+        activeView?.kind === "calendar"
+          ? ctx.selectedDay
+          : activeView?.dueFilter === "today"
+            ? day()
+            : "",
+      star: Boolean(activeView?.starOnly),
+      ...(activeView?.tagFilter ? { tags: [activeView.tagFilter] } : {}),
       files: [],
     };
   }
@@ -95,6 +111,7 @@ export function useQuickCapture(ctx: {
       body: notes,
       name: row?.[1] ?? "",
       parent: row?.[2] ?? parent ?? "",
+      ...(!row ? { presetViews: [] } : {}),
     });
     ctx.setModal("folder");
   };

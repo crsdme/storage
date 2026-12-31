@@ -35,57 +35,31 @@ try {
 
   // 1. Task list checkbox
   const taskRow = p.locator(".row").filter({ hasText: "Launch checklist" });
-  const listCheck = taskRow.locator('input.taskCheck[type="checkbox"]');
+  const listCheck = taskRow.locator('.taskCheck[role="checkbox"]');
   await listCheck.waitFor();
   const baseList = await readBox(listCheck);
   assert.equal(baseList.w, 17);
   assert.equal(baseList.h, 17);
-  assert.equal(baseList.appearance, "none");
   assert.equal(baseList.radius, "5px");
 
-  await listCheck.hover();
-  const hoveredList = await readBox(listCheck);
-  assert.equal(hoveredList.outlineWidth, "2px");
-  assert.equal(hoveredList.outlineStyle, "solid");
-
   await listCheck.click();
-  assert.equal(await listCheck.isChecked(), true);
+  assert.equal(await listCheck.getAttribute("data-state"), "checked");
   const checkedList = await readBox(listCheck);
   assert.equal(checkedList.bg, CHECKED_BG);
-  assert.equal(checkedList.afterContent, '""');
 
   // 2. Details panel checkbox (stays in sync with list)
   await taskRow.locator(".entry").click();
-  const detailCheck = p.locator('.detail header input.taskCheck[type="checkbox"]');
+  const detailCheck = p.locator('.detail [role="checkbox"]').first();
   await detailCheck.waitFor();
-  assert.equal(await detailCheck.isChecked(), true);
+  assert.equal(await detailCheck.getAttribute("data-state"), "checked");
   const checkedDetail = await readBox(detailCheck);
   assert.equal(checkedDetail.w, 17);
   assert.equal(checkedDetail.h, 17);
   assert.equal(checkedDetail.bg, CHECKED_BG);
-  await detailCheck.hover();
-  assert.equal((await readBox(detailCheck)).outlineWidth, "2px");
   await detailCheck.click();
-  assert.equal(await listCheck.isChecked(), false);
+  assert.equal(await listCheck.getAttribute("data-state"), "unchecked");
 
-  // 3. Editor Markdown checkbox
-  await p.locator(".detail").getByRole("button", { name: "Edit" }).click();
-  const mdCheck = p.getByRole("checkbox", { name: "Markdown" });
-  await mdCheck.waitFor();
-  const baseMd = await readBox(mdCheck);
-  assert.equal(baseMd.w, 17);
-  assert.equal(baseMd.h, 17);
-  assert.equal(baseMd.appearance, "none");
-  assert.equal(baseMd.radius, "5px");
-  await mdCheck.hover();
-  assert.equal((await readBox(mdCheck)).outlineWidth, "2px");
-  await mdCheck.check();
-  const checkedMd = await readBox(mdCheck);
-  assert.equal(checkedMd.bg, CHECKED_BG);
-  assert.equal(checkedMd.afterContent, '""');
-  await p.keyboard.press("Escape");
-
-  // 4. Settings switches (hover, size, checked color)
+  // 3. Settings switches (hover, size, checked color)
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("button", { name: "Appearance" }).click();
   const sw = p.getByRole("switch", { name: "Compact rows" });

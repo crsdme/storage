@@ -72,6 +72,7 @@ export function AgentProposals({
   const opLabel = (op: AgentProposal["op"], kind?: "note" | "task") => {
     if (op === "attach") return m.agentProposalAttach;
     if (op === "import") return m.agentProposalImport;
+    if (op === "updateProps") return m.agentProposalUpdateProps;
     return kind === "task" ? m.agentProposalAddTask : m.agentProposalAddNote;
   };
 
@@ -104,74 +105,74 @@ export function AgentProposals({
     <>
       {list.length > 0 && (
         <section
-          className="proposalsSection"
+          className="mb-[18px] flex flex-col gap-2"
           aria-label={m.agentProposalsHeading}
         >
-          <div className="proposalsHead">
-            <Sparkles />
-            <h3>{m.agentProposalsHeading}</h3>
-            <span className="proposalsCount">{list.length}</span>
+          <div className="flex items-center gap-[7px] text-fg">
+            <Sparkles className="w-[15px] h-[15px] text-accent" />
+            <h3 className="m-0 text-[13px] font-semibold">{m.agentProposalsHeading}</h3>
+            <span className="px-[7px] py-px rounded-full bg-accent-soft text-accent text-[11px] font-semibold">{list.length}</span>
           </div>
-          <div className="proposalsList">
+          <div className="flex flex-col gap-2">
             {list.map((p) => {
               const busy = acting === p.id;
               return (
                 <div
-                  className="proposalCard"
+                  className="flex items-start justify-between gap-3 px-3.5 py-3 rounded-[10px] border border-accent/35 bg-surface"
                   key={p.id}
                   data-proposal-id={p.id}
                 >
-                  <div className="proposalMain">
-                    <div className="proposalMeta">
-                      <span className="proposalKind">
+                  <div className="min-w-0 flex flex-col gap-[5px]">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-md bg-accent-soft text-accent font-medium">
                         {opLabel(p.op, p.kind)}
                       </span>
-                      <span>
-                        <Folder />
+                      <span className="inline-flex items-center gap-1">
+                        <Folder className="w-3 h-3" />
                         {folderLabel(p.folder)}
                       </span>
-                      <span>
+                      <span className="inline-flex items-center gap-1">
                         {author(p.actor)}
                         {p.model ? " · " + p.model : ""}
                       </span>
                       <span>{when(p.created)}</span>
                     </div>
-                    <strong className="proposalTitle">
+                    <strong className="text-[13.5px] font-semibold text-fg break-words">
                       {p.cardName || p.name}
                     </strong>
                     {p.reason && (
-                      <div className="proposalReason">
+                      <div className="text-[12px] text-fg bg-surface-2 px-2 py-[5px] rounded-md">
                         <b>{m.agentProposalReason}:</b> {p.reason}
                       </div>
                     )}
-                    {p.body && <p className="proposalBody">{p.body}</p>}
+                    {p.body && <p className="m-0 text-[12.5px] text-muted whitespace-pre-wrap line-clamp-3">{p.body}</p>}
                     {p.tags && p.tags.length > 0 && (
-                      <div className="proposalTags">
+                      <div className="flex flex-wrap gap-[5px] text-[11px] text-fg-soft">
                         {p.tags.map((tag) => (
-                          <span key={tag}>#{tag}</span>
+                          <span key={tag} className="px-1.5 py-px rounded-md bg-chip">#{tag}</span>
                         ))}
                       </div>
                     )}
                     {p.steps && p.steps.length > 0 && (
-                      <ul className="proposalSteps">
+                      <ul className="m-0 pl-4 text-[12px] text-muted flex flex-col gap-0.5">
                         {p.steps.slice(0, 4).map((step, i) => (
                           <li key={i}>{step}</li>
                         ))}
                         {p.steps.length > 4 && (
-                          <li className="proposalMore">
+                          <li className="list-none -ml-4 opacity-75">
                             +{p.steps.length - 4}
                           </li>
                         )}
                       </ul>
                     )}
                     {p.files && p.files.length > 0 && (
-                      <div className="proposalFiles">
-                        <Paperclip />
+                      <div className="inline-flex items-center gap-[5px] text-[12px] text-muted">
+                        <Paperclip className="w-3 h-3 shrink-0" />
                         <span>{p.files.map((f) => f.name).join(", ")}</span>
                       </div>
                     )}
                     <input
-                      className="proposalNoteInput"
+                      className="mt-1 w-full max-w-[420px] px-2 py-[5px] text-[12px] rounded-md border border-edge bg-input text-fg"
                       type="text"
                       maxLength={500}
                       placeholder={m.agentDecisionNotePlaceholder}
@@ -185,7 +186,7 @@ export function AgentProposals({
                       }
                     />
                   </div>
-                  <div className="proposalActions">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       className="primary"
                       disabled={!!acting}
@@ -209,23 +210,34 @@ export function AgentProposals({
         </section>
       )}
       {decisions.length > 0 && (
-        <details className="decisionsSection" open={list.length === 0}>
-          <summary className="proposalsHead">
-            <ClipboardList />
-            <h3>{m.agentDecisionsHeading}</h3>
-            <span className="proposalsCount">{decisions.length}</span>
+        <details className="mb-[18px]" open={list.length === 0}>
+          <summary className="flex items-center gap-[7px] text-fg cursor-pointer list-none mb-2">
+            <ClipboardList className="w-[15px] h-[15px] text-accent" />
+            <h3 className="m-0 text-[13px] font-semibold">{m.agentDecisionsHeading}</h3>
+            <span className="px-[7px] py-px rounded-full bg-accent-soft text-accent text-[11px] font-semibold">{decisions.length}</span>
           </summary>
-          <div className="decisionsList">
+          <div className="flex flex-col gap-1.5">
             {decisions.map((d) => (
               <div
-                className={"decisionRow " + d.status}
+                className="flex items-start gap-[9px] px-[11px] py-2 rounded-[9px] border border-edge bg-surface"
                 key={d.id}
                 data-decision-id={d.id}
               >
-                {d.status === "approved" ? <CheckCircle2 /> : <XCircle />}
-                <div className="decisionBody">
-                  <div className="proposalMeta">
-                    <span className={"decisionBadge " + d.status}>
+                {d.status === "approved" ? (
+                  <CheckCircle2 className="w-[15px] h-[15px] mt-0.5 shrink-0 text-[#4ade80]" />
+                ) : (
+                  <XCircle className="w-[15px] h-[15px] mt-0.5 shrink-0 text-muted" />
+                )}
+                <div className="min-w-0 flex flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                    <span
+                      className={
+                        "px-1.5 py-px rounded-md font-medium " +
+                        (d.status === "approved"
+                          ? "bg-[#22c55e24] text-[#4ade80]"
+                          : "bg-chip text-muted")
+                      }
+                    >
                       {d.status === "approved"
                         ? m.agentDecisionApproved
                         : m.agentDecisionRejected}
@@ -237,14 +249,14 @@ export function AgentProposals({
                     </span>
                     <span>{when(d.decidedAt)}</span>
                   </div>
-                  <strong>{d.name}</strong>
+                  <strong className="text-[13px] font-semibold text-fg">{d.name}</strong>
                   {d.reason && (
-                    <small className="decisionText">
+                    <small className="text-[12px] text-muted">
                       {m.agentProposalReason}: {d.reason}
                     </small>
                   )}
                   {d.decisionNote && (
-                    <small className="decisionNote">“{d.decisionNote}”</small>
+                    <small className="text-[12px] text-muted italic">“{d.decisionNote}”</small>
                   )}
                 </div>
               </div>

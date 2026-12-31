@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { writeFileSync, readFileSync, createReadStream } from "node:fs";
 import { unlink, stat } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
+import { createEventBus, READ_ONLY_OPS } from "./sse";
 export async function serve() {
   const lock = lockServer((socket) => socket.destroy());
   lock.on("error", (e: NodeJS.ErrnoException) => {
@@ -21,13 +22,15 @@ export async function serve() {
   const lib = await (await import("./library")).library(home);
   const { inbox: watchInbox } = await import("./inbox");
   const { scheduler } = await import("./reminders");
-  let inbox = await watchInbox(home, lib);
-  let reminders = scheduler(lib);
-  reminders.tick();
   const downloads = new Map<
     string,
     { until: number; name: string; hash: string }
   >();
+  const events = createEventBus();
+  const notifyInbox = () => events.broadcast("change", { op: "inbox", rev: null });
+  let inbox = await watchInbox(home, lib, notifyInbox);
+  let reminders = scheduler(lib);
+  reminders.tick();
   const key = randomUUID(),
     agentKey = randomUUID();
   let last = Date.now(),
@@ -49,6 +52,7 @@ export async function serve() {
   const server = createServer(async (req, res) => {
     if (stopping || transferring)
       return res.writeHead(503).end("Storage is busy / Хранилище занято");
+    let counted = true;
     requests++;
     try {
       res.setHeader("Cache-Control", "no-store");
@@ -73,6 +77,12 @@ export async function serve() {
       }
       const agent = req.headers.authorization === "Bearer " + agentKey;
       const ui = req.headers.authorization === "Bearer " + key;
+      if (ui && req.method === "GET" && req.url === "/events") {
+        counted = false;
+        requests--;
+        events.attach(res);
+        return;
+      }
       try {
         if (req.method === "GET" && req.url && downloads.has(req.url)) {
           const ticket = downloads.get(req.url)!;
@@ -164,7 +174,7 @@ export async function serve() {
                 (await lib.exportData()) as Archive,
               );
             } catch (error) {
-              inbox = await watchInbox(home, lib);
+              inbox = await watchInbox(home, lib, notifyInbox);
               reminders = scheduler(lib);
               transferring = false;
               throw error;
@@ -220,6 +230,8 @@ export async function serve() {
                   "findFiles",
                   "fileFolders",
                   "digest",
+                  "schema",
+                  "updateProps",
                 )
               : [
                   "sync",
@@ -245,6 +257,13 @@ export async function serve() {
                   "preference",
                   "boardLayout",
                   "fileLayout",
+                  "getSchema",
+                  "schema",
+                  "saveSchema",
+                  "updateProps",
+                  "saveListViews",
+                  "saveSidebarConfig",
+                  "saveTheme",
                   "focusConfig",
                   "focusSession",
                   "agentAccess",
@@ -280,6 +299,8 @@ export async function serve() {
         if (op === "sync") {
           result.inbox = inbox.status();
           result.notificationError = reminders.status();
+        } else if (!READ_ONLY_OPS.has(op)) {
+          events.broadcast("change", { op, rev: result.rev ?? null });
         }
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(result));
@@ -287,7 +308,7 @@ export async function serve() {
         res.writeHead(400).end(e.message);
       }
     } finally {
-      requests--;
+      if (counted) requests--;
       last = Date.now();
     }
   });
@@ -301,6 +322,7 @@ export async function serve() {
     if (stopping) return;
     stopping = true;
     clearInterval(timer);
+    events.closeAll();
     // The stop request itself stays open until the library has been released.
     server.close();
     await Promise.all([inbox.stop(), reminders.stop()]);

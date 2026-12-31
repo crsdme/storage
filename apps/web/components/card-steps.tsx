@@ -1,11 +1,14 @@
+import { msg } from "../locales";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Card, Step } from "../../../packages/contracts";
+import { Checkbox } from "./ui";
 
 export function CardSteps({
   item,
   editing,
   inline = false,
+  showSteps,
   ru,
   removeLabel,
   onUpdate,
@@ -13,6 +16,7 @@ export function CardSteps({
   item: Card;
   editing: boolean;
   inline?: boolean;
+  showSteps?: boolean;
   ru: boolean;
   removeLabel: string;
   onUpdate: (steps: Step[]) => void;
@@ -23,8 +27,9 @@ export function CardSteps({
   const [adding, setAdding] = useState(false);
   const [newStep, setNewStep] = useState("");
 
+  const allowEmpty = showSteps !== undefined ? showSteps : item.type === 31;
   if (!editing && !inline && !list.length) return null;
-  if (!editing && inline && !list.length && item.type !== 31) return null;
+  if (!editing && inline && !list.length && !allowEmpty) return null;
 
   const changeStep = (i: number, patch: Partial<Step>) =>
     onUpdate(list.map((s, n) => (n === i ? { ...s, ...patch } : s)));
@@ -46,20 +51,26 @@ export function CardSteps({
   };
 
   return (
-    <div className="steps">
+    <div className="steps [&>div]:flex [&>div]:gap-2 [&>div]:my-1 [&>div]:items-center [&_span]:[overflow-wrap:anywhere] [&_span]:leading-[1.6] [&_[data-state='checked']+span]:text-muted [&_[data-state='checked']+span]:line-through [&>div_input[type='text']]:flex-1 [&>div_input[type='text']]:py-[7px] [&>div_input[type='text']]:px-[9px]">
       <h4>
-        {ru ? "Шаги" : "Steps"}{" "}
+        {msg(ru).cardsSteps}{" "}
         <small>
           {list.filter((s) => s.done).length}/{list.length}
         </small>
       </h4>
       {list.map((step, i) => (
-        <div key={i} className={inline ? "inlineStepRow" : undefined}>
-          <input
+        <div
+          key={i}
+          className={
+            inline
+              ? "inlineStepRow group flex items-center gap-2 min-h-7 py-px px-1 rounded-md hover:bg-hover"
+              : undefined
+          }
+        >
+          <Checkbox
             aria-label={step.name || String(i + 1)}
-            type="checkbox"
             checked={step.done}
-            onChange={(e) => changeStep(i, { done: e.target.checked })}
+            onCheckedChange={(v) => changeStep(i, { done: v === true })}
           />
           {editing ? (
             <>
@@ -68,7 +79,7 @@ export function CardSteps({
                 autoFocus={!step.name}
                 maxLength={512}
                 value={step.name}
-                placeholder={ru ? "Шаг" : "Step"}
+                placeholder={msg(ru).cardsStep}
                 onChange={(e) => changeStep(i, { name: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -93,8 +104,8 @@ export function CardSteps({
           ) : inline && editingIndex === i ? (
             <input
               type="text"
-              className="inlineStepInput"
-              aria-label={ru ? "Название шага" : "Step title"}
+              className="inlineStepInput flex-1 w-full py-[3px] px-[7px] text-[13px] rounded-md border border-edge-strong bg-input text-fg outline-none"
+              aria-label={msg(ru).cardsStepTitle}
               autoFocus
               maxLength={512}
               value={editValue}
@@ -114,12 +125,10 @@ export function CardSteps({
           ) : (
             <>
               <span
-                className={inline ? "inlineStepLabel" : undefined}
+                className={inline ? "inlineStepLabel flex-1 min-w-0 cursor-text rounded py-0.5 px-1" : undefined}
                 title={
                   inline
-                    ? ru
-                      ? "Нажмите, чтобы изменить шаг"
-                      : "Click to edit step"
+                    ? msg(ru).cardsClickToEditStep
                     : undefined
                 }
                 onClick={() => {
@@ -133,7 +142,7 @@ export function CardSteps({
               {inline && (
                 <button
                   type="button"
-                  className="inlineStepRemove"
+                  className="inlineStepRemove opacity-0 group-hover:opacity-70 group-focus-within:opacity-70 hover:!opacity-100 p-1 rounded-md inline-flex items-center text-muted hover:text-fg [&_svg]:w-3 [&_svg]:h-3"
                   title={removeLabel}
                   aria-label={removeLabel}
                   onClick={() => onUpdate(list.filter((s, n) => n !== i))}
@@ -148,18 +157,18 @@ export function CardSteps({
       {editing && list.length < 100 && (
         <button type="button" onClick={add}>
           <Plus />
-          {ru ? "Добавить шаг" : "Add step"}
+          {msg(ru).cardsAddStep}
         </button>
       )}
       {!editing && inline && list.length < 100 && (
         adding ? (
           <input
             type="text"
-            className="inlineStepAddInput"
-            aria-label={ru ? "Новый шаг" : "New step"}
+            className="inlineStepAddInput flex-1 w-full py-[3px] px-[7px] text-[13px] rounded-md border border-edge-strong bg-input text-fg outline-none"
+            aria-label={msg(ru).cardsNewStep}
             autoFocus
             maxLength={512}
-            placeholder={ru ? "Новый шаг…" : "New step…"}
+            placeholder={msg(ru).cardsNewStep2}
             value={newStep}
             onChange={(e) => setNewStep(e.target.value)}
             onBlur={commitNewStep}
@@ -178,11 +187,11 @@ export function CardSteps({
         ) : (
           <button
             type="button"
-            className="inlineStepAdd"
+            className="inlineStepAdd mt-1.5 inline-flex items-center gap-[5px] text-[12px] text-muted py-1 px-2 rounded-md border border-edge bg-transparent hover:text-fg hover:border-edge-strong hover:bg-hover [&_svg]:w-[13px] [&_svg]:h-[13px]"
             onClick={() => setAdding(true)}
           >
             <Plus />
-            {ru ? "Добавить шаг" : "Add step"}
+            {msg(ru).cardsAddStep}
           </button>
         )
       )}

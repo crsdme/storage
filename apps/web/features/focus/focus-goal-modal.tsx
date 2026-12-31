@@ -1,19 +1,30 @@
-import { useEffect, useState } from "react";
-import { Save, X } from "lucide-react";
+import { useState } from "react";
+import { Save } from "lucide-react";
 import type { FocusData } from "../../../../packages/contracts";
+import { msg, t } from "../../locales";
 import { Choice } from "../../components/inputs";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+} from "../../components/ui";
 
 const GOAL_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
 
 function goalLabel(mins: number, ru: boolean) {
-  if (mins < 60) return ru ? `${mins} мин` : `${mins} minutes`;
+  if (mins < 60) return t(ru, "focusMinutesFull", { mins });
   const h = mins / 60;
   if (Number.isInteger(h)) {
-    return ru
-      ? `${h} ${h === 1 ? "час" : h < 5 ? "часа" : "часов"}`
-      : `${h} ${h === 1 ? "hour" : "hours"}`;
+    const key = h === 1 ? "focusHourOne" : h < 5 ? "focusHourFew" : "focusHourMany";
+    return t(ru, key, { h });
   }
-  return ru ? `${h} часа` : `${h} hours`;
+  return t(ru, "focusHoursFrac", { h });
 }
 
 export function FocusGoalModal({
@@ -29,6 +40,7 @@ export function FocusGoalModal({
   ) => void;
   onClose: () => void;
 }) {
+  const m = msg(ru);
   const [goal, setGoal] = useState(
     GOAL_OPTIONS.includes(data.dailyGoalMinutes)
       ? data.dailyGoalMinutes
@@ -44,102 +56,67 @@ export function FocusGoalModal({
     data.includeWeekends !== false,
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".choiceMenu")) {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const goalChoices: [string, string][] = GOAL_OPTIONS.map((m) => [
-    String(m),
-    goalLabel(m, ru),
-  ]);
-  const hourChoices: [string, string][] = Array.from({ length: 24 }, (_, h) => [
-    String(h),
-    `${String(h).padStart(2, "0")}:00`,
-  ]);
-
   return (
-    <div
-      className="focusGoalBackdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="focusGoalDialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={ru ? "Изменить дневную цель" : "Edit your daily goal"}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="max-w-[380px]"
+        closeLabel={m.close}
+        aria-label={m.focusEditYourDailyGoal}
       >
-        <div className="focusGoalModalBody">
-          <h2>{ru ? "Изменить дневную цель" : "Edit your daily goal"}</h2>
-          <div className="focusGoalField">
-            <span>{ru ? "Дневная цель" : "Daily goal"}</span>
+        <DialogHeader>
+          <DialogTitle>{m.focusEditYourDailyGoal}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field label={m.focusDailyGoal}>
             <Choice
-              label={ru ? "Дневная цель" : "Daily goal"}
+              label={m.focusDailyGoal}
               value={String(goal)}
-              options={goalChoices}
+              options={GOAL_OPTIONS.map((mins) => [String(mins), goalLabel(mins, ru)])}
               change={(v) => setGoal(Number(v))}
+              searchable={false}
+              align="start"
             />
-          </div>
-          <div className="focusGoalField">
-            <span>
-              {ru
-                ? "Сбрасывать дневной прогресс в"
-                : "Clear daily progress at"}
-            </span>
+          </Field>
+          <Field label={m.focusClearDailyProgressAt}>
             <Choice
-              label={
-                ru
-                  ? "Сбрасывать дневной прогресс в"
-                  : "Clear daily progress at"
-              }
+              label={m.focusClearDailyProgressAt}
               value={String(resetHour)}
-              options={hourChoices}
+              options={Array.from({ length: 24 }, (_, h) => [
+                String(h),
+                `${String(h).padStart(2, "0")}:00`,
+              ])}
               change={(v) => setResetHour(Number(v))}
+              align="start"
             />
-          </div>
-          <label className="focusGoalCheck">
-            <input
-              type="checkbox"
+          </Field>
+          <label className="flex items-center gap-2.5 text-[13px] cursor-pointer pt-1">
+            <Checkbox
               checked={includeWeekends}
-              onChange={(e) => setIncludeWeekends(e.target.checked)}
+              onCheckedChange={(v) => setIncludeWeekends(v === true)}
             />
-            <span>
-              {ru
-                ? "Учитывать выходные в серии дней"
-                : "Include weekends in streaks"}
-            </span>
+            <span>{m.focusIncludeWeekendsInStreaks}</span>
           </label>
-          <div className="focusGoalActions">
-            <button
-              type="button"
-              className="focusPrimaryBtn"
-              onClick={() => {
-                onSave({
-                  dailyGoalMinutes: goal,
-                  resetHour,
-                  includeWeekends,
-                });
-                onClose();
-              }}
-            >
-              <Save />
-              {ru ? "Сохранить" : "Save"}
-            </button>
-            <button type="button" onClick={onClose}>
-              <X />
-              {ru ? "Отмена" : "Cancel"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {m.cancel}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onSave({
+                dailyGoalMinutes: goal,
+                resetHour,
+                includeWeekends,
+              });
+              onClose();
+            }}
+          >
+            <Save />
+            {m.save}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

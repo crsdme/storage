@@ -1,15 +1,18 @@
+import { msg } from "../../locales";
 import { Copy, Folder, FolderOpen, HardDrive, Inbox, Plug, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { Language, Snapshot } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { api } from "../../lib/api";
-import { words } from "../../lib/data";
+import { getMessages } from "../../lib/data";
 import { getDefaultFileFolder, setDefaultFileFolder } from "../../lib/ui-state";
 import type { useDesktop } from "../../components/desktop";
 import { FolderPicker } from "./folder-picker";
+import { PROP_ROW_CLS } from "../../components/ui";
 import { SettingsAutoBackup } from "./settings-auto-backup";
 import { SettingsBackup } from "./settings-backup";
 import { SettingsFileExport } from "./settings-file-export";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath, SettingStack } from "./settings-ui";
 import { SettingsIntegrity } from "./settings-integrity";
 
 function McpSection({
@@ -27,30 +30,28 @@ function McpSection({
 }) {
   const [result, setResult] = useState<"copied" | "failed">();
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <Plug />
           MCP
         </h4>
         <small>
-          {ru
-            ? "MCP может читать и добавлять карточки, выгружать вложения. STORAGE_WORKSPACE имеет приоритет над выбранной папкой."
-            : "MCP can read and add cards and export attachments. STORAGE_WORKSPACE overrides this folder."}
+          {msg(ru).settingsMcpCanReadAnd}
         </small>
-      </div>
-      <div className="settingPath">
+      </SettingCardHead>
+      <SettingPath>
         {workspace ||
-          (ru ? "Рабочая папка процесса MCP" : "MCP working directory")}
-      </div>
-      <div className="settingCardActions">
+          (msg(ru).settingsMcpWorkingDirectory)}
+      </SettingPath>
+      <SettingActions>
         <button onClick={() => onChoose(false)}>
           <FolderOpen />
-          {ru ? "Папка выгрузки MCP" : "MCP export folder"}
+          {msg(ru).settingsMcpExportFolder}
         </button>
         {workspace && (
           <button onClick={() => onChoose(true)}>
-            {ru ? "Сбросить папку MCP" : "Reset MCP folder"}
+            {msg(ru).settingsResetMcpFolder}
           </button>
         )}
         <button
@@ -64,27 +65,23 @@ function McpSection({
           }}
         >
           <Copy />
-          {ru ? "Скопировать настройки MCP" : "Copy MCP configuration"}
+          {msg(ru).settingsCopyMcpConfiguration}
         </button>
-      </div>
+      </SettingActions>
       {error && (
         <p role="alert">
-          {ru
-            ? "Выберите доступную папку вне библиотеки."
-            : "Choose an accessible folder outside the library."}
+          {msg(ru).fileExportError}
         </p>
       )}
       {result === "copied" && (
-        <small role="status">{ru ? "JSON скопирован" : "JSON copied"}</small>
+        <small role="status">{msg(ru).settingsJsonCopied}</small>
       )}
       {result === "failed" && (
         <p role="alert">
-          {ru
-            ? "Не удалось скопировать. Выполните storage mcp-config в терминале."
-            : "Copy failed. Run storage mcp-config in a terminal."}
+          {msg(ru).settingsCopyFailedRunStorage}
         </p>
       )}
-    </section>
+    </SettingCard>
   );
 }
 
@@ -115,7 +112,7 @@ export function SettingsStorage({
 }) {
   const { db, applyRemote } = useLibrary();
   const ru = lang === "ru";
-  const t = words[lang];
+  const m = getMessages(lang);
   const [libraryError, setLibraryError] = useState(false);
   const [workspaceError, setWorkspaceError] = useState(false);
   const [inboxError, setInboxError] = useState("");
@@ -146,42 +143,38 @@ export function SettingsStorage({
 
   if (!live) {
     return (
-      <div className="settingStack">
-        <section className="settingCard">
-          <div className="settingCardHead">
+      <SettingStack>
+        <SettingCard className="my-0">
+          <SettingCardHead>
             <h4>
               <HardDrive />
-              {t[17]}
+              {m.localPrototype}
             </h4>
-            <small>{t[38]}</small>
-          </div>
-          <div className="settingCardActions">
-            <button onClick={resetDemo}>{t[39]}</button>
-          </div>
-        </section>
-      </div>
+            <small>{m.demoNotice}</small>
+          </SettingCardHead>
+          <SettingActions>
+            <button onClick={resetDemo}>{m.resetDemo}</button>
+          </SettingActions>
+        </SettingCard>
+      </SettingStack>
     );
   }
 
   return (
-    <div className="settingStack">
-      <section className="settingCard">
-        <div className="settingCardHead">
+    <SettingStack>
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <HardDrive />
             PostgreSQL · PGlite
           </h4>
-          <small>
-            {lang === "en"
-              ? "Local library · Shared with CLI and MCP"
-              : "Локальная библиотека · Общая с CLI и MCP"}
-          </small>
-        </div>
+          <small>{m.localLibraryShared}</small>
+        </SettingCardHead>
         {desktop.settings?.libraryPath && (
           <>
-            <div className="settingPath">{desktop.settings.libraryPath}</div>
+            <SettingPath>{desktop.settings.libraryPath}</SettingPath>
             {desktop.settings.canSelectLibrary ? (
-              <div className="settingCardActions">
+              <SettingActions>
                 {[false, true].map((transfer) => (
                   <button
                     key={String(transfer)}
@@ -197,32 +190,24 @@ export function SettingsStorage({
                   >
                     <FolderOpen />
                     {transfer
-                      ? ru
-                        ? "Перенести библиотеку"
-                        : "Move library"
-                      : ru
-                        ? "Открыть другую библиотеку"
-                        : "Open another library"}
+                      ? msg(ru).settingsMoveLibrary
+                      : msg(ru).settingsOpenAnotherLibrary}
                   </button>
                 ))}
-              </div>
+              </SettingActions>
             ) : (
               <small>
-                {ru
-                  ? "Путь задан через STORAGE_HOME"
-                  : "Path set by STORAGE_HOME"}
+                {msg(ru).settingsPathSetByStorage}
               </small>
             )}
             {libraryError && (
               <p role="alert">
-                {ru
-                  ? "Выберите доступную папку библиотеки Storage с каталогами db и objects."
-                  : "Choose an accessible Storage library folder containing db and objects."}
+                {msg(ru).settingsChooseAnAccessibleStorage}
               </p>
             )}
           </>
         )}
-      </section>
+      </SettingCard>
 
       <SettingsBackup lang={lang} busy={busy} />
       <SettingsAutoBackup
@@ -246,35 +231,25 @@ export function SettingsStorage({
         />
       )}
 
-      <section className="settingCard">
-        <div className="settingCardHead">
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <Inbox />
-            {ru ? "Папка входящих" : "Inbox folder"}
+            {msg(ru).settingsInboxFolder}
           </h4>
           {inboxInfo ? (
-            <small>
-              {lang === "en"
-                ? "Files placed here are copied while Storage is running. Originals stay in place."
-                : "Пока Storage запущен, файлы из этой папки копируются в библиотеку. Оригиналы остаются на месте."}
-            </small>
+            <small>{m.inboxFolderCopyHint}</small>
           ) : (
-            <small>
-              {lang === "en"
-                ? "Previous service running. Close Storage for 15 minutes to update."
-                : "Запущена старая версия. Закройте Storage на 15 минут для обновления."}
-            </small>
+            <small>{m.olderVersionRunning}</small>
           )}
-        </div>
+        </SettingCardHead>
         {inboxInfo && (
           <>
-            <div className="settingPath">{inboxInfo.path}</div>
-            <div className="settingCardActions">
+            <SettingPath>{inboxInfo.path}</SettingPath>
+            <SettingActions>
               <button onClick={openInbox}>
                 <FolderOpen />
-                {lang === "en"
-                  ? "Open Inbox in Explorer"
-                  : "Открыть входящие в Проводнике"}
+                {m.openInboxExplorer}
               </button>
               {window.storageDesktop && (
                 <button
@@ -285,7 +260,7 @@ export function SettingsStorage({
                     if (picked) await updateInboxDir(picked);
                   }}
                 >
-                  {ru ? "Выбрать папку…" : "Choose folder…"}
+                  {msg(ru).settingsChooseFolder}
                 </button>
               )}
               {inboxInfo.custom && (
@@ -294,31 +269,29 @@ export function SettingsStorage({
                   onClick={() => void updateInboxDir(null)}
                 >
                   <RotateCcw />
-                  {ru ? "По умолчанию" : "Reset"}
+                  {msg(ru).settingsReset}
                 </button>
               )}
-            </div>
+            </SettingActions>
             {(inboxError || inboxInfo.error) && (
               <p role="alert">{inboxError || inboxInfo.error}</p>
             )}
           </>
         )}
-      </section>
+      </SettingCard>
 
-      <section className="settingCard">
-        <div className="settingCardHead">
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <Folder />
-            {ru ? "Папка для вложений из карточек" : "Default folder for card attachments"}
+            {msg(ru).settingsDefaultFolderForCard}
           </h4>
           <small>
-            {ru
-              ? "Файлы и фото из заметок, задач и Snap будут отображаться в этой папке раздела «Файлы»."
-              : "Files and photos attached to notes, tasks, and Snap will appear in this folder under Files."}
+            {msg(ru).settingsFilesAndPhotosAttached}
           </small>
-        </div>
-        <div className="prop">
-          <span>{ru ? "Папка по умолчанию" : "Default folder"}</span>
+        </SettingCardHead>
+        <div className={PROP_ROW_CLS}>
+          <span>{msg(ru).settingsDefaultFolder}</span>
           <FolderPicker
             folders={db.fileLayout?.folders ?? []}
             value={defaultFolder}
@@ -329,7 +302,7 @@ export function SettingsStorage({
             }}
           />
         </div>
-      </section>
-    </div>
+      </SettingCard>
+    </SettingStack>
   );
 }

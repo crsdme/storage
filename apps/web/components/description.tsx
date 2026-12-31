@@ -1,3 +1,4 @@
+import { msg } from "../locales";
 import { useState as use } from "react";
 import { Link2 } from "lucide-react";
 import type { Card } from "../../../packages/contracts";
@@ -34,7 +35,7 @@ export function Description({
             <button
               key={idx}
               type="button"
-              className="wikiLink"
+              className="inline py-px px-[5px] rounded-[5px] bg-accent-soft text-accent font-inherit cursor-pointer hover:opacity-85 hover:underline"
               onClick={() => onOpenCard(target)}
             >
               {seg.value}
@@ -42,8 +43,8 @@ export function Description({
           ) : (
             <span
               key={idx}
-              className="wikiLinkMissing"
-              title={ru ? "Карточка не найдена" : "Card not found"}
+              className="text-muted opacity-75"
+              title={msg(ru).cardsCardNotFound}
             >
               [[{seg.value}]]
             </span>
@@ -76,7 +77,7 @@ export function Description({
       {intro && render(intro)}
       <button
         type="button"
-        className="threadLink"
+        className="threadLink w-full bg-[#ffffff06] p-2.5 border border-edge [overflow-wrap:anywhere] text-[13px] [&_svg]:text-accent [&_small]:block [&_small]:mt-1"
         title={last}
         onClick={async () => {
           try {
@@ -92,12 +93,8 @@ export function Description({
           {thread[1]}
           <small>
             {status === "copied"
-              ? ru
-                ? "Скопировано"
-                : "Copied"
-              : ru
-                ? "Копировать ссылку T3"
-                : "Copy T3 thread link"}
+              ? msg(ru).cardsCopied
+              : msg(ru).cardsCopyT3ThreadLink}
           </small>
         </span>
       </button>

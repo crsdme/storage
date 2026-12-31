@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { FileLayout } from "../../../../packages/contracts";
 import { Actions, type Action, type Point } from "../../components/commands";
-import { getMessages } from "../../locales";
+import { msg, getMessages } from "../../locales";
 import { canPreview } from "./attachment-gallery";
 import type { FileEntry } from "./file-folder-tiles";
 import type { FileSelection } from "./file-selection";
@@ -58,7 +58,7 @@ export function FileContextMenu({
   onMoveEntries: (entries: FileEntry[]) => void;
   onTrashEntries: (entries: FileEntry[]) => void;
 }) {
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
   const actions: Action[] = [];
 
   if (target.kind === "file") {
@@ -71,13 +71,13 @@ export function FileContextMenu({
     if (!multi) {
       if (canPreview(entry.file, token)) {
         actions.push({
-          label: ru ? "Просмотр" : "Quick view",
+          label: msg(ru).filesQuickView,
           icon: Eye,
           run: () => onQuickView(entry, opener),
         });
       }
       actions.push({
-        label: ru ? "Открыть карточку" : "Open card",
+        label: msg(ru).filesOpenCard,
         icon: FileText,
         run: () => onOpenCard(entry),
       });
@@ -109,23 +109,23 @@ export function FileContextMenu({
   } else if (target.kind === "folder") {
     const { folder } = target;
     actions.push({
-      label: ru ? "Открыть" : "Open",
+      label: msg(ru).filesOpen,
       icon: FolderOpen,
       run: () => onOpenFolder(folder.id),
     });
     actions.push({
-      label: ru ? "Новая подпапка" : "New subfolder",
+      label: msg(ru).filesNewSubfolder,
       icon: FolderPlus,
       run: () => onCreateFolder(folder.id),
     });
     actions.push({
-      label: ru ? "Переименовать" : "Rename",
+      label: msg(ru).filesRename,
       icon: Pencil,
       run: () => onRenameFolder(folder),
     });
     if (!hasChildrenOf(folder.id)) {
       actions.push({
-        label: ru ? "Удалить папку" : "Delete folder",
+        label: msg(ru).filesDeleteFolder,
         icon: Trash2,
         danger: true,
         run: () => onRemoveFolder(folder),
@@ -133,24 +133,24 @@ export function FileContextMenu({
     }
   } else {
     actions.push({
-      label: ru ? "Новая папка" : "New folder",
+      label: msg(ru).filesNewFolder,
       icon: FolderPlus,
       run: () => onCreateFolder(active?.id),
     });
     actions.push({
-      label: ru ? "Добавить файлы" : "Add files",
+      label: msg(ru).addFiles,
       icon: Paperclip,
       run: () => onAddFiles(),
     });
     if (active) {
       actions.push({
-        label: ru ? "Переименовать папку" : "Rename folder",
+        label: msg(ru).filesRenameFolder,
         icon: Pencil,
         run: () => onRenameFolder(active),
       });
       if (!hasChildrenOf(active.id)) {
         actions.push({
-          label: ru ? "Удалить папку" : "Delete folder",
+          label: msg(ru).filesDeleteFolder,
           icon: Trash2,
           danger: true,
           run: () => onRemoveFolder(active),
@@ -182,7 +182,7 @@ export function FileContextMenu({
   return (
     <Actions
       actions={actions}
-      title={ru ? "Действия" : "Actions"}
+      title={msg(ru).viewsActions}
       point={target.point}
       close={close}
       ru={ru}

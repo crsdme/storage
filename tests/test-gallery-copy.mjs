@@ -166,7 +166,7 @@ try {
     window.__clipboardFail = false;
   });
   await gallery.getByRole("button", { name: "Next image" }).click();
-  await gallery.getByText("Could not open the image.").waitFor();
+  await gallery.getByText("Could not open image.").waitFor();
   assert.equal(await copyBtn.isDisabled(), true);
   assert.equal(await gallery.getByRole("alert").count(), 0);
 
@@ -174,7 +174,7 @@ try {
   await gallery.waitFor({ state: "detached" });
 
   // 5. Switch to Russian locale and verify localized labels
-  await p.getByRole("button", { name: "Settings" }).click();
+  await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByRole("combobox", { name: "Language" }).click();
   await p.getByRole("option", { name: "Русский" }).click();
   await p.getByText("Язык", { exact: false }).waitFor();

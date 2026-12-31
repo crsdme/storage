@@ -1,20 +1,14 @@
 import type React from "react";
 import { createRoot } from "react-dom/client";
 import {
-  CalendarDays,
-  Columns3,
   Copy,
   History,
   Images,
   Inbox,
-  SquareCheckBig,
-  Star,
-  Sun,
   Timer,
 } from "lucide-react";
 import { sidebarViews } from "../../packages/contracts";
 import "./style.css";
-import "./workspace.css";
 import { api, live, openDemoDb, previewToken, token, uid } from "./lib/api";
 import { seed } from "./lib/data";
 import { LibraryProvider, useLibrary } from "./contexts/library-context";
@@ -24,18 +18,13 @@ import { AppPopup } from "./components/app-popup";
 import { WorkspaceBody } from "./features/workspace-body";
 import { TrashView } from "./features/trash/trash-view";
 import { FocusView } from "./features/focus/focus-view";
-import { AppToast } from "./components/toast";
+import { GlobalToast } from "./components/toast";
 import { AppModals } from "./features/app-modals";
 import { CardDetailsSlot } from "./features/cards/card-details-slot";
 import { ErrorBoundary } from "./components/error-boundary";
 
 const icons = [
   Inbox,
-  Sun,
-  Star,
-  SquareCheckBig,
-  Columns3,
-  CalendarDays,
   Timer,
   Images,
   Copy,
@@ -74,7 +63,7 @@ if (live) {
 
 function AppShell() {
   const c = useLibrary();
-  const { derived, m, t, db, mutations, folderActions, bulk } = c;
+  const { derived, m, db, mutations, folderActions, bulk } = c;
 
   return (
     <main
@@ -100,7 +89,7 @@ function AppShell() {
         desktop={c.desktop}
         ru={derived.ru}
         lang={c.lang}
-        t={t}
+        m={m}
         q={c.q}
         inputRef={c.input}
         shortcuts={c.shortcuts}
@@ -174,7 +163,7 @@ function AppShell() {
       <div className="workspace" hidden={c.modal === "settings"}>
         <WorkspaceHeader
           side={c.side}
-          t={t}
+          m={m}
           crumb={derived.name(derived.current?.[2]) || "Storage"}
           title={derived.title}
           activity={derived.activity || derived.trash}
@@ -186,16 +175,14 @@ function AppShell() {
           validView={derived.validView}
           onShowSidebar={() => c.setSide(true)}
           onGo={c.go}
-          onToggleDetails={() =>
-            c.setSelectedId(c.selected ? null : derived.rows[0]?.id)
-          }
+          onToggleDetails={() => c.modal === "edit" || c.modal === "alarms" ? c.setModal("") : c.setSelectedId(c.selected ? null : derived.rows[0]?.id)}
         />
         <div className="body">
           <WorkspaceBody
             db={db}
             lang={c.lang}
             ru={derived.ru}
-            t={t}
+            m={m}
             live={live}
             title={derived.title}
             view={c.view}
@@ -226,12 +213,6 @@ function AppShell() {
             trash={derived.trash}
             focusPage={derived.focusPage}
             focusView={<FocusView focus={c.focusTimer} cards={db.items} onOpenCard={c.openRelated} lang={c.lang} ru={derived.ru} />}
-            tasksModeBar={c.view === "tasks" && !derived.searching ? (
-              <div className="fileModes">
-                <button type="button" aria-pressed={c.tasksMode === "all"} onClick={() => c.setTasksMode("all")}>{derived.ru ? "Все задачи" : "All tasks"}</button>
-                <button type="button" aria-pressed={c.tasksMode === "unsorted"} onClick={() => c.setTasksMode("unsorted")}>{derived.ru ? "Нерассортированные" : "Unsorted"}{derived.unsortedTasksCount > 0 ? ` (${derived.unsortedTasksCount})` : ""}</button>
-              </div>
-            ) : null}
             trashView={<TrashView />}
             showingDuplicates={derived.showingDuplicates}
             duplicates={derived.duplicates}
@@ -338,7 +319,7 @@ function AppShell() {
         <AppPopup
           popup={c.popup}
           ru={derived.ru}
-          t={t}
+          m={m}
           moreLabel={m.moreActions}
           paletteLabel={m.commandsPalette}
           filterLabel={m.searchFilters}
@@ -399,7 +380,7 @@ function AppShell() {
         db={db}
         lang={c.lang}
         ru={derived.ru}
-        t={t}
+        m={m}
         modal={c.modal}
         busy={c.busy}
         confirmation={c.confirmation}
@@ -442,7 +423,7 @@ function AppShell() {
         attach={mutations.attach} submit={mutations.submit}
         downloadAttachment={mutations.downloadAttachment}
       />
-      <AppToast toast={c.toast} onDismiss={c.dismissToast} />
+      <GlobalToast />
     </main>
   );
 }

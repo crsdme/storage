@@ -2,7 +2,8 @@ import { Download, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { BackupReport, Language } from "../../../../packages/contracts";
 import { api } from "../../lib/api";
-import { getMessages } from "../../locales";
+import { SettingActions, SettingCard, SettingCardHead } from "./settings-ui";
+import { getMessages, t } from "../../locales";
 
 function exportFilename(now = new Date()) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -72,15 +73,15 @@ export function SettingsBackup({
   }
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <ShieldCheck />
           {m.backupAndExport}
         </h4>
         {window.storageDesktop && <small>{m.backupHint}</small>}
-      </div>
-      <div className="settingCardActions">
+      </SettingCardHead>
+      <SettingActions>
         {window.storageDesktop && (
           <button
             disabled={busy || runningBackup}
@@ -94,13 +95,14 @@ export function SettingsBackup({
           <Download />
           {exporting ? m.exportingJson : m.exportJson}
         </button>
-      </div>
+      </SettingActions>
       {backupResult && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.backupSuccess} ·{" "}
-          {ru
-            ? `${backupResult.cards} карточек, ${backupResult.objects} вложений`
-            : `${backupResult.cards} cards, ${backupResult.objects} attachments`}
+          {t(ru, "backupCounts", {
+            cards: backupResult.cards,
+            objects: backupResult.objects,
+          })}
           {" · "}
           {backupResult.dest}
         </small>
@@ -109,10 +111,10 @@ export function SettingsBackup({
       {exportCount !== null && (
         <small role="status">
           {m.exportJsonSaved} ·{" "}
-          {ru ? `${exportCount} карточек` : `${exportCount} cards`}
+          {t(ru, "exportCardsCount", { count: exportCount })}
         </small>
       )}
       {exportError && <p role="alert">{exportError}</p>}
-    </section>
+    </SettingCard>
   );
 }

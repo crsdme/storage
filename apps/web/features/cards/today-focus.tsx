@@ -1,6 +1,8 @@
+import { msg } from "../../locales";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Pin, Sun } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
+import { Checkbox } from "../../components/ui";
 import { useLibrary } from "../../contexts/library-context";
 import { day } from "../../lib/data";
 import { getHideTodaySummary } from "../../lib/ui-state";
@@ -70,75 +72,80 @@ export function TodayFocus({
   });
 
   return (
-    <section className="todayFocus" aria-label={ru ? "Мой день" : "My Day"}>
-      <div className="todayFocusHead">
-        <div className="todayFocusDate">
-          <Sun />
+    <section
+      className="mb-[18px] px-3.5 py-3 rounded-[10px] border border-edge bg-surface flex flex-col gap-2.5"
+      aria-label={msg(ru).focusMyDay}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-[7px] text-[13px] font-medium text-fg capitalize">
+          <Sun className="w-3.5 h-3.5 text-muted" />
           <span>{formattedDate}</span>
         </div>
-        <div className="todayFocusStats">
+        <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
           {overdue.length > 0 && (
-            <span className="todayStat overdue" data-today-stat="overdue">
-              <AlertCircle />
-              {ru ? "Просрочено" : "Overdue"}: <b>{overdue.length}</b>
+            <span className="inline-flex items-center gap-1 text-danger" data-today-stat="overdue">
+              <AlertCircle className="w-3 h-3 opacity-80" />
+              {msg(ru).overdue}: <b className="font-semibold text-danger">{overdue.length}</b>
             </span>
           )}
-          <span className="todayStat" data-today-stat="today">
-            {ru ? "На сегодня" : "Due today"}: <b>{dueToday.length}</b>
+          <span className="inline-flex items-center gap-1" data-today-stat="today">
+            {msg(ru).focusDueToday}: <b className="font-semibold text-fg">{dueToday.length}</b>
           </span>
           {pinned.length > 0 && (
-            <span className="todayStat" data-today-stat="pinned">
-              <Pin />
-              {ru ? "Закреплено" : "Pinned"}: <b>{pinned.length}</b>
+            <span className="inline-flex items-center gap-1" data-today-stat="pinned">
+              <Pin className="w-3 h-3 opacity-75" />
+              {msg(ru).pinned}: <b className="font-semibold text-fg">{pinned.length}</b>
             </span>
           )}
-          <span className="todayStat done" data-today-stat="done">
-            <CheckCircle2 />
-            {ru ? "Выполнено" : "Done"}: <b>{doneToday.length}</b>
+          <span className="inline-flex items-center gap-1 text-[#22c55e]" data-today-stat="done">
+            <CheckCircle2 className="w-3 h-3 opacity-80" />
+            {msg(ru).done2}: <b className="font-semibold text-[#22c55e]">{doneToday.length}</b>
           </span>
         </div>
       </div>
 
       {totalPlanned > 0 && (
-        <div className="todayProgressRow">
+        <div className="flex items-center gap-2.5">
           <div
-            className="todayProgressTrack"
+            className="flex-1 h-1 rounded-full bg-chip overflow-hidden"
             role="progressbar"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={ru ? "Прогресс за сегодня" : "Today progress"}
+            aria-label={msg(ru).focusTodayProgress}
           >
             <div
-              className="todayProgressFill"
+              className="h-full rounded-full bg-accent transition-[width] duration-200"
               style={{ width: `${percent}%` }}
             />
           </div>
-          <small>
+          <small className="text-[11.5px] text-muted whitespace-nowrap">
             {doneToday.length}/{totalPlanned} ({percent}%)
           </small>
         </div>
       )}
 
       {pinned.length > 0 && (
-        <div className="todaySubBlock">
-          <h4>
-            <Pin />
-            {ru ? "Закреплено в фокусе" : "Pinned focus"}{" "}
-            <small>{pinned.length}</small>
+        <div>
+          <h4 className="inline-flex items-center gap-1.5 m-0 mb-1.5 text-[12px] text-muted font-normal">
+            <Pin className="w-[13px] h-[13px]" />
+            {msg(ru).focusPinnedFocus} <small>{pinned.length}</small>
           </h4>
-          <div className="todayCompactList">
+          <div className="flex flex-col gap-0.5">
             {pinned.map((item) => (
-              <div className="todayCompactRow" key={item.id}>
+              <div className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover" key={item.id}>
                 {item.type === 31 && (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={item.name}
                     checked={!!item.done}
-                    onChange={() => onCommit({ ...item, done: !item.done })}
+                    onCheckedChange={() => onCommit({ ...item, done: !item.done })}
                   />
                 )}
-                <button type="button" onClick={() => onSelect(item.id)}>
+                <button
+                  type="button"
+                  className="flex-1 text-left text-[13px] text-fg justify-start"
+                  onClick={() => onSelect(item.id)}
+                >
                   {item.name}
                 </button>
               </div>
@@ -148,21 +155,24 @@ export function TodayFocus({
       )}
 
       {doneToday.length > 0 && (
-        <details className="todayDoneDetails">
-          <summary>
-            <CheckCircle2 />
-            {ru ? "Выполнено сегодня" : "Completed today"} ({doneToday.length})
+        <details>
+          <summary className="inline-flex items-center gap-1.5 mb-1.5 text-[12px] text-muted cursor-pointer">
+            <CheckCircle2 className="w-[13px] h-[13px]" />
+            {msg(ru).focusCompletedToday} ({doneToday.length})
           </summary>
-          <div className="todayCompactList">
+          <div className="flex flex-col gap-0.5">
             {doneToday.map((item) => (
-              <div className="todayCompactRow done" key={item.id}>
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-hover" key={item.id}>
+                <Checkbox
                   aria-label={item.name}
                   checked={!!item.done}
-                  onChange={() => onCommit({ ...item, done: false })}
+                  onCheckedChange={() => onCommit({ ...item, done: false })}
                 />
-                <button type="button" onClick={() => onSelect(item.id)}>
+                <button
+                  type="button"
+                  className="flex-1 text-left text-[13px] text-muted line-through justify-start"
+                  onClick={() => onSelect(item.id)}
+                >
                   {item.name}
                 </button>
               </div>

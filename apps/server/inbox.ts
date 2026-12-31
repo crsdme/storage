@@ -82,7 +82,7 @@ async function validateWatchDir(home: string, dest: string): Promise<string> {
   return root;
 }
 
-export async function inbox(home: string, lib: Library) {
+export async function inbox(home: string, lib: Library, onChange?: () => void) {
   const defaultPath = join(home, "Inbox");
   await mkdir(defaultPath, { recursive: true });
 
@@ -145,6 +145,7 @@ export async function inbox(home: string, lib: Library) {
           { name, files: [{ name, ...obj }], requestId: rid },
           "Inbox",
         );
+        onChange?.();
         seen.add(sig);
       } catch (err) {
         lastError = name + ": " + (err as Error).message;

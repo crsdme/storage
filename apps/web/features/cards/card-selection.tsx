@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Copy, FolderInput, ListChecks, Trash2, X } from "lucide-react";
 import type { Card, Language } from "../../../../packages/contracts";
@@ -64,7 +65,7 @@ export function SelectionButton({
   disabled: boolean;
   toggle: () => void;
 }) {
-  const label = lang === "ru" ? "Выделить карточки" : "Select cards";
+  const label = msg(lang).selectCards;
   return (
     <button
       title={label}
@@ -95,33 +96,33 @@ export function SelectionBar({
   clear: () => void;
 }) {
   const ru = lang === "ru";
-  const clearLabel = ru ? "Снять выделение" : "Clear selection";
+  const clearLabel = msg(ru).cardsClearSelection;
   return (
     <div
-      className="selectionBar"
+      className="selectionBar sticky top-1.5 z-[1] bg-surface shadow-[0_3px_14px_#0006] flex items-center flex-wrap gap-2 my-2.5 py-1.5 px-2 border border-edge rounded-lg text-[13px] [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:py-1 [&>button]:px-2 [&>button:last-child]:ml-auto"
       role="group"
-      aria-label={ru ? "Выбранные карточки" : "Selected cards"}
+      aria-label={msg(ru).cardsSelectedCards}
     >
       <span role="status">
-        {ru ? `Выбрано: ${count}` : `Selected: ${count}`}
+        {t(ru, "selectedCount", { count })}
       </span>
       {copyIds && (
         <button disabled={!count || busy} onClick={copyIds}>
           <Copy />
-          {ru ? "Копировать ID" : "Copy IDs"}
+          {msg(ru).cardsCopyIds}
         </button>
       )}
       <button disabled={!count || busy} onClick={move}>
         <FolderInput />
-        {ru ? "Переместить выбранное" : "Move selected"}
+        {msg(ru).cardsMoveSelected}
       </button>
       <button
-        className="removeSelected"
+        className="text-[#ff9999] hover:bg-[#ef44441a]"
         disabled={!count || busy}
         onClick={remove}
       >
         <Trash2 />
-        {ru ? "Удалить выбранное" : "Delete selected"}
+        {msg(ru).deleteSelected}
       </button>
       <button title={clearLabel} disabled={busy} onClick={clear}>
         <X />

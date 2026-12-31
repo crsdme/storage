@@ -1,3 +1,4 @@
+import { t } from "../locales";
 import type {
   FocusCardRef,
   FocusData,
@@ -144,9 +145,9 @@ export function formatDuration(minutes: number, ru: boolean) {
   const m = Math.max(0, Math.round(minutes));
   const h = Math.floor(m / 60);
   const rem = m % 60;
-  if (h === 0) return ru ? `${rem} мин` : `${rem}m`;
-  if (rem === 0) return ru ? `${h} ч` : `${h}h`;
-  return ru ? `${h} ч ${rem} мин` : `${h}h ${rem}m`;
+  if (h === 0) return t(ru, "focusShortMin", { m: rem });
+  if (rem === 0) return t(ru, "focusShortHour", { h });
+  return t(ru, "focusShortHourMin", { h, m: rem });
 }
 
 export function playFocusChime() {

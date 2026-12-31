@@ -96,6 +96,10 @@ async function main() {
     );
     return;
   }
+  if (cmd === "schema") {
+    console.log(JSON.stringify(await call(await connect(), "schema", {}), null, 2));
+    return;
+  }
   if (cmd === "digest") {
     const { values } = parseArgs({
       args,
@@ -107,6 +111,7 @@ async function main() {
         list: { type: "string" },
         folder: { type: "string" },
         view: { type: "string" },
+        "entity-type": { type: "string" },
         json: { type: "boolean" },
       },
     });
@@ -125,6 +130,7 @@ async function main() {
       ...(values.limit ? { limit: Number(values.limit) } : {}),
       ...(folder ? { folder } : {}),
       ...(view ? { view } : {}),
+      ...(values["entity-type"] ? { entityType: values["entity-type"] } : {}),
     });
     console.log(
       values.json ? JSON.stringify(report, null, 2) : report.markdown,

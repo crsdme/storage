@@ -1,8 +1,9 @@
 import { Clock, FolderOpen, Play } from "lucide-react";
 import { useState } from "react";
 import type { AutoBackupConfig, Language } from "../../../../packages/contracts";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath } from "./settings-ui";
 import { Choice } from "../../components/inputs";
-import { getMessages } from "../../locales";
+import { msg, t, getMessages } from "../../locales";
 
 const INTERVALS = [6, 12, 24, 168] as const;
 const KEEP_OPTIONS = [3, 5, 10, 20] as const;
@@ -10,7 +11,7 @@ const KEEP_OPTIONS = [3, 5, 10, 20] as const;
 function formatLastRun(iso: string, ru: boolean) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(ru ? "ru-RU" : "en-US", {
+  return date.toLocaleString(msg(ru).settingsEnUs, {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -84,34 +85,35 @@ export function SettingsAutoBackup({
   }
 
   const intervalLabel = (hours: number) => {
-    if (hours === 168) return ru ? "Раз в неделю" : "Weekly";
-    if (hours === 24) return ru ? "Раз в день" : "Daily";
-    return ru ? `Каждые ${hours} ч` : `Every ${hours} hours`;
+    if (hours === 168) return msg(ru).settingsWeekly;
+    if (hours === 24) return msg(ru).settingsDaily;
+    return t(ru, "everyHours", { hours });
   };
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <Clock />
           {m.autoBackupTitle}
         </h4>
         <small>{m.autoBackupHint}</small>
-      </div>
+      </SettingCardHead>
 
-      <label className="settingSwitch">
+      <label className="settingToggle">
         <span>{m.autoBackupEnable}</span>
         <input
           type="checkbox"
+          role="switch"
           checked={config.enabled}
           disabled={busy || running}
           onChange={(e) => void handleToggle(e.target.checked)}
         />
       </label>
 
-      <div className="settingPath">
+      <SettingPath>
         {config.dir || m.autoBackupNotSelected}
-      </div>
+      </SettingPath>
 
       <div className="settingRow" style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
@@ -144,7 +146,7 @@ export function SettingsAutoBackup({
         </label>
       </div>
 
-      <div className="settingCardActions">
+      <SettingActions>
         <button
           disabled={busy || running}
           onClick={() => void handleChoose(false)}
@@ -169,23 +171,22 @@ export function SettingsAutoBackup({
             {m.autoBackupReset}
           </button>
         )}
-      </div>
+      </SettingActions>
 
       {config.lastRunAt && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.autoBackupLastRun}: {formatLastRun(config.lastRunAt, ru)}
           {config.lastReport
-            ? ` · ${
-                ru
-                  ? `${config.lastReport.cards} карточек, ${config.lastReport.objects} вложений`
-                  : `${config.lastReport.cards} cards, ${config.lastReport.objects} attachments`
-              }`
+            ? ` · ${t(ru, "backupCounts", {
+                cards: config.lastReport.cards,
+                objects: config.lastReport.objects,
+              })}`
             : ""}
         </small>
       )}
       {(error || config.lastError) && (
         <p role="alert">{error || config.lastError}</p>
       )}
-    </section>
+    </SettingCard>
   );
 }

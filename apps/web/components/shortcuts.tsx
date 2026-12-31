@@ -1,7 +1,11 @@
+import { msg } from "../locales";
+
+export const SHORTCUT_KEY_BTN_CLS =
+  "p-0 min-h-0 rounded-md bg-transparent hover:bg-transparent focus-visible:outline-none [&_kbd]:inline-flex [&_kbd]:items-center [&_kbd]:px-2 [&_kbd]:py-1 [&_kbd]:text-fg-soft [&_kbd]:border [&_kbd]:border-edge-strong [&_kbd]:bg-subtle [&_kbd]:rounded-md [&_kbd]:text-[11.5px] [&_kbd]:font-normal [&_kbd]:leading-[1.2] [&_kbd]:transition-colors hover:[&_kbd]:text-fg hover:[&_kbd]:border-accent hover:[&_kbd]:bg-hover aria-pressed:[&_kbd]:border-accent aria-pressed:[&_kbd]:text-fg aria-pressed:[&_kbd]:bg-accent-soft";
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
-import { words } from "../lib/data";
+import { getMessages } from "../lib/data";
 
 import {
   defaults,
@@ -57,23 +61,24 @@ export function ShortcutSettings({
   const [recording, record] = useState<Command | null>(null);
   const [error, setError] = useState("");
   const ru = lang === "ru";
-  const t = words[lang];
+  const m = getMessages(lang);
   const labels: Record<Command, string> = {
     commands: paletteLabel,
-    search: t[30],
-    newCard: t[35],
-    sidebar: t[61],
-    settings: t[7],
-    expandQuick: ru ? "Открыть быстрый ввод в редакторе" : "Expand quick entry",
-    saveEditor: ru ? "Сохранить карточку или папку" : "Save card or folder",
+    search: m.searchAllFolders,
+    newCard: m.newItem,
+    sidebar: m.toggleSidebar,
+    settings: m.settings,
+    expandQuick: msg(ru).viewsExpandQuickEntry,
+    saveEditor: msg(ru).viewsSaveCardOrFolder,
   };
   return (
-    <div className="shortcuts">
+    <div className="shortcuts [&>div]:flex [&>div]:justify-between [&>div]:items-center [&>div]:gap-2.5 [&>div]:py-2.5 [&>div]:text-[13px] [&>div]:border-b [&>div]:border-edge [&_kbd]:py-[3px] [&_kbd]:px-[7px] [&_kbd]:text-fg-soft [&_kbd]:border [&_kbd]:border-edge-strong [&_kbd]:bg-subtle [&_kbd]:rounded-md [&_button[aria-pressed='true']]:outline [&_button[aria-pressed='true']]:outline-1 [&_button[aria-pressed='true']]:outline-[#719bf4] [&>button]:py-[5px] [&>button]:px-[9px] [&>button]:border [&>button]:border-edge [&>button]:rounded-md">
       {commands.map((command) => (
         <div key={command}>
           <span>{labels[command]}</span>
           <button
             type="button"
+            className={SHORTCUT_KEY_BTN_CLS}
             aria-label={
               labels[command] + " · " + shortcutLabel(shortcuts[command])
             }
@@ -96,15 +101,11 @@ export function ShortcutSettings({
               const binding = fromEvent(event.nativeEvent);
               if (!allowed(binding)) {
                 setError(
-                  ru
-                    ? "Выберите Ctrl или Ctrl+Shift с буквой, Enter или запятой. Сочетания для правки текста зарезервированы."
-                    : "Use Ctrl or Ctrl+Shift with a letter, Enter or comma. Text editing shortcuts are reserved.",
+                  msg(ru).viewsUseCtrlOrCtrl,
                 );
               } else if (conflicts(shortcuts, command, binding)) {
                 setError(
-                  ru
-                    ? "Это сочетание уже используется."
-                    : "This shortcut is already in use.",
+                  msg(ru).viewsThisShortcutIsAlready,
                 );
               } else {
                 update({ ...shortcuts, [command]: binding });
@@ -115,24 +116,22 @@ export function ShortcutSettings({
           >
             <kbd>
               {recording === command
-                ? ru
-                  ? "Нажмите сочетание…"
-                  : "Press a shortcut…"
+                ? msg(ru).viewsPressAShortcut
                 : shortcutLabel(shortcuts[command])}
             </kbd>
           </button>
         </div>
       ))}
       <div>
-        <span>{ru ? "Сохранить быстрый ввод" : "Save quick entry"}</span>
+        <span>{msg(ru).viewsSaveQuickEntry}</span>
         <kbd>Enter</kbd>
       </div>
       <div>
-        <span>{t[44]}</span>
+        <span>{m.close}</span>
         <kbd>Esc</kbd>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="shortcutsFooter">
+      <div className="mt-5 pt-1.5 !border-b-0 !min-h-0 [&_button]:inline-flex [&_button]:items-center [&_button]:gap-[7px] [&_button]:px-3 [&_button]:py-[7px] [&_button]:border [&_button]:border-edge [&_button]:rounded-lg [&_button]:bg-subtle [&_button]:text-fg [&_button]:text-[13px] [&_button:hover]:bg-hover [&_button:hover]:border-edge-strong">
         <button
           type="button"
           onClick={() => {
@@ -142,9 +141,7 @@ export function ShortcutSettings({
           }}
         >
           <RotateCcw size={14} />
-          {ru
-            ? "Восстановить сочетания по умолчанию"
-            : "Restore default shortcuts"}
+          {msg(ru).viewsRestoreDefaultShortcuts}
         </button>
       </div>
     </div>

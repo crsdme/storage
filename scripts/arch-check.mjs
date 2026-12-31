@@ -11,7 +11,12 @@ const ALLOWED_WEB_ROOT = new Set([
   "index.html",
   "package.json",
   "style.css",
-  "workspace.css",
+]);
+const ALLOWED_CYRILLIC_FILES = new Set([
+  "apps/web/lib/quick-parse.ts",
+  "apps/web/lib/similarity.ts",
+  "apps/web/features/board/board-columns.tsx",
+  "apps/web/features/settings/settings-panel.tsx",
 ]);
 
 const errors = [];
@@ -63,6 +68,43 @@ for (const file of files) {
     );
   }
 
+  if (rel.startsWith("apps/web/") && !rel.startsWith("apps/web/locales/")) {
+    if (/\bwords\s*\[/.test(text)) {
+      errors.push(`${rel}: legacy words[] indexing is forbidden; use apps/web/locales.`);
+    }
+    if (/\bru\s*\?/.test(text) || /\blang\s*===\s*["'](?:ru|en)["']\s*\?/.test(text)) {
+      errors.push(
+        `${rel}: inline i18n ternaries (ru ? ... / lang === "ru" ?) are forbidden; add keys to apps/web/locales/{en,ru}/*.ts and use msg()/t().`,
+      );
+    }
+    if (!ALLOWED_CYRILLIC_FILES.has(rel)) {
+      const hasCyrillicString = text
+        .split(/\r?\n/)
+        .some((line) => !/^\s*\/\//.test(line) && /[А-Яа-яЁё]/.test(line));
+      if (hasCyrillicString) {
+        errors.push(
+          `${rel}: hardcoded Cyrillic strings outside apps/web/locales/ are forbidden; move translations to locales/{en,ru}/*.ts.`,
+        );
+      }
+    }
+    if (
+      !rel.startsWith("apps/web/components/ui/") &&
+      /from\s+["']@radix-ui\//.test(text)
+    ) {
+      errors.push(
+        `${rel}: direct @radix-ui/* imports are forbidden outside apps/web/components/ui/; use UI kit wrappers.`,
+      );
+    }
+  }
+
+  if (rel === "apps/desktop/preload.ts" || rel === "packages/contracts/index.ts") {
+    if (/from\s+["'](?:zod|\.?\/zod-schemas)["']/.test(text)) {
+      errors.push(
+        `${rel}: must stay zero-dependency (no zod import) so sandboxed Electron preload never bundles/requires zod.`,
+      );
+    }
+  }
+
   for (const imp of importsOf(file, text)) {
     if (rel.startsWith("packages/contracts/")) {
       if (imp.startsWith("apps/") || imp.startsWith("packages/client/")) {
@@ -86,6 +128,7 @@ for (const file of files) {
     ) {
       if (
         imp.startsWith("apps/web/hooks/") ||
+        imp.startsWith("apps/web/stores/") ||
         imp.startsWith("apps/web/contexts/") ||
         imp.startsWith("apps/web/components/") ||
         imp.startsWith("apps/web/features/") ||
@@ -95,6 +138,7 @@ for (const file of files) {
       }
     } else if (
       rel.startsWith("apps/web/hooks/") ||
+      rel.startsWith("apps/web/stores/") ||
       rel.startsWith("apps/web/contexts/") ||
       rel.startsWith("apps/web/components/") ||
       rel.startsWith("apps/web/features/")

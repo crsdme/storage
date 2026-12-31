@@ -1,12 +1,14 @@
-import type { Snapshot } from "../../../packages/contracts";
+import { msg } from "../locales";
+import type { ListViewDefinition, Snapshot } from "../../../packages/contracts";
 import type { FolderTarget } from "../components/app-popup";
 import { api, live, uid } from "../lib/api";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "./use-library-sync";
 
 export function useFolderActions(ctx: {
   db: Snapshot;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   busy: boolean;
   writing: boolean;
   originalNotes: string;
@@ -24,7 +26,7 @@ export function useFolderActions(ctx: {
   setError: (msg: string) => void;
   setFolderDeletion: (target: FolderTarget | null) => void;
 }) {
-  const { db, ru, t } = ctx;
+  const { db, ru, m } = ctx;
   const { folders, items, events } = db;
 
   function toggleFavorite(key: string) {
@@ -55,6 +57,7 @@ export function useFolderActions(ctx: {
     title: string,
     parent?: string,
     notes?: string,
+    presetViews?: ListViewDefinition[],
   ) {
     if (previous && ctx.pathTo(parent).includes(previous[0])) return false;
     if (
@@ -65,7 +68,7 @@ export function useFolderActions(ctx: {
           f[0] !== previous?.[0],
       )
     )
-      return ctx.setError(t[79]);
+      return ctx.setError(m.folderExists);
     const k = previous?.[0] ?? uid();
     if (live) {
       if (
@@ -77,6 +80,9 @@ export function useFolderActions(ctx: {
         }))
       )
         return;
+      if (!previous && presetViews !== undefined) {
+        await ctx.change("saveListViews", { folder: k, views: presetViews });
+      }
     } else
       ctx.save({
         ...db,
@@ -84,6 +90,10 @@ export function useFolderActions(ctx: {
           notes === undefined
             ? db.folderNotes
             : { ...db.folderNotes, [k]: notes },
+        listViews:
+          !previous && presetViews !== undefined
+            ? { ...(db.listViews ?? {}), [k]: presetViews }
+            : db.listViews,
         folders: [
           ...folders.filter((f) => f[0] !== k),
           [k, title, parent || undefined],
@@ -100,18 +110,12 @@ export function useFolderActions(ctx: {
     : ctx.pathLabel(ctx.folderDeletion.row[0]) !== ctx.folderDeletion.path ||
         ctx.folderIndex.get(ctx.folderDeletion.row[0])?.[2] !==
           ctx.folderDeletion.row[2]
-      ? ru
-        ? "Папка изменилась. Обновите список папок."
-        : "Folder changed. Refresh the folder list."
+      ? msg(ru).sidebarFolderChangedRefreshThe
       : folders.some((f) => f[2] === deletedFolder) ||
           items.some((item) => item.folder.toLowerCase() === deletedFolder)
-        ? ru
-          ? "Сначала переместите карточки и подпапки."
-          : "Move cards and subfolders first."
+        ? msg(ru).sidebarMoveCardsAndSubfolders
         : db.folderNotes?.[ctx.folderDeletion.row[0]]
-          ? ru
-            ? "Сначала очистите заметки папки."
-            : "Clear folder notes first."
+          ? msg(ru).sidebarClearFolderNotesFirst
           : "";
 
   async function deleteFolder() {

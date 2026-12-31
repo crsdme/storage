@@ -1,3 +1,4 @@
+import type { Messages } from "../locales";
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,7 +8,7 @@ import {
 
 export function WorkspaceHeader({
   side,
-  t,
+  m,
   crumb,
   title,
   activity,
@@ -22,7 +23,7 @@ export function WorkspaceHeader({
   onToggleDetails,
 }: {
   side: boolean;
-  t: Record<number, string>;
+  m: Messages;
   crumb: string;
   title: string;
   activity: boolean;
@@ -44,7 +45,7 @@ export function WorkspaceHeader({
     return (
       <button
         key={i}
-        title={t[72 + i]}
+        title={i ? m.next : m.previous}
         disabled={!nav.stack[p]}
         onClick={() => onGo(nav.stack[p], p)}
       >
@@ -56,22 +57,26 @@ export function WorkspaceHeader({
   return (
     <header>
       {!side && (
-        <button title={t[61]} onClick={onShowSidebar}>
+        <button title={m.toggleSidebar} onClick={onShowSidebar}>
           <PanelLeft />
         </button>
       )}
       {historyButtons}
-      <span className="crumb">{crumb}</span>
-      <span className="slash">/</span>
+      <span className="crumb ml-0 font-[550] text-fg-soft">{crumb}</span>
+      <span className="text-muted mx-[3px]">/</span>
       <b>{title}</b>
       <div className="actions">
-        {!activity && !modal && (
+        {!activity && modal !== "settings" && (
           <button
-            disabled={!hasSelected && !hasRows}
-            title={t[74]}
+            disabled={!hasSelected && !hasRows && modal !== "edit" && modal !== "alarms"}
+            title={m.openDetails}
             onClick={onToggleDetails}
           >
-            <PanelRight className={hasSelected ? "blue" : ""} />
+            <PanelRight
+              className={
+                hasSelected || modal === "edit" || modal === "alarms" ? "blue" : ""
+              }
+            />
           </button>
         )}
       </div>

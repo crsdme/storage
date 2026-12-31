@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import {
   Calendar,
   Clock,
@@ -26,6 +27,7 @@ import type {
 import type { Shortcuts } from "../../../packages/contracts/shortcuts";
 import type { Action } from "./commands";
 import type { PopupState } from "./app-popup";
+import type { Messages } from "../locales";
 import { types } from "../features/cards/editor-form";
 import { shortcutLabel } from "./shortcuts";
 import { getRecentCardIds } from "../lib/ui-state";
@@ -39,7 +41,7 @@ function isoDayOffset(days: number) {
 
 export type CommandPaletteInput = {
   ru: boolean;
-  t: readonly string[];
+  m: Messages;
   filterLabel: string;
   savedLabel: string;
   moveLabel: string;
@@ -71,16 +73,16 @@ export type CommandPaletteInput = {
 };
 
 export function buildCommandActions(p: CommandPaletteInput): Action[] {
-  const { ru, t, selectedCard } = p;
+  const { ru, m, selectedCard } = p;
   const actions: Action[] = [];
 
   if (selectedCard) {
-    const cardGroup = ru
-      ? `Текущая карточка · ${selectedCard.name.slice(0, 28)}`
-      : `Current card · ${selectedCard.name.slice(0, 28)}`;
+    const cardGroup = t(ru, "currentCardGroup", {
+      name: selectedCard.name.slice(0, 28),
+    });
     actions.push({
       icon: Pencil,
-      label: t[62],
+      label: m.edit,
       group: cardGroup,
       run: () => p.edit(selectedCard),
     });
@@ -96,13 +98,13 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
       actions.push(
         {
           icon: Calendar,
-          label: ru ? "Срок: сегодня" : "Due date: Today",
+          label: msg(ru).viewsDueDateToday,
           group: cardGroup,
           run: () => p.commit({ ...selectedCard, due: isoDayOffset(0) }),
         },
         {
           icon: Calendar,
-          label: ru ? "Срок: завтра" : "Due date: Tomorrow",
+          label: msg(ru).viewsDueDateTomorrow,
           group: cardGroup,
           run: () => p.commit({ ...selectedCard, due: isoDayOffset(1) }),
         },
@@ -110,14 +112,14 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
     }
     actions.push({
       icon: Pin,
-      label: t[selectedCard.pin ? 46 : 45],
+      label: selectedCard.pin ? m.unpin : m.pin,
       group: cardGroup,
       run: () => p.commit({ ...selectedCard, pin: !selectedCard.pin }),
     });
     if (p.onCopyId) {
       actions.push({
         icon: Copy,
-        label: ru ? "Копировать ID" : "Copy ID",
+        label: msg(ru).copyId,
         group: cardGroup,
         run: () => p.onCopyId!(selectedCard.id),
       });
@@ -125,36 +127,34 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
     if (p.onCopyAiContext) {
       actions.push({
         icon: Sparkles,
-        label: ru ? "Копировать контекст для AI" : "Copy context for AI",
+        label: msg(ru).copyContextForAi,
         group: cardGroup,
         run: () => p.onCopyAiContext!(selectedCard),
       });
     }
   }
 
-  const group = ru ? "Действия" : "Actions";
+  const group = msg(ru).viewsActions;
   actions.push(
     {
       icon: SquarePen,
-      label: t[35],
+      label: m.newItem,
       hint: shortcutLabel(p.shortcuts.newCard),
       run: () => p.edit(),
       group,
     },
-    { icon: ListPlus, label: t[14], run: () => p.folderEditor(), group },
+    { icon: ListPlus, label: m.newFolder, run: () => p.folderEditor(), group },
     ...(p.onStartFocus
       ? [15, 25, 30, 45, 60, 90].map((mins) => ({
           icon: Timer,
-          label: ru
-            ? `Запустить фокус (${mins} мин)`
-            : `Start Focus (${mins}m)`,
+          label: t(ru, "startFocusMins", { mins }),
           group,
           run: () => p.onStartFocus!(mins),
         }))
       : []),
     {
       icon: Search,
-      label: t[30],
+      label: m.searchAllFolders,
       hint: shortcutLabel(p.shortcuts.search),
       run: p.focusSearch,
       group,
@@ -167,21 +167,21 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
     },
     {
       icon: PanelLeft,
-      label: t[61],
+      label: m.toggleSidebar,
       hint: shortcutLabel(p.shortcuts.sidebar),
       run: p.toggleSidebar,
       group,
     },
     {
       icon: Settings,
-      label: t[7],
+      label: m.settings,
       hint: shortcutLabel(p.shortcuts.settings),
       run: () => p.openSettings("general"),
       group,
     },
     {
       icon: Command,
-      label: ru ? "Сочетания клавиш" : "Keyboard shortcuts",
+      label: msg(ru).viewsKeyboardShortcuts,
       run: () => p.openSettings("shortcuts"),
       group,
     },
@@ -192,7 +192,7 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
     .map((id) => byId.get(id))
     .filter((c): c is Card => Boolean(c))
     .slice(0, 10);
-  const recentGroup = ru ? "Недавние" : "Recent";
+  const recentGroup = msg(ru).viewsRecent;
   for (const card of recentCards) {
     actions.push({
       icon: Clock,
@@ -215,7 +215,7 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
     });
   }
 
-  const viewsGroup = ru ? "Разделы" : "Views";
+  const viewsGroup = msg(ru).viewsViews;
   p.views.forEach((key, i) => {
     actions.push({
       icon: p.icons[i],
@@ -226,7 +226,7 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
   });
   actions.push({
     icon: Trash2,
-    label: ru ? "Корзина" : "Trash",
+    label: msg(ru).trash,
     run: p.openTrash,
     group: viewsGroup,
   });
@@ -236,7 +236,7 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
       icon: Folder,
       label: p.pathLabel(key),
       run: () => p.open(key),
-      group: t[6],
+      group: m.folders,
     });
   }
 
@@ -245,7 +245,7 @@ export function buildCommandActions(p: CommandPaletteInput): Action[] {
       icon: types[card.type],
       label: card.name,
       hint: p.pathLabel(card.folder),
-      group: t[59],
+      group: m.items,
       run: () => {
         p.open(card.folder);
         p.selectCard(card.id);

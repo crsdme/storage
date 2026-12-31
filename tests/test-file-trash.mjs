@@ -117,8 +117,8 @@ try {
     .click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move to trash" }).click();
 
-  // HTML confirmation dialog mentions cards and tasks will be kept.
-  const confirm = page.locator("dialog[open]");
+  // Confirmation dialog mentions cards and tasks will be kept.
+  const confirm = page.getByRole("dialog");
   await confirm.waitFor();
   await confirm.getByText(/cards and tasks will be kept/i).waitFor();
   await confirm.getByRole("button", { name: "Move to trash" }).click();

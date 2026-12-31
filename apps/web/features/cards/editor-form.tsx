@@ -1,25 +1,35 @@
-import type React from "react";
-import {
-  ChevronRight,
-  Circle,
-  FileText,
-  Image,
-  List,
-  Paperclip,
-} from "lucide-react";
-import { Choice, DateField } from "../../components/inputs";
-import { localTime } from "../calendar/calendar";
-import { words } from "../../lib/data";
+import { msg } from "../../locales";
+import React, { useState } from "react";
+import { Check, ChevronDown, Circle, FileText, Image, List, Search } from "lucide-react";
+import { Choice } from "../../components/inputs";
+import { getMessages } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
-import { CardTemplates } from "./card-templates";
-import { RepeatField } from "../../components/repeat-field";
-import { ColorPicker } from "../../components/color-label";
-import { ListMetaPicker } from "../../components/list-meta-picker";
+import { ListIconGlyph, ListMetaPicker } from "../../components/list-meta-picker";
+import {
+  PICKER_CHECK_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PROP_ROW_CLS,
+} from "../../components/ui";
+import { COLOR_CHEVRON_CLS, COLOR_TRIGGER_CLS, COLOR_TRIGGER_VAL_CLS } from "../../components/ui/color-menu";
 import { getListMeta } from "../../lib/ui-state";
+import { useLibrary } from "../../contexts/library-context";
+import {
+  applyEntityTypeDefaults,
+  getEntityTypes,
+} from "../../lib/entity-types";
+import { listPresets, resolveEntityTypeId } from "../../../../packages/contracts";
+import { CardProperties } from "./card-properties";
 import type {
   Card,
   Folder as FolderRow,
   Language,
+  ListViewDefinition,
 } from "../../../../packages/contracts";
 export const types: Record<number, typeof Circle> = {
   31: Circle,
@@ -27,7 +37,12 @@ export const types: Record<number, typeof Circle> = {
   33: Image,
 };
 
-type Draft = Card & { parent?: string; listIcon?: string; listColor?: string };
+type Draft = Card & {
+  parent?: string;
+  listIcon?: string;
+  listColor?: string;
+  presetViews?: ListViewDefinition[];
+};
 type Props = {
   draft: Draft;
   update: (next: Draft) => void;
@@ -42,7 +57,7 @@ type Props = {
   live: boolean;
   busy: boolean;
   chooser: React.RefObject<HTMLInputElement | null>;
-  attach: (list: FileList | null) => void;
+  attach: (list: FileList | null, propId?: string, single?: boolean) => void;
   submit: React.FormEventHandler<HTMLFormElement>;
   cancel: () => void;
   steps: React.ReactNode;
@@ -54,24 +69,39 @@ export function EditorForm({
   update,
   lang,
   editingCard,
-  newCard,
   missingDestination,
   original,
   folders,
   pathTo,
   pathLabel,
-  live,
   busy,
-  chooser,
   attach,
   submit,
   cancel,
   steps,
-  attachments,
-  links,
 }: Props) {
   const ru = lang === "ru",
-    t = words[lang];
+    m = getMessages(lang);
+  const { db } = useLibrary();
+  const [typeMenuOpen, setTypeMenuOpen] = useState(false);
+  const [typeQuery, setTypeQuery] = useState("");
+  const entityTypes = getEntityTypes(db.schema, lang);
+  const activeTypeId = resolveEntityTypeId(draft);
+  const activeEt =
+    entityTypes.find((et) => et.id === activeTypeId) ?? entityTypes[0];
+  const showSteps =
+    activeEt?.showSteps !== undefined
+      ? activeEt.showSteps || !!draft.steps?.length
+      : draft.type === 31 || !!draft.steps?.length;
+  const filteredTypes = typeQuery.trim()
+    ? entityTypes.filter((et) =>
+        et.name.toLowerCase().includes(typeQuery.trim().toLowerCase()),
+      )
+    : entityTypes;
+  const folderOptions: [string, string][] = [
+    "inbox",
+    ...folders.map((f) => f[0]),
+  ].map((k) => [k, pathLabel(k)]);
   return (
     <form
       className="form"
@@ -87,169 +117,192 @@ export function EditorForm({
         className="itemTitle"
         required
         autoFocus
-        placeholder={t[36]}
+        placeholder={m.title}
         value={draft.name}
         onChange={(e) => update({ ...draft, name: e.target.value })}
       />
       {editingCard ? (
         <>
-          <div className="kindTabs">
-            {[32, 31, 33].map((n) => {
-              const Icon = types[n];
-              return (
+          {entityTypes.length <= 4 ? (
+            <div className="kindTabs flex items-center flex-wrap p-[3px] rounded-[9px] bg-bg border border-edge gap-0.5 [&>button]:flex-[1_0_auto] [&>button]:whitespace-nowrap [&>button]:justify-center [&>button]:text-[13px] [&>button]:gap-1.5 [&>button[aria-pressed='true']]:bg-surface-2 [&>button[aria-pressed='true']]:text-fg [&>button[aria-pressed='true']]:shadow-[0_1px_3px_rgba(0,0,0,0.35)] [&>button[aria-pressed='true']_svg]:text-accent">
+              {entityTypes.map((et) => (
                 <button
-                  key={n}
+                  key={et.id}
                   type="button"
-                  aria-pressed={draft.type === n}
+                  aria-pressed={activeTypeId === et.id}
                   onClick={() => {
-                    if (n !== draft.type)
-                      update({
-                        ...draft,
-                        type: n,
-                        due: "",
-                        done: false,
-                        repeat: null,
-                      });
+                    if (activeTypeId !== et.id)
+                      update(applyEntityTypeDefaults(draft, et));
                   }}
                 >
-                  <Icon />
-                  {t[n]}
+                  <ListIconGlyph icon={et.icon} color={et.color} />
+                  <span>{et.name}</span>
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <Popover
+              open={typeMenuOpen}
+              onOpenChange={(next) => {
+                setTypeMenuOpen(next);
+                if (!next) setTypeQuery("");
+              }}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  role="combobox"
+                  aria-expanded={typeMenuOpen}
+                  className={COLOR_TRIGGER_CLS}
+                >
+                  <span className={COLOR_TRIGGER_VAL_CLS}>
+                    {activeEt && (
+                      <ListIconGlyph icon={activeEt.icon} color={activeEt.color} />
+                    )}
+                    <span>{activeEt?.name ?? activeTypeId}</span>
+                  </span>
+                  <ChevronDown className={COLOR_CHEVRON_CLS} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className={PICKER_MENU_CLS + " w-[var(--radix-popover-trigger-width)]"}
+                align="start"
+                sideOffset={6}
+                collisionPadding={12}
+              >
+                <div className={PICKER_SEARCH_CLS}>
+                  <Search aria-hidden="true" />
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder={msg(ru).search}
+                    value={typeQuery}
+                    onChange={(e) => setTypeQuery(e.target.value)}
+                  />
+                </div>
+                <div className={PICKER_LIST_CLS} role="listbox">
+                  {filteredTypes.map((et) => {
+                    const selected = activeTypeId === et.id;
+                    return (
+                      <button
+                        key={et.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={PICKER_ITEM_CLS + (selected ? " active" : "")}
+                        onClick={() => {
+                          if (!selected) update(applyEntityTypeDefaults(draft, et));
+                          setTypeMenuOpen(false);
+                          setTypeQuery("");
+                        }}
+                      >
+                        <ListIconGlyph icon={et.icon} color={et.color} />
+                        <span>{et.name}</span>
+                        {selected && <Check className={PICKER_CHECK_CLS} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+          <CardProperties
+            card={draft}
+            schema={db.schema}
+            lang={lang}
+            cards={db.items}
+            folderOptions={folderOptions}
+            immediate
+            onUpdateCard={(next) => update({ ...draft, ...next })}
+            onAttachFiles={(files, single, propId) => {
+              if (!files?.length) return;
+              attach(files, propId, single);
+            }}
+          />
+          {missingDestination && (
+            <small role="status">
+              {msg(ru).cardsTheOriginalFolderWas}
+            </small>
+          )}
+          {showSteps && steps}
           <DescriptionField
             key={draft.id}
             body={draft.body}
-            markdown={draft.bodyFormat === "markdown"}
             lang={lang}
-            setBody={(body) => update({ ...draft, body })}
-            setMarkdown={(enabled) =>
-              update({ ...draft, bodyFormat: enabled ? "markdown" : undefined })
+            setBody={(body) =>
+              update({ ...draft, body, bodyFormat: "markdown" })
             }
           />
-          <div className="prop">
-            <span>
-              <List />
-              {t[18]}
-            </span>
-            <Choice
-              folder
-              label={t[18]}
-              value={draft.folder}
-              options={["inbox", ...folders.map((f) => f[0])].map((k) => [
-                k,
-                pathLabel(k),
-              ])}
-              change={(folder) => update({ ...draft, folder })}
-            />
-          </div>
-          {missingDestination && (
-            <small role="status">
-              {ru
-                ? "Исходная папка удалена. Для черновика выбрана папка «Входящие»."
-                : "The original folder was deleted. Inbox is selected for this draft."}
-            </small>
-          )}
-          {draft.type === 31 && (
-            <DateField
-              label={t[21]}
-              russian={ru}
-              value={draft.due}
-              change={(due) =>
-                update({ ...draft, due, repeat: due ? draft.repeat : null })
-              }
-            />
-          )}
-          {(draft.type === 31 || !!draft.steps?.length) && steps}
-
-          <input
-            hidden
-            type="file"
-            multiple
-            ref={chooser}
-            onChange={(e) => {
-              attach(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            className="attachFiles"
-            onClick={() => chooser.current?.click()}
-          >
-            <Paperclip />
-            {t[41]}
-          </button>
-          {attachments}
-          <details
-            className="editorMore"
-            open={
-              !!(
-                draft.tags?.length ||
-                draft.color ||
-                draft.repeat ||
-                draft.remind ||
-                draft.linkedIds?.length
-              )
-            }
-          >
-            <summary>
-              <ChevronRight className="disclosureChevron" />
-              <span>{ru ? "Дополнительно" : "More options"}</span>
-            </summary>
-            <div className="editorMoreBody">
-              {newCard && !busy && (
-                <CardTemplates draft={draft} update={update} ru={ru} />
-              )}
-              <label className="prop cardTags">
-                <span>{ru ? "Теги" : "Tags"}</span>
-                <input
-                  placeholder={ru ? "Через запятую" : "Separate with commas"}
-                  value={draft.tags?.join(",") ?? ""}
-                  onChange={(event) =>
-                    update({ ...draft, tags: event.target.value.split(",") })
-                  }
-                />
-              </label>
-              <ColorPicker
-                color={draft.color}
-                ru={ru}
-                change={(color) => update({ ...draft, color })}
-              />
-              {draft.type === 31 && (
-                <RepeatField draft={draft} update={update} ru={ru} />
-              )}
-              <DateField
-                alarm
-                label={t[83]}
-                russian={ru}
-                value={localTime(draft.remind)}
-                change={(v) =>
-                  update({
-                    ...draft,
-                    remind: v ? new Date(v).toISOString() : "",
-                  })
-                }
-              />
-              {draft.remind && <small>{live ? t[85] : t[86]}</small>}
-              {links}
-            </div>
-          </details>
         </>
       ) : (
         <>
-          <div className="prop">
+          {!original && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12px] text-[var(--muted)]">
+                {msg(ru).viewsPresetLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      ...draft,
+                      presetViews: [],
+                      listIcon: "list",
+                      listColor: "",
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
+                    !draft.presetViews?.length
+                      ? "border-[var(--blue)] bg-[var(--ui-accent-soft)] text-[var(--fg)]"
+                      : "border-[var(--edge)] bg-[var(--subtle-bg)] text-[var(--fg-soft)] hover:bg-[var(--hover)]"
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>{msg(ru).viewsPresetBlank}</span>
+                </button>
+                {listPresets(lang).map((preset) => {
+                  const selected =
+                    draft.presetViews?.[0]?.id === preset.views[0]?.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        update({
+                          ...draft,
+                          name: draft.name.trim() && !listPresets(lang).some((p) => p.name === draft.name.trim()) ? draft.name : preset.name,
+                          listIcon: preset.icon,
+                          listColor: preset.color,
+                          presetViews: preset.views,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
+                        selected
+                          ? "border-[var(--blue)] bg-[var(--ui-accent-soft)] text-[var(--fg)]"
+                          : "border-[var(--edge)] bg-[var(--subtle-bg)] text-[var(--fg-soft)] hover:bg-[var(--hover)]"
+                      }`}
+                    >
+                      <ListIconGlyph icon={preset.icon} color={preset.color} fallback={List} />
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className={PROP_ROW_CLS}>
             <span>
               <List />
-              {t[77]}
+              {m.parentFolder}
             </span>
             <Choice
               folder
-              label={t[77]}
+              align="end"
+              label={m.parentFolder}
               value={draft.parent || ""}
               options={[
-                ["", t[78]],
+                ["", m.none],
                 ...folders
                   .filter(
                     ([k]) => !original || !pathTo(k).includes(original[0]),
@@ -278,11 +331,9 @@ export function EditorForm({
       )}
       {!editingCard && (
         <textarea
-          aria-label={ru ? "Заметки списка" : "List notes"}
+          aria-label={msg(ru).cardsListNotes}
           placeholder={
-            ru
-              ? "Описание, решения и договорённости"
-              : "Description, decisions and agreements"
+            msg(ru).cardsDescriptionDecisionsAndAgreements
           }
           maxLength={8000}
           value={draft.body}
@@ -291,10 +342,10 @@ export function EditorForm({
       )}
       <div className="actions">
         <button disabled={busy} type="button" onClick={cancel}>
-          {t[26]}
+          {m.cancel}
         </button>
         <button disabled={busy || !draft.name.trim()} className="primary">
-          {busy ? "…" : t[25]}
+          {busy ? "…" : m.save}
         </button>
       </div>
     </form>

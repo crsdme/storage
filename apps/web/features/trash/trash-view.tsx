@@ -3,7 +3,7 @@ import { FileText, Paperclip, RotateCcw, Trash2 } from "lucide-react";
 import type { FileTrashEntry, TrashEntry } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { api, live } from "../../lib/api";
-import { getMessages } from "../../locales";
+import { getIntlLocale, msg, getMessages } from "../../locales";
 import { formatFileSize, hasKnownSize } from "../files/file-view-controls";
 
 type TrashTab = "all" | "cards" | "files";
@@ -15,9 +15,7 @@ export function TrashView() {
   const path = (key: string) =>
     derived.validDestination(key)
       ? derived.pathLabel(key)
-      : ru
-        ? "Папка удалена → Входящие"
-        : "Folder deleted → Inbox";
+      : msg(ru).filesFolderDeletedInbox;
   const restore = mutations.restoreCard;
   const restoreFile = bulk.restoreFile;
   const [rows, setRows] = useState<TrashEntry[]>();
@@ -27,7 +25,7 @@ export function TrashView() {
   const [tab, setTab] = useState<TrashTab>("all");
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState("");
-  const m = getMessages(ru ? "ru" : "en");
+  const m = getMessages(ru);
 
   useEffect(() => {
     let active = true;
@@ -94,11 +92,21 @@ export function TrashView() {
   const showCards = (tab === "all" || tab === "cards") && cardCount > 0;
   const showFiles = (tab === "all" || tab === "files") && fileCount > 0;
 
+  const trashRowCls =
+    "trashRow flex gap-3 items-center py-2.5 px-3 border-b border-edge last:border-b-0 min-w-0 hover:bg-hover/40 [&_strong]:block [&_strong]:text-[13.5px] [&_strong]:font-medium [&_strong]:whitespace-normal [&_strong]:[overflow-wrap:anywhere] [&_small]:block [&_small]:mt-0.5 [&_small]:text-muted [&_button]:shrink-0 [&_button]:gap-1.5 [&_button]:text-[12.5px]";
+  const trashIconCls =
+    "grid place-items-center w-[30px] h-[30px] shrink-0 rounded-lg bg-subtle text-[#91aedb]";
+  const trashListCls = "border border-edge rounded-[11px] bg-surface overflow-hidden";
+  const trashTitleCls = "block mt-3 mb-1.5 text-xs tracking-[0.04em] uppercase text-muted";
+
   return (
-    <div className="trashView">
+    <div className="trashView min-w-0">
       {error && <small role="alert">{error}</small>}
       {loaded && total > 0 && (
-        <div className="fileModes trashTabs" role="tablist">
+        <div
+          className="flex items-center gap-1.5 flex-wrap my-2.5 pb-2.5 border-b border-edge [&>button]:gap-1.5 [&>button]:text-[13px] [&_[aria-pressed='true']]:text-fg [&_[aria-pressed='true']]:bg-active [&_small]:text-muted [&_small]:tabular-nums"
+          role="tablist"
+        >
           <button
             type="button"
             role="tab"
@@ -106,7 +114,7 @@ export function TrashView() {
             aria-pressed={tab === "all"}
             onClick={() => setTab("all")}
           >
-            {ru ? "Все" : "All"} <small>{total}</small>
+            {msg(ru).all} <small>{total}</small>
           </button>
           <button
             type="button"
@@ -131,42 +139,38 @@ export function TrashView() {
         </div>
       )}
       {loaded && total === 0 && (
-        <div className="trashEmpty">
+        <div className="flex flex-col items-center justify-center gap-2 py-14 px-4 text-muted text-center">
           <Trash2 size={28} />
-          <p>{ru ? "Корзина пуста" : "Trash is empty"}</p>
+          <p>{msg(ru).filesTrashIsEmpty}</p>
         </div>
       )}
       {loaded && total > 0 && !showCards && !showFiles && (
-        <div className="trashEmpty">
+        <div className="flex flex-col items-center justify-center gap-2 py-14 px-4 text-muted text-center">
           <p>
             {tab === "cards"
-              ? ru
-                ? "Удалённых карточек нет"
-                : "No deleted cards"
-              : ru
-                ? "Удалённых файлов нет"
-                : "No deleted files"}
+              ? msg(ru).filesNoDeletedCards
+              : msg(ru).filesNoDeletedFiles}
           </p>
         </div>
       )}
       {showCards && rows && (
-        <section className="trashSection" aria-label={m.trashCardsSection}>
+        <section className="mb-4" aria-label={m.trashCardsSection}>
           {tab === "all" && fileCount > 0 && (
-            <strong className="trashSectionTitle">{m.trashCardsSection}</strong>
+            <strong className={trashTitleCls}>{m.trashCardsSection}</strong>
           )}
-          <div className="trashList">
+          <div className={trashListCls}>
             {rows.map((row) => (
-              <div className="trashRow" key={row.id}>
-                <span className="trashIcon">
+              <div className={trashRowCls} key={row.id}>
+                <span className={trashIconCls}>
                   <FileText size={16} />
                 </span>
-                <div className="trashMeta">
+                <div className="flex-1 min-w-0">
                   <strong>{row.name}</strong>
                   <small>
                     {path(row.folder)} ·{" "}
-                    {new Date(row.time).toLocaleDateString(ru ? "ru" : "en")}
+                    {new Date(row.time).toLocaleDateString(getIntlLocale(ru))}
                     {row.attachments > 0
-                      ? ` · ${ru ? "Вложений" : "Attachments"} ${row.attachments}`
+                      ? ` · ${msg(ru).filesAttachments} ${row.attachments}`
                       : ""}
                   </small>
                 </div>
@@ -176,7 +180,7 @@ export function TrashView() {
                   onClick={() => run(() => restore(row))}
                 >
                   <RotateCcw size={14} />
-                  {ru ? "Восстановить" : "Restore"}
+                  {msg(ru).filesRestore}
                 </button>
               </div>
             ))}
@@ -184,7 +188,7 @@ export function TrashView() {
           {more && load && (
             <button
               type="button"
-              className="trashMore"
+              className="mt-2"
               disabled={busy}
               onClick={() =>
                 run(async () => {
@@ -196,30 +200,30 @@ export function TrashView() {
                 })
               }
             >
-              {ru ? "Показать ещё" : "Show more"}
+              {msg(ru).viewsShowMore}
             </button>
           )}
         </section>
       )}
       {showFiles && fileRows && (
-        <section className="trashSection" aria-label={m.trashFilesSection}>
+        <section className="mb-4" aria-label={m.trashFilesSection}>
           {tab === "all" && cardCount > 0 && (
-            <strong className="trashSectionTitle">{m.trashFilesSection}</strong>
+            <strong className={trashTitleCls}>{m.trashFilesSection}</strong>
           )}
-          <div className="trashList">
+          <div className={trashListCls}>
             {fileRows.map((row) => (
-              <div className="trashRow" key={`${row.seq}:${row.fileIndex}`}>
-                <span className="trashIcon">
+              <div className={trashRowCls} key={`${row.seq}:${row.fileIndex}`}>
+                <span className={trashIconCls}>
                   <Paperclip size={16} />
                 </span>
-                <div className="trashMeta">
+                <div className="flex-1 min-w-0">
                   <strong>{row.name}</strong>
                   <small>
                     {row.cardName}
                     {hasKnownSize(row.size)
                       ? ` · ${formatFileSize(row.size, ru)}`
                       : ""}{" "}
-                    · {new Date(row.time).toLocaleDateString(ru ? "ru" : "en")}
+                    · {new Date(row.time).toLocaleDateString(getIntlLocale(ru))}
                   </small>
                 </div>
                 <button
@@ -228,7 +232,7 @@ export function TrashView() {
                   onClick={() => run(() => restoreFile(row))}
                 >
                   <RotateCcw size={14} />
-                  {ru ? "Восстановить" : "Restore"}
+                  {msg(ru).filesRestore}
                 </button>
               </div>
             ))}
@@ -236,7 +240,7 @@ export function TrashView() {
           {moreFiles && load && (
             <button
               type="button"
-              className="trashMore"
+              className="mt-2"
               disabled={busy}
               onClick={() =>
                 run(async () => {
@@ -248,7 +252,7 @@ export function TrashView() {
                 })
               }
             >
-              {ru ? "Показать ещё" : "Show more"}
+              {msg(ru).viewsShowMore}
             </button>
           )}
         </section>

@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
+import type { Card } from "../../../../packages/contracts";
 import { useLibrary } from "../../contexts/library-context";
 import { previewToken } from "../../lib/api";
+import { findEntityType } from "../../lib/entity-types";
 import { CardSteps } from "../../components/card-steps";
 import { CardMark, CardStar } from "./card-list";
 import { CardDetails } from "./card-details";
@@ -11,10 +14,40 @@ import { resolveFolderGallery } from "../files/file-folder-model";
 
 export function CardDetailsSlot() {
   const c = useLibrary();
-  const { selected, derived, mutations, t, m } = c;
-  if (!selected || derived.activity || derived.trash || c.modal) return null;
+  const { selected, derived, mutations, m } = c;
+  const active =
+    selected && !derived.activity && !derived.trash && !c.modal
+      ? selected
+      : null;
+  const [shown, setShown] = useState<Card | null>(active);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (active) {
+      setShown(active);
+      setClosing(false);
+      return;
+    }
+    if (!shown) return;
+    if (c.modal || derived.activity || derived.trash) {
+      setShown(null);
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    const id = setTimeout(() => {
+      setShown(null);
+      setClosing(false);
+    }, 135);
+    return () => clearTimeout(id);
+  }, [active, shown, c.modal, derived.activity, derived.trash]);
+
+  const card = active ?? shown;
+  if (!card) return null;
+  const selectedEt = findEntityType(c.db.schema, card, c.lang);
   return (
     <CardDetails
+      closing={closing && !active}
       onTag={(tag) =>
         c.openSavedSearch({
           query: "",
@@ -23,44 +56,45 @@ export function CardDetailsSlot() {
           filters: { tag },
         })
       }
-      card={selected}
+      card={card}
       cards={c.db.items}
       desktop={c.desktop}
       lang={c.lang}
-      folder={derived.name(selected.folder)}
-      modified={derived.when(selected.time)}
+      folder={derived.name(card.folder)}
+      modified={derived.when(card.time)}
       reminderTime={derived.reminderTime}
       mark={
         <CardMark
-          card={selected}
-          doneTitle={t[55]}
+          card={card}
+          doneTitle={m.done}
           onToggleDone={() =>
-            void mutations.commit({ ...selected, done: !selected.done })
+            void mutations.commit({ ...card, done: !card.done })
           }
         />
       }
       star={
         <CardStar
-          card={selected}
-          starTitle={t[2]}
+          card={card}
+          starTitle={m.important}
           onToggleStar={() =>
-            void mutations.commit({ ...selected, star: !selected.star })
+            void mutations.commit({ ...card, star: !card.star })
           }
         />
       }
       steps={
         <CardSteps
-          item={selected}
+          item={card}
           editing={false}
           inline
+          showSteps={selectedEt?.showSteps}
           ru={derived.ru}
-          removeLabel={t[42]}
-          onUpdate={(steps) => void mutations.commit({ ...selected, steps })}
+          removeLabel={m.remove}
+          onUpdate={(steps) => void mutations.commit({ ...card, steps })}
         />
       }
       links={
         <CardLinks
-          card={selected}
+          card={card}
           cards={c.db.items}
           ru={derived.ru}
           pathLabel={derived.pathLabel}
@@ -69,7 +103,7 @@ export function CardDetailsSlot() {
       }
       similar={
         <SimilarCards
-          card={selected}
+          card={card}
           cards={c.db.items}
           lang={c.lang}
           pathLabel={derived.pathLabel}
@@ -78,8 +112,8 @@ export function CardDetailsSlot() {
       }
       history={
         <CardHistory
-          key={selected.id}
-          card={selected}
+          key={card.id}
+          card={card}
           events={c.db.events}
           ru={derived.ru}
           when={derived.when}
@@ -89,7 +123,7 @@ export function CardDetailsSlot() {
       }
       attachments={
         <CardAttachments
-          files={selected.files}
+          files={card.files}
           lang={c.lang}
           token={previewToken}
           download={mutations.downloadAttachment}
@@ -100,7 +134,7 @@ export function CardDetailsSlot() {
                     c.derived.rows,
                     c.fileLayout,
                     c.container ?? "",
-                    selected.id,
+                    card.id,
                     index,
                     derived.ru,
                     previewToken,
@@ -109,13 +143,13 @@ export function CardDetailsSlot() {
           }
         />
       }
-      onPin={() => void mutations.commit({ ...selected, pin: !selected.pin })}
+      onPin={() => void mutations.commit({ ...card, pin: !card.pin })}
       onCommit={(next) => void mutations.commit(next)}
       onOpenCard={c.openRelated}
       onClose={() => c.setSelectedId(null)}
-      onEdit={() => c.edit(selected)}
+      onEdit={() => c.edit(card)}
       moreLabel={m.moreActions}
-      onMore={(e) => c.pop({ kind: "card", key: selected.id, point: c.at(e) })}
+      onMore={(e) => c.pop({ kind: "card", key: card.id, point: c.at(e) })}
     />
   );
 }

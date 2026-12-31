@@ -1,9 +1,11 @@
+import { msg } from "../locales";
 import React, { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Bell, FolderPlus, Pencil, Plus, X } from "lucide-react";
 import type {
   Attachment,
   Card,
   Language,
+  ListViewDefinition,
   Preferences,
   Snapshot,
 } from "../../../packages/contracts";
@@ -13,6 +15,13 @@ import { api, live, previewToken, uid } from "../lib/api";
 import { saveShortcuts } from "../components/shortcuts";
 import { seed } from "../lib/data";
 import { ConfirmDialog, type Confirmation } from "../components/confirm-dialog";
+import {
+  MODAL_BACKDROP_CLS,
+  MODAL_DIALOG_CLS,
+  RIGHT_SHEET_CLS,
+  RIGHT_SHEET_HEADER_CLS,
+  RightPanelGrip,
+} from "../components/ui";
 import { OperationDialog } from "../components/operation-dialog";
 import { FolderDelete } from "../components/folder-delete";
 import type { FolderTarget } from "../components/app-popup";
@@ -22,13 +31,14 @@ import { EditorForm } from "./cards/editor-form";
 import { LinkEditor } from "./cards/card-links";
 import { CardSteps } from "../components/card-steps";
 import { CardAttachments } from "./cards/card-attachments";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "../hooks/use-library-sync";
 
 export function AppModals(props: {
   db: Snapshot;
   lang: Language;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   modal: string;
   busy: boolean;
   confirmation: Confirmation | null;
@@ -48,7 +58,12 @@ export function AppModals(props: {
   alarms: (Card & { remind: string })[];
   past: (Card & { remind: string })[];
   upcoming: (Card & { remind: string })[];
-  draft: Card & { parent?: string; listIcon?: string; listColor?: string };
+  draft: Card & {
+    parent?: string;
+    listIcon?: string;
+    listColor?: string;
+    presetViews?: ListViewDefinition[];
+  };
   missingDestination: boolean;
   original: Snapshot["folders"][number] | null;
   chooser: React.RefObject<HTMLInputElement | null>;
@@ -67,7 +82,12 @@ export function AppModals(props: {
   setError: (msg: string) => void;
   setDraft: React.Dispatch<
     React.SetStateAction<
-      Card & { parent?: string; listIcon?: string; listColor?: string }
+      Card & {
+        parent?: string;
+        listIcon?: string;
+        listColor?: string;
+        presetViews?: ListViewDefinition[];
+      }
     >
   >;
   setMissingDestination: (v: boolean) => void;
@@ -82,11 +102,11 @@ export function AppModals(props: {
   save: (next: Snapshot, waitForCommit?: boolean) => Promise<boolean>;
   deleteFolder: () => Promise<void>;
   commit: (card: Card) => Promise<boolean>;
-  attach: (list: FileList | null) => Promise<void>;
+  attach: (list: FileList | null, propId?: string, single?: boolean) => Promise<void>;
   submit: (e: React.FormEvent) => Promise<void>;
   downloadAttachment: (file: Attachment) => Promise<void>;
 }) {
-  const { db, lang, ru, t, modal, busy, draft } = props;
+  const { db, lang, ru, m, modal, busy, draft } = props;
   const { folders, items } = db;
   const [shownModal, setShownModal] = useState(modal);
   const [closing, setClosing] = useState(false);
@@ -159,7 +179,7 @@ export function AppModals(props: {
       )}
       {modal === "settings" && (
         <SettingsPanel
-          sidebarLabels={[...props.labels, ru ? "Корзина" : "Trash"]}
+          sidebarLabels={[...props.labels, msg(ru).trash]}
           lang={lang}
           prefs={props.prefs}
           toggle={props.togglePref}
@@ -186,8 +206,8 @@ export function AppModals(props: {
           openInbox={() => api("openInbox").catch((e) => props.setError(e.message))}
           resetDemo={() =>
             props.ask({
-              title: t[40],
-              action: t[39],
+              title: m.resetDemoConfirm,
+              action: m.resetDemo,
               accept: () => {
                 props.save(seed());
                 props.resetNav();
@@ -203,8 +223,9 @@ export function AppModals(props: {
         <div
           className={
             (activeModal === "folder"
-              ? "folderModalBackdrop"
-              : "surface " + activeModal) + (closing ? " closing" : "")
+              ? MODAL_BACKDROP_CLS
+              : "surface " + activeModal + " " + RIGHT_SHEET_CLS) +
+            (closing ? " closing" : "")
           }
           onClick={
             activeModal === "folder"
@@ -214,37 +235,52 @@ export function AppModals(props: {
               : undefined
           }
         >
+        {activeModal !== "folder" && (
+          <RightPanelGrip label={msg(ru).resizePanel} />
+        )}
         <div
-          className={activeModal === "folder" ? "folderModalDialog" : "surfaceInner"}
+          className={activeModal === "folder" ? MODAL_DIALOG_CLS : "flex flex-col flex-1 min-h-0"}
           role={activeModal === "folder" ? "dialog" : "region"}
           aria-modal={activeModal === "folder" ? true : undefined}
           aria-label={
             activeModal === "folder"
-              ? t[14]
+              ? m.newFolder
               : activeModal === "alarms"
                 ? props.reminderLabel
-                : t[35]
+                : m.newItem
           }
         >
-          <header>
-            <b>
+          <header className={activeModal === "folder" ? undefined : RIGHT_SHEET_HEADER_CLS}>
+            {activeModal === "alarms" ? (
+              <Bell />
+            ) : activeModal === "folder" ? (
+              <FolderPlus />
+            ) : items.some((y) => y.id === draft.id) ? (
+              <Pencil />
+            ) : (
+              <Plus />
+            )}
+            <span>
               {activeModal === "alarms"
                 ? props.reminderLabel
                 : activeModal === "folder"
                   ? props.original
                     ? props.folderLabel
-                    : t[14]
+                    : m.newFolder
                   : items.some((y) => y.id === draft.id)
-                    ? t[62]
-                    : t[35]}
-            </b>
-            <button
-              title={t[44]}
-              disabled={busy}
-              onClick={() => props.setModal("")}
-            >
-              <X />
-            </button>
+                    ? m.edit
+                    : m.newItem}
+            </span>
+            <div className="actions">
+              <button
+                type="button"
+                title={m.close}
+                disabled={busy}
+                onClick={() => props.setModal("")}
+              >
+                <X />
+              </button>
+            </div>
           </header>
           {activeModal === "alarms" ? (
             <RemindersView
@@ -259,7 +295,7 @@ export function AppModals(props: {
               onOpen={(item, dayStr) => {
                 props.setModal("");
                 props.selectDay(dayStr);
-                props.go("calendar");
+                props.go(item.folder || "inbox");
                 props.setSelectedId(item.id);
               }}
               onClear={(item) => void props.commit({ ...item, remind: "" })}
@@ -300,7 +336,7 @@ export function AppModals(props: {
                   item={draft}
                   editing={true}
                   ru={ru}
-                  removeLabel={t[42]}
+                  removeLabel={m.remove}
                   onUpdate={(steps) => props.setDraft({ ...draft, steps })}
                 />
               }

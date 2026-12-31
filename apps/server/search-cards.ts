@@ -21,11 +21,20 @@ export const searchFilters = z
     message: "Invalid date range. / Некорректный диапазон дат.",
   });
 
+const propFilterSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    value: z.union([z.string().max(500), z.number(), z.boolean()]),
+  })
+  .optional();
+
 function scopeFor(
   params: unknown[],
   filters?: SearchFilters,
   kind?: number,
   allowedFolders?: string[] | null,
+  entityType?: string,
+  prop?: { id: string; value: string | number | boolean },
 ) {
   const bind = (value: unknown) => "$" + params.push(value);
   const conditions: string[] = [];
@@ -64,6 +73,38 @@ function scopeFor(
     conditions.push(
       "(data->>'type'='33' or jsonb_array_length(data->'files')>0)",
     );
+  if (entityType) {
+    const legacy =
+      entityType === "task"
+        ? "31"
+        : entityType === "note"
+          ? "32"
+          : entityType === "file"
+            ? "33"
+            : null;
+    if (legacy) {
+      conditions.push(
+        `(data->>'entityType'=${bind(entityType)} or (data->>'entityType' is null and data->>'type'=${bind(legacy)}))`,
+      );
+    } else {
+      conditions.push(`data->>'entityType'=${bind(entityType)}`);
+    }
+  }
+  if (prop) {
+    const keyBind = bind(prop.id);
+    if (typeof prop.value === "boolean") {
+      conditions.push(
+        `coalesce((data->'props'->>${keyBind})::boolean, false) is ${prop.value ? "true" : "false"}`,
+      );
+    } else if (typeof prop.value === "number") {
+      conditions.push(`(data->'props'->>${keyBind})::numeric=${bind(prop.value)}`);
+    } else {
+      const valBind = bind(prop.value);
+      conditions.push(
+        `(data->'props'->>${keyBind}=${valBind} or (jsonb_typeof(data->'props'->${keyBind})='array' and (data->'props'->${keyBind}) ? ${valBind}))`,
+      );
+    }
+  }
   return conditions.length ? " and " + conditions.join(" and ") : "";
 }
 
@@ -87,15 +128,30 @@ export async function findCards(
     .min(1)
     .max(50)
     .parse(arg.limit ?? 5);
-  const projection = `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'due' as due from cards`;
+  const projection = `select id,data->>'name' as name,data->>'folder' as folder,case when data->>'type'='31' then 'task' when data->>'type'='33' then 'file' else 'note' end as kind,data->>'entityType' as "entityType",data->>'due' as due from cards`;
   const filters = advanced
     ? searchFilters.optional().parse(arg.filters)
     : undefined;
   const kind = advanced ? searchKind.optional().parse(arg.kind) : undefined;
+  const entityType = z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .optional()
+    .parse(arg.entityType);
+  const prop = propFilterSchema.parse(arg.prop);
 
   if (!term) {
     const params = [limit] as unknown[];
-    const scope = scopeFor(params, filters, kind, allowedFolders);
+    const scope = scopeFor(
+      params,
+      filters,
+      kind,
+      allowedFolders,
+      entityType,
+      prop,
+    );
     return (
       await tx.query(
         projection +
@@ -112,7 +168,14 @@ export async function findCards(
     limit,
     "%" + term.replace(/[!%_]/g, "!$&") + "%",
   ];
-  const scope = scopeFor(params, filters, kind, allowedFolders);
+  const scope = scopeFor(
+    params,
+    filters,
+    kind,
+    allowedFolders,
+    entityType,
+    prop,
+  );
   const hits = await tx.query(
     projection +
       `
@@ -128,7 +191,14 @@ export async function findCards(
   if (hits.rows.length) return hits.rows;
   // Use fuzzy matching only when there are no literal or full-text hits.
   const fuzzyParams: unknown[] = [term, limit];
-  const fuzzyScope = scopeFor(fuzzyParams, filters, kind, allowedFolders);
+  const fuzzyScope = scopeFor(
+    fuzzyParams,
+    filters,
+    kind,
+    allowedFolders,
+    entityType,
+    prop,
+  );
   return (
     await tx.query(
       projection +

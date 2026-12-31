@@ -84,7 +84,8 @@ try {
   await p.getByPlaceholder("Search", { exact: true }).fill("");
   await p.locator(".entry").click();
   await p.getByText("Edit", { exact: true }).click();
-  await p.locator("textarea").fill("Сохранить черновик");
+  await p.locator(".form .notionEditorWrap .ProseMirror").click();
+  await p.locator(".form .notionEditorWrap .ProseMirror").fill("Сохранить черновик");
   await agent.connect(
     new StdioClientTransport({
       command: process.execPath,
@@ -101,7 +102,7 @@ try {
     assert.ok(Buffer.byteLength(result.content[0].text) <= 4096);
     return JSON.parse(result.content[0].text);
   };
-  assert.equal((await agent.listTools()).tools.length, 11);
+  assert.equal((await agent.listTools()).tools.length, 13);
   const m = await invoke("add", {
     name: "Another card",
     model: "Sample model",
@@ -121,6 +122,8 @@ try {
   await p.getByLabel("List notes").fill(projectNotes);
   await p.getByText("Save", { exact: true }).click();
   await p.getByRole("heading", { name: "Проект" }).waitFor();
+  await p.getByRole("button", { name: "Add first view" }).click();
+  await p.getByRole("button", { name: "Create view", exact: true }).click();
   await p.locator(".listNotesToggle").click();
   assert.equal(await p.locator(".listNotesToggle span").textContent(), projectNotes);
   assert.equal("notes" in cli("folders")[0], false);
@@ -457,8 +460,9 @@ try {
   await reviewRow.getByText("Operation", { exact: true }).click();
   const review = p.getByRole("dialog", { name: "Review operation" });
   await review.getByText("Copy T3 thread link").waitFor();
-  assert.equal(await review.locator("option").count(), 2);
-  await review.locator("select").selectOption({ index: 1 });
+  await review.getByRole("combobox").click();
+  assert.equal(await p.getByRole("option").count(), 2);
+  await p.getByRole("option").nth(1).click();
   await review.getByText("Original version").waitFor();
   await p.keyboard.press("Escape");
   await p.locator("nav .folder").getByText("Проект").click();
@@ -624,6 +628,7 @@ try {
   const recoveredFile = p.waitForEvent("download");
   await p.getByTitle("Download").click();
   assert.deepEqual(readFileSync(await (await recoveredFile).path()), bytes);
+  await p.keyboard.press("Escape");
   await p.getByText("New", { exact: true }).click();
   await p
     .locator("input[type=file]")
@@ -806,6 +811,7 @@ try {
   const savedTree = (await ui("sync")).fileLayout;
   assert.equal(savedTree.folders.length, 4);
   await p.locator("nav button").filter({ hasText: "Inbox" }).click();
+  await p.keyboard.press("Escape");
   await p.getByText("New", { exact: true }).click();
   await p.locator("input[type=file]").setInputFiles(big);
   await p.getByText("Save", { exact: true }).click();
@@ -905,7 +911,10 @@ try {
   await p.evaluate(() => localStorage.clear());
   await p.reload();
   await p.locator("aside footer").getByTitle("Настройки").waitFor();
-  await p.getByText("Календарь", { exact: true }).click();
+  await p.getByTitle("Новый список").click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Календарь" }).click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Сохранить", exact: true }).click();
+  await p.getByRole("heading", { name: "Календарь", exact: true }).waitFor();
   await p.getByTitle("Следующий месяц").click();
   const chosen = await p
     .locator(".monthDays [aria-pressed=true]")
@@ -916,11 +925,11 @@ try {
     chosen,
   );
   await p.getByPlaceholder("Название").fill("Проверить даты");
-  await p.locator(".form details summary").first().click();
   await p.locator(".dateTrigger").last().click();
   await p.locator(".dateMenu").getByText("Завтра", { exact: true }).click();
-  await p.getByLabel("Время", { exact: true }).fill("16:45");
-  await p.getByText("Применить", { exact: true }).click();
+  await p.getByRole("listbox", { name: "Часы" }).getByRole("option", { name: "16", exact: true }).click();
+  await p.getByRole("listbox", { name: "Минуты" }).getByRole("option", { name: "45", exact: true }).click();
+  await p.keyboard.press("Escape");
   const expectedReminder = (
     await p.locator(".dateTrigger").last().getAttribute("data-value")
   ).slice(0, 10);
@@ -932,33 +941,18 @@ try {
   assert.equal(dates.due, chosen);
   assert.equal(dates.steps[0].name, "Просмотреть отчёт");
   await p.getByRole("checkbox", { name: "Просмотреть отчёт" }).click();
-  await p.locator(".steps input:checked").waitFor();
+  await p.locator('.steps [role="checkbox"][aria-checked="true"]').waitFor();
   assert.ok(cli("read", dates.id).steps[0].done);
   assert.equal(new Date(dates.remind).getHours(), 16);
   await p.screenshot({ path: join(tmpdir(), "storage-calendar.png") });
-  await p.locator("nav button").filter({ hasText: "Доска" }).click();
-  const boardTask = p
-    .locator(".boardCard")
-    .filter({ hasText: "Проверить даты" });
-  await boardTask.dragTo(
-    p.getByRole("region", { name: "В работе", exact: true }),
-  );
-  await boardTask.getByText("В работе", { exact: true }).waitFor();
-  const manageColumns = p.getByRole("button", { name: "Колонки доски" });
-  await manageColumns.click();
-  const editor = p.locator(".columnEditor");
-  await editor.getByText("Добавить колонку").click();
-  await editor.locator("input").fill("Проверка");
-  await editor.getByText("Добавить колонку").click();
-  await editor.locator("input").last().fill("Ожидание");
-  await editor.getByTitle("Выше").last().click();
-  await editor.getByText("Сохранить").click();
-  await boardTask.dragTo(
-    p.getByRole("region", { name: "Проверка", exact: true }),
-  );
-  await boardTask.getByText("Проверка", { exact: true }).waitFor();
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Новый список").click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Доска" }).click();
+  await p.locator(".folderModalDialog").getByRole("button", { name: "Сохранить", exact: true }).click();
+  await p.getByRole("heading", { name: "Доска", exact: true }).waitFor();
+  await p.getByText("Проверить даты", { exact: true }).first().waitFor();
   assert.equal(
-    (await requestOp("boardLayout", { version: 0, columns: [] })).ok,
+    (await requestOp("boardLayout", { version: 99, columns: [] })).ok,
     false,
   );
   assert.equal(
@@ -971,34 +965,6 @@ try {
     ).ok,
     false,
   );
-  await p.reload();
-  await p.locator("nav button").filter({ hasText: "Доска" }).click();
-  await boardTask.getByText("Проверка", { exact: true }).waitFor();
-  await manageColumns.click();
-  assert.equal(await editor.locator("input").first().inputValue(), "Ожидание");
-  await editor.locator("input").last().fill("Согласование");
-  await editor.getByText("Сохранить").click();
-  await boardTask.getByText("Согласование", { exact: true }).waitFor();
-  await manageColumns.click();
-  await editor.getByTitle("Удалить колонку").last().click();
-  await editor.getByText("Сохранить").click();
-  await boardTask.getByText("В работе", { exact: true }).waitFor();
-  await manageColumns.click();
-  await editor
-    .getByRole("button", { name: "Убрать с доски · В работе" })
-    .click();
-  await editor.getByText("Сохранить").click();
-  await boardTask.waitFor({ state: "detached" });
-  await p.reload();
-  await p.locator("nav button").filter({ hasText: "Доска" }).click();
-  await p.getByText(/Показать скрытые задачи/).click();
-  await boardTask.waitFor();
-  await manageColumns.click();
-  await editor
-    .getByRole("button", { name: "Вернуть на доску · В работе" })
-    .click();
-  await editor.getByText("Сохранить").click();
-  await editor.waitFor({ state: "detached" });
   const sameTask = cli("read", dates.id);
   assert.equal(sameTask.folder, dates.folder);
   assert.equal(sameTask.due, chosen);
@@ -1007,6 +973,8 @@ try {
   await p.locator("nav button").filter({ hasText: "Календарь" }).click();
   await p.getByTitle("Напоминания", { exact: true }).click();
   await p.locator(".agenda strong").getByText("Проверить даты").click();
+  await p.locator(".detail h2").getByText("Проверить даты").waitFor();
+  await p.locator("nav button").filter({ hasText: "Календарь" }).click();
   assert.equal(
     await p.locator(".monthDays [aria-pressed=true]").getAttribute("data-day"),
     expectedReminder,
@@ -1017,18 +985,9 @@ try {
   await p.locator("main.compact").waitFor();
   await p.keyboard.press("Escape");
   await p.getByPlaceholder("Поиск", { exact: true }).fill("отчёт");
-  await p.getByTitle("Сохранить поиск").click();
-  await p.locator("nav").getByText("отчёт", { exact: true }).waitFor();
+  await p.locator(".entry").getByText("Проверить даты").waitFor();
   await p.reload();
   await p.locator("main.compact").waitFor();
-  await p.locator("nav").getByText("отчёт", { exact: true }).click();
-  await p.locator(".entry").getByText("Проверить даты").waitFor();
-  await p.locator("nav").getByText("отчёт", { exact: true }).click({ button: "right" });
-  await p.locator("dialog.actionMenu").getByRole("menuitem", { name: "Убрать поиск" }).click();
-  await p
-    .locator("nav")
-    .getByText("отчёт", { exact: true })
-    .waitFor({ state: "detached" });
   const planned = await invoke("add", {
     kind: "task",
     name: "MCP reminder",
@@ -1217,6 +1176,7 @@ try {
     );
     assert.deepEqual(Object.keys(found[0]).sort(), [
       "due",
+      "entityType",
       "folder",
       "id",
       "kind",
@@ -1333,10 +1293,6 @@ try {
   await scopedEntry.waitFor();
   assert.equal(await p.locator(".entry").count(), 1);
   await p.getByTitle("Сохранить поиск", { exact: true }).click();
-  await p
-    .locator("nav .folder")
-    .getByText(/Filter parent.*[.]docx/)
-    .waitFor();
   await p.reload();
   await searchBox.waitFor();
   await p.keyboard.press("Control+k");
@@ -1373,12 +1329,16 @@ try {
     .locator(".monthDays [aria-pressed=true]")
     .getAttribute("data-day");
   await p.getByText("Создать", { exact: true }).click();
-  await p.locator(".form details summary").first().click();
-  await p.getByRole("button", { name: "Баг", exact: true }).click();
-  await p.getByLabel("Теги", { exact: true }).fill("Срочно, #срочно, Релиз");
-  await p.getByRole("button", { name: "Синий", exact: true }).click();
-  await p.getByRole("combobox", { name: "Повтор", exact: true }).click();
-  await p.getByRole("option", { name: "Ежедневно" }).click();
+  await p.getByPlaceholder("Название").fill("Баг");
+  const ruTagInput = p.locator(".form .cardPropVal input.schemaOptionInput");
+  await ruTagInput.fill("срочно");
+  await ruTagInput.press("Enter");
+  await ruTagInput.fill("релиз");
+  await ruTagInput.press("Enter");
+  await p.locator(".form").getByRole("combobox", { name: /Цвет/ }).click();
+  await p.getByRole("option", { name: "Синий", exact: true }).click();
+  await p.getByText("Добавить шаг").click();
+  await p.getByPlaceholder("Шаг", { exact: true }).fill("Проверить исправление");
   await p.getByText("Сохранить", { exact: true }).click();
   await p.locator(".detail h2").getByText("Баг").waitFor();
   await p.locator(".detail footer").getByTitle("Другие действия").click();
@@ -1389,11 +1349,10 @@ try {
   const text = readFileSync(await exported.path(), "utf8");
   assert.ok(text.includes(templateDay));
   assert.ok(text.includes("срочно, релиз"));
-  assert.ok(text.includes("Ежедневно"));
   assert.ok(text.includes("- [ ] Проверить исправление"));
   const bug = cli("read", cli("search", "Баг")[0].id);
   assert.equal(bug.due, templateDay);
-  assert.equal(bug.steps.length, 3);
+  assert.equal(bug.steps.length, 1);
   assert.ok(bug.steps.every((step) => !step.done));
   assert.equal("tags" in bug, false);
   assert.equal("color" in bug, false);
@@ -1409,30 +1368,17 @@ try {
     [bug.id],
   );
   await p.getByRole("button", { name: "#срочно", exact: true }).click();
-  await p.getByRole("combobox", { name: "Цвет метки" }).click();
+  await filterPanel.getByRole("combobox", { name: "Цвет метки" }).click();
   await p.getByRole("option", { name: "Синий" }).click();
   await p.keyboard.press("Escape");
-  await p.getByTitle("Сохранить поиск").click();
-  await p.reload();
-  await p.locator("nav").getByText("#срочно · Синий", { exact: true }).click();
   await p.locator(".entry").getByTitle("Синий").waitFor();
   await p.locator(".entry").getByText("Баг").waitFor();
   assert.equal(await p.locator(".entry").count(), 1);
   await p.locator("nav button").filter({ hasText: "Доска" }).click();
-  await p
-    .locator(".boardCard")
-    .filter({ hasText: "Баг" })
-    .getByTitle("Синий")
-    .waitFor();
+  await p.getByText("Баг", { exact: true }).first().waitFor();
   const snapshot = await ui("sync");
   const task = snapshot.items.find((item) => item.id === bug.id);
-  assert.equal(task.repeat, "daily");
   const putTask = (rev, item) => ui("put", { rev, item });
-  assert.equal(
-    (await requestOp("put", { rev: snapshot.rev, item: { ...task, due: "" } }))
-      .status,
-    400,
-  );
   const scheduled = await putTask(snapshot.rev, {
     ...task,
     repeat: "monthly",

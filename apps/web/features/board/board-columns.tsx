@@ -1,3 +1,4 @@
+import { msg } from "../../locales";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowDown, Plus, Trash2, Undo2 } from "lucide-react";
 import type { BoardLayout } from "../../../../packages/contracts";
@@ -20,7 +21,7 @@ export function BoardColumns({
   const empty = hidden.length === 3 && !rows.length;
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  const title = ru ? "Колонки доски" : "Board columns";
+  const title = msg(ru).viewsBoardColumns;
   const columns = rows.map((row) => ({ ...row, name: row.name.trim() }));
   const names = columns.map((c) => c.name.toLowerCase());
   const duplicate =
@@ -59,7 +60,7 @@ export function BoardColumns({
   return (
     <dialog
       ref={dialog}
-      className="operationReview columnEditor"
+      className="operationReview columnEditor w-[min(560px,94vw)] max-h-[85vh] p-4 open:flex open:flex-col open:gap-3 [&>header]:flex [&>header]:items-center [&>header]:justify-between [&>header]:gap-2 [&>footer]:flex [&>footer]:items-center [&>footer]:justify-between [&>footer]:gap-2 [&_button]:py-[7px] [&_button]:px-2.5 [&_button]:border [&_button]:border-edge [&_button]:shrink-0 [&>footer_button]:text-inherit [&>footer_button]:gap-1.5 [&>footer_button:last-child]:bg-accent [&>footer_button:last-child]:text-white"
       aria-label={title}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -78,27 +79,21 @@ export function BoardColumns({
       <header>
         <strong>{title}</strong>
         <button disabled={busy} onClick={close}>
-          {ru ? "Отмена" : "Cancel"}
+          {msg(ru).cancel}
         </button>
       </header>
       <small>
-        {ru
-          ? "Стандартные колонки можно скрыть и вернуть. При удалении своей колонки её задачи перейдут в «В работе»."
-          : "Standard columns can be restored. Tasks from deleted custom columns return to In progress."}
+        {msg(ru).viewsStandardColumnsCanBe}
       </small>
-      <div className="reviewBody">
+      <div className="overflow-auto [overflow-wrap:anywhere] [&_p]:whitespace-pre-wrap [&_p]:mt-1 [&_p]:mb-2.5 [&_b]:text-xs [&_b]:text-[#93c5fd]">
         {standardColumns(ru).map(([id, name]) => {
           const removed = hidden.includes(id);
           const label = removed
-            ? ru
-              ? "Вернуть на доску"
-              : "Restore column"
-            : ru
-              ? "Убрать с доски"
-              : "Remove from board";
+            ? msg(ru).viewsRestoreColumn
+            : msg(ru).viewsRemoveFromBoard;
           return (
-            <div key={id} className="columnRow standardColumn">
-              <span className={"stageDot " + id} />
+            <div key={id} className="flex items-center gap-1.5 flex-wrap my-[5px] pl-2 [&>button]:gap-1.5 [&>button]:text-[13px]">
+              <span className={"w-2 h-2 rounded-full " + (id === "doing" ? "bg-[#79aaff]" : id === "done" ? "bg-[#64cc9c]" : "bg-[#9899a2]")} />
               <span style={{ flex: 1, opacity: removed ? 0.5 : 1 }}>
                 {name}
               </span>
@@ -117,7 +112,7 @@ export function BoardColumns({
                 {removed ? (
                   <>
                     <Undo2 />
-                    {ru ? "Вернуть" : "Restore"}
+                    {msg(ru).viewsRestore}
                   </>
                 ) : (
                   <Trash2 />
@@ -127,14 +122,14 @@ export function BoardColumns({
           );
         })}
         {rows.map(({ id, name }, i) => (
-          <div className="columnRow" key={id}>
+          <div className="flex gap-[5px] my-[5px] [&_input]:min-w-0 [&_input]:flex-1 [&_input]:py-[7px] [&_input]:px-2.5 [&_input]:border [&_input]:border-edge [&_input]:rounded-[7px] [&_input]:bg-[#ffffff08] [&_input]:text-inherit" key={id}>
             <input
               autoFocus={!name}
               disabled={busy}
-              aria-label={(ru ? "Колонка " : "Column ") + (i + 1)}
+              aria-label={(msg(ru).viewsColumn) + (i + 1)}
               maxLength={48}
               value={name}
-              placeholder={ru ? "Название колонки" : "Column name"}
+              placeholder={msg(ru).viewsColumnName}
               onChange={(e) =>
                 set(
                   rows.map((r) =>
@@ -145,21 +140,21 @@ export function BoardColumns({
             />
             <button
               disabled={busy || !i}
-              title={ru ? "Выше" : "Move up"}
+              title={msg(ru).viewsMoveUp}
               onClick={() => move(i, -1)}
             >
               <ArrowUp />
             </button>
             <button
               disabled={busy || i === rows.length - 1}
-              title={ru ? "Ниже" : "Move down"}
+              title={msg(ru).viewsMoveDown}
               onClick={() => move(i, 1)}
             >
               <ArrowDown />
             </button>
             <button
               disabled={busy}
-              title={ru ? "Удалить колонку" : "Remove column"}
+              title={msg(ru).viewsRemoveColumn}
               onClick={() => set(rows.filter((r) => r.id !== id))}
             >
               <Trash2 />
@@ -169,12 +164,12 @@ export function BoardColumns({
       </div>
       {empty && (
         <small role="alert">
-          {ru ? "Оставьте хотя бы одну колонку." : "Keep at least one column."}
+          {msg(ru).viewsKeepAtLeastOne}
         </small>
       )}
       {duplicate && (
         <small role="alert">
-          {ru ? "Названия должны отличаться." : "Use distinct column names."}
+          {msg(ru).viewsUseDistinctColumnNames}
         </small>
       )}
       {error && <small role="alert">{error}</small>}
@@ -184,13 +179,13 @@ export function BoardColumns({
           onClick={() => set([...rows, { id: crypto.randomUUID(), name: "" }])}
         >
           <Plus />
-          {ru ? "Добавить колонку" : "Add column"}
+          {msg(ru).viewsAddColumn}
         </button>
         <button
           disabled={busy || empty || duplicate || names.includes("")}
           onClick={submit}
         >
-          {ru ? "Сохранить" : "Save"}
+          {msg(ru).save}
         </button>
       </footer>
     </dialog>
@@ -199,8 +194,8 @@ export function BoardColumns({
 
 export function standardColumns(ru: boolean): [string, string][] {
   return [
-    ["todo", ru ? "К выполнению" : "To do"],
-    ["doing", ru ? "В работе" : "In progress"],
-    ["done", ru ? "Готово" : "Done"],
+    ["todo", msg(ru).viewsToDo],
+    ["doing", msg(ru).viewsInProgress],
+    ["done", msg(ru).done],
   ];
 }

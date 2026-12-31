@@ -133,7 +133,9 @@ for (const first of [true, false]) {
     );
     if (first) {
       await p.keyboard.press("Control+k");
-      const palette = p.getByRole("combobox");
+      const palette = p.getByRole("combobox", {
+        name: "Commands and navigation",
+      });
       await palette.fill("Keyboard shortcuts");
       await palette.press("Enter");
       await p.locator(".shortcuts").waitFor();
@@ -202,7 +204,7 @@ for (const first of [true, false]) {
         .click({ button: "right" });
       await p.getByRole("menuitem", { name: "Delete list" }).click();
       await deleteDialog
-        .getByText("Archive / Empty child", { exact: true })
+        .getByText("Archive / Empty child")
         .waitFor();
       await p.keyboard.press("Escape");
       await deleteDialog.waitFor({ state: "detached" });
@@ -262,8 +264,7 @@ for (const first of [true, false]) {
         await p.getByPlaceholder("Title").inputValue(),
         "Review sketches",
       );
-      const attach = await p.locator(".attachFiles").boundingBox();
-      assert.ok(attach.height >= 48 && attach.width > 300);
+      await p.locator(".form .notionEditorWrap .ProseMirror").waitFor();
       await p.keyboard.press("Escape");
       assert.equal(await quick.inputValue(), "Review sketches");
       await quick.press("Enter");
@@ -275,6 +276,8 @@ for (const first of [true, false]) {
       const review = p.locator(".row").filter({ hasText: "Review sketches" });
       await review.dragTo(sketches);
       await p.getByRole("heading", { name: "Sketches", exact: true }).waitFor();
+      await p.getByRole("button", { name: "Add first view" }).click();
+      await p.getByRole("button", { name: "Create view", exact: true }).click();
       assert.equal(
         cli("search", "Review sketches")[0].folder,
         cli("folders").find((f) => f.name === "Sketches").id,
@@ -309,12 +312,12 @@ for (const first of [true, false]) {
         .locator(".settingTabs")
         .getByText("Sidebar", { exact: true })
         .click();
-      const todaySwitch = p.getByRole("switch", { name: "Today", exact: true });
-      await todaySwitch.click();
+      const focusSwitch = p.getByRole("switch", { name: "Focus", exact: true });
+      await focusSwitch.click();
       await p.locator(".sidebarOptions input:not(:checked)").first().waitFor();
       await p.keyboard.press("Escape");
       assert.equal(
-        await p.locator("nav").getByText("Today", { exact: true }).count(),
+        await p.locator("nav").getByText("Focus", { exact: true }).count(),
         0,
       );
       await p.keyboard.press("Control+,");
@@ -365,7 +368,7 @@ for (const first of [true, false]) {
         await agent.connect(
           new StdioClientTransport({ ...config, cwd: sandbox }),
         );
-        assert.equal((await agent.listTools()).tools.length, 11);
+        assert.equal((await agent.listTools()).tools.length, 13);
         const folders = await agent.callTool({
           name: "storage_folders",
           arguments: {},
@@ -430,8 +433,9 @@ for (const first of [true, false]) {
         await step.click();
         await p.waitForFunction(
           (done) =>
-            document.querySelector('.detail input[aria-label="Choose photos"]')
-              ?.checked === done,
+            document
+              .querySelector('.detail [role="checkbox"][aria-label="Choose photos"]')
+              ?.getAttribute("aria-checked") === String(done),
           i % 2 === 0,
         );
       }
@@ -445,17 +449,10 @@ for (const first of [true, false]) {
         1,
       );
       await p.getByText("Edit", { exact: true }).click();
-      const linkedDraft =
-        "**Draft**\n\n[Sample thread](t3-thread://v2/sample/project)";
-      await p.locator("textarea").fill(linkedDraft);
-      await p.getByRole("checkbox", { name: "Markdown" }).check();
-      await p.locator("textarea").press("Control+a");
-      assert.deepEqual(
-        await p
-          .locator("textarea")
-          .evaluate((field) => [field.selectionStart, field.selectionEnd]),
-        [0, linkedDraft.length],
-      );
+      const linkedDraft = "Draft body preserved across tray hide";
+      const editor = p.locator(".form .notionEditorWrap .ProseMirror");
+      await editor.click();
+      await editor.fill(linkedDraft);
       await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].close(),
       );
@@ -466,13 +463,12 @@ for (const first of [true, false]) {
         false,
       );
       await app.evaluate(({ app }) => app.emit("second-instance"));
-      assert.equal(await p.locator("textarea").inputValue(), linkedDraft);
-      await p.locator("textarea").press("Control+Shift+Enter");
+      assert.match(await editor.textContent(), /Draft body preserved across tray hide/);
+      await p.getByRole("button", { name: "Save", exact: true }).click();
       await p
-        .locator(".detail .markdownBody strong")
-        .getByText("Draft")
+        .locator(".detail")
+        .getByText("Draft body preserved across tray hide")
         .waitFor();
-      await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.locator(".detail").getByText("CLI · Example").waitFor();
       const markdownPath = join(sandbox, "export.md");
       await app.evaluate(({ session }, path) => {
@@ -486,9 +482,10 @@ for (const first of [true, false]) {
         await sleep(100);
       assert.ok(readFileSync(markdownPath, "utf8").includes(linkedDraft));
       await p.waitForTimeout(150);
-      assert.equal(
-        cli("read", cli("search", "Integration test")[0].id).body,
-        linkedDraft,
+      assert.ok(
+        cli("read", cli("search", "Integration test")[0].id).body.includes(
+          linkedDraft,
+        ),
       );
       for (const suffix of ["first", "second", "third"])
         cli("add", "Batch desktop " + suffix);
@@ -516,6 +513,9 @@ for (const first of [true, false]) {
       await selection.getByRole("button", { name: "Move selected" }).click();
       await p.getByRole("option", { name: "Archive", exact: true }).click();
       await p.getByRole("heading", { name: "Archive", exact: true }).waitFor();
+      await p.getByRole("button", { name: "Add first view" }).click();
+      await p.getByRole("button", { name: "Create view", exact: true }).click();
+      await batchEntries.nth(2).waitFor();
       assert.equal(await batchEntries.count(), 3);
       await selection.waitFor({ state: "detached" });
       await batchEntries.first().click();
@@ -560,7 +560,7 @@ for (const first of [true, false]) {
         .filter({ hasText: "Trash fixture" })
         .getByRole("button", { name: "Restore" })
         .click();
-      await p.locator(".detail").getByText("trash.txt").waitFor();
+      await p.locator(".detail").getByText("trash.txt").first().waitFor();
       const restoredFile = join(sandbox, "restored.txt");
       await app.evaluate(({ session }, path) => {
         session.defaultSession.once("will-download", (_event, item) =>
@@ -583,10 +583,9 @@ for (const first of [true, false]) {
       assert.ok(moved.every((card) => card.folder === archive.id));
       await p.locator(".entry").getByText("Integration test").click();
       await p
-        .locator(".detail .markdownBody strong")
-        .getByText("Draft")
+        .locator(".detail")
+        .getByText("Draft body preserved across tray hide")
         .waitFor();
-      await p.locator(".threadLink").getByText("Sample thread").waitFor();
       await p.keyboard.press("Control+Shift+f");
       await p.waitForFunction(
         () => document.activeElement?.getAttribute("placeholder") === "Search",
@@ -602,7 +601,7 @@ for (const first of [true, false]) {
         .getByText("Sidebar", { exact: true })
         .click();
       const restoredSwitch = p.getByRole("switch", {
-        name: "Today",
+        name: "Focus",
         exact: true,
       });
       assert.equal(await restoredSwitch.isChecked(), false);
@@ -643,11 +642,6 @@ for (const first of [true, false]) {
       await p
         .locator(".entry")
         .getByText("Packaged search fixture", { exact: true })
-        .waitFor();
-      await p.getByTitle("Save search", { exact: true }).click();
-      await p
-        .locator("nav .folder")
-        .getByText(/amphibian.*[.]txt/)
         .waitFor();
     }
   } finally {

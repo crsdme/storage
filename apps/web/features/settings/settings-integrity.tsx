@@ -1,6 +1,7 @@
 import { FileSearch } from "lucide-react";
 import { useRef, useState } from "react";
 import type { IntegrityReport, Language } from "../../../../packages/contracts";
+import { SettingActions, SettingCard, SettingCardHead } from "./settings-ui";
 import { getMessages } from "../../locales";
 
 function formatHashes(hashes: string[], limit = 8) {
@@ -50,20 +51,20 @@ export function SettingsIntegrity({
     : "";
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <FileSearch />
           {m.integrityTitle}
         </h4>
         <small>{m.integrityHint}</small>
-      </div>
-      <div className="settingCardActions">
+      </SettingCardHead>
+      <SettingActions>
         <button disabled={busy || running} onClick={() => void runCheck()}>
           <FileSearch />
           {running ? m.integrityRunning : m.integrityRun}
         </button>
-      </div>
+      </SettingActions>
       {report &&
         (hasIssues ? (
           <p role="alert" style={{ overflowWrap: "anywhere" }}>
@@ -90,6 +91,6 @@ export function SettingsIntegrity({
         </small>
       )}
       {error && <p role="alert">{error}</p>}
-    </section>
+    </SettingCard>
   );
 }

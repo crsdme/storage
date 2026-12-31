@@ -1,12 +1,14 @@
 import type { Transaction } from "@electric-sql/pglite";
 import { z } from "zod";
-import type {
-  Card,
-  DigestItem,
-  DigestReport,
+import {
+  resolveEntityTypeId,
+  type Card,
+  type DigestItem,
+  type DigestReport,
 } from "../../packages/contracts";
 import { getReadableAgentFolders } from "./agent-access";
 import { all } from "./library-schema";
+import { readLibrarySchema } from "./schema";
 
 const digestArgs = z
   .object({
@@ -15,6 +17,7 @@ const digestArgs = z
     limit: z.number().int().min(1).max(50).default(15),
     folder: z.string().trim().min(1).max(160).optional(),
     view: z.enum(["inbox", "today", "stars", "tasks"]).optional(),
+    entityType: z.string().trim().min(1).max(64).optional(),
   })
   .default({ days: 7, staleDays: 14, limit: 15 });
 
@@ -119,6 +122,13 @@ function formatMarkdown(report: Omit<DigestReport, "markdown">): string {
     (i) => i.updated ?? "",
   );
   section("Inbox (unsorted)", report.inboxTotal, report.inbox, () => "");
+  if (report.byEntityType && Object.keys(report.byEntityType).length) {
+    lines.push("## By entity type");
+    for (const [label, count] of Object.entries(report.byEntityType)) {
+      lines.push(`- ${label}: ${count}`);
+    }
+    lines.push("");
+  }
   lines.push(`## Possible duplicate groups: ${report.duplicateGroups}`);
   lines.push(`## Pending agent proposals: ${report.pendingProposals}`);
   return lines.join("\n");
@@ -129,9 +139,11 @@ export async function buildDigest(
   rawArg: Record<string, unknown>,
   isAgent: boolean,
 ): Promise<DigestReport> {
-  const { days, staleDays, limit, folder, view } = digestArgs.parse(
+  const { days, staleDays, limit, folder, view, entityType } = digestArgs.parse(
     rawArg ?? {},
   );
+  const schema = await readLibrarySchema(tx);
+  const typeNameById = new Map(schema.entityTypes.map((t) => [t.id, t.name]));
   const allowed = isAgent ? await getReadableAgentFolders(tx) : null;
 
   const folderRows = await all<{
@@ -168,6 +180,9 @@ export async function buildDigest(
   if (view) {
     scopeParts.push(`View: ${view}`);
   }
+  if (entityType) {
+    scopeParts.push(`Type: ${typeNameById.get(entityType) ?? entityType}`);
+  }
 
   let effectiveAllowed = allowed;
   if (targetFolders) {
@@ -202,6 +217,17 @@ export async function buildDigest(
     cards = cards.filter(
       (c) => (c.due && c.due <= today) || Boolean(c.pin),
     );
+  }
+
+  if (entityType) {
+    cards = cards.filter((c) => resolveEntityTypeId(c) === entityType);
+  }
+
+  const byEntityType: Record<string, number> = {};
+  for (const c of cards) {
+    const tid = resolveEntityTypeId(c);
+    const label = typeNameById.get(tid) ?? tid;
+    byEntityType[label] = (byEntityType[label] ?? 0) + 1;
   }
 
   let pendingProposals = 0;
@@ -277,6 +303,7 @@ export async function buildDigest(
     inboxTotal: inboxAll.length,
     duplicateGroups: countDuplicateGroups(cards),
     pendingProposals,
+    ...(Object.keys(byEntityType).length ? { byEntityType } : {}),
   };
 
   return {

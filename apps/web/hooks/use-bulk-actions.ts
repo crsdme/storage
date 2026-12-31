@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import type {
   Card,
   FileTrashEntry,
@@ -6,12 +7,13 @@ import type {
 import type { Confirmation } from "../components/confirm-dialog";
 import type { useCardSelection } from "../features/cards/card-selection";
 import { api, live } from "../lib/api";
+import type { Messages } from "../locales";
 import type { RemoteSnapshot } from "./use-library-sync";
 
 export function useBulkActions(ctx: {
   db: Snapshot;
   ru: boolean;
-  t: Record<number, string>;
+  m: Messages;
   busy: boolean;
   selection: ReturnType<typeof useCardSelection>;
   validDestination: (key: string) => boolean;
@@ -25,7 +27,7 @@ export function useBulkActions(ctx: {
   setSelectedId: (id: Card["id"] | null) => void;
   ask: (req: Confirmation) => void;
 }) {
-  const { db, ru, t } = ctx;
+  const { db, ru, m } = ctx;
   const { items, events } = db;
 
   function askRemove(single?: Card) {
@@ -36,19 +38,13 @@ export function useBulkActions(ctx: {
     const count = picked.length;
     const title =
       count === 1
-        ? ru
-          ? `Удалить «${picked[0].card.name}»?`
-          : `Delete “${picked[0].card.name}”?`
-        : ru
-          ? `Удалить выбранные карточки (${count})?`
-          : `Delete selected cards (${count})?`;
+        ? t(ru, "deleteItemConfirm", { name: picked[0].card.name })
+        : t(ru, "deleteSelectedCardsConfirm", { count });
     ctx.ask({
       title,
       trash: true,
-      message: ru
-        ? "Карточки и вложения можно восстановить из корзины."
-        : "You can restore cards and attachments from Trash.",
-      action: ru ? "В корзину" : "Move to Trash",
+      message: msg(ru).youCanRestoreCards,
+      action: msg(ru).moveToTrash,
       accept: async () => {
         if (live) {
           const cards = picked.map(({ card, rev }) => ({ id: card.id, rev }));
@@ -63,9 +59,7 @@ export function useBulkActions(ctx: {
         } else {
           if (picked.some(({ card }) => !items.includes(card)))
             throw Error(
-              ru
-                ? "Карточки изменились. Выделите их заново."
-                : "Cards changed. Select them again.",
+              msg(ru).cardsChangedSelectThem,
             );
           const ids = new Set(picked.map(({ card }) => card.id));
           const time = Date.now();
@@ -95,7 +89,7 @@ export function useBulkActions(ctx: {
             },
             true,
           );
-          if (!ok) throw Error(t[57]);
+          if (!ok) throw Error(m.saveFailed);
         }
         ctx.selection.clear();
         ctx.setSelectedId(null);
@@ -122,9 +116,7 @@ export function useBulkActions(ctx: {
           picked.some(({ card }) => !items.includes(card))
         ) {
           ctx.setError(
-            ru
-              ? "Выбранные карточки или папка изменились. Выделите карточки заново."
-              : "The selected cards or folder changed. Select the cards again.",
+            msg(ru).theSelectedCardsOr,
           );
           return;
         }
@@ -198,9 +190,7 @@ export function useBulkActions(ctx: {
         )
       ) {
         ctx.setError(
-          ru
-            ? "Выбранные вложения или папка изменились. Обновите список и повторите перенос."
-            : "Selected files or folder changed. Refresh and try again.",
+          msg(ru).selectedFilesOrFolder,
         );
         return false;
       }
@@ -316,7 +306,7 @@ export function useBulkActions(ctx: {
       });
       if (!ok)
         throw Error(
-          ru ? "Не удалось восстановить файл." : "Could not restore file.",
+          msg(ru).couldNotRestoreFile,
         );
       return;
     }
@@ -325,9 +315,7 @@ export function useBulkActions(ctx: {
     if (!target) return;
     if (!items.some((c) => c.id === target.cardId))
       throw Error(
-        ru
-          ? "Карточка удалена. Сначала восстановите карточку."
-          : "Card was deleted. Restore the card first.",
+        msg(ru).cardWasDeletedRestore,
       );
     const saved = await ctx.save(
       {
@@ -341,7 +329,7 @@ export function useBulkActions(ctx: {
       },
       true,
     );
-    if (!saved) throw Error(ru ? "Не удалось сохранить." : "Could not save.");
+    if (!saved) throw Error(msg(ru).couldNotSave);
   }
 
   return { askRemove, moveSelected, moveFiles, trashFiles, restoreFile };

@@ -1,3 +1,4 @@
+import { msg, t } from "../../locales";
 import { useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -18,6 +19,7 @@ import {
   formatClock,
   formatDuration,
 } from "../../lib/focus";
+import { Checkbox } from "../../components/ui";
 import { FocusGoalModal } from "./focus-goal-modal";
 import { FocusHeatmap } from "./focus-heatmap";
 
@@ -67,110 +69,119 @@ export function FocusView({
       (!isBreak ? Math.max(0, timer.segmentTotalSec - timer.remainingSec) : 0)
     : 0;
 
+  const ctrlBtn =
+    "border border-edge bg-surface-2 text-fg px-3 py-[7px] hover:bg-hover";
+  const primaryBtn =
+    "bg-primary text-primary-fg px-4 py-[7px] rounded-lg font-medium justify-center hover:bg-[var(--primary-hover)] hover:text-primary-fg";
+
   return (
-    <div className="focusPage">
-      <div className="focusGrid">
-        <section className="focusCard focusTimerCard">
+    <div className="focusPage flex flex-col gap-3.5 pt-1.5 pb-6">
+      <div className="grid grid-cols-2 max-[860px]:grid-cols-1 gap-3.5">
+        <section className="bg-surface border border-edge rounded-xl px-5 py-[18px] flex flex-col gap-3.5 items-center text-center justify-center min-h-[310px]">
           {!active ? (
             <>
-              <div className="focusTimerIntro">
-                <h3>{ru ? "Готовы сфокусироваться?" : "Get ready to focus"}</h3>
-                <p>
-                  {ru
-                    ? "Выберите длительность сессии. Для длинных сессий добавим короткие перерывы."
-                    : "Choose a session length. Longer sessions automatically include short breaks."}
+              <div>
+                <h3 className="m-0 text-[15px] font-semibold text-fg">{msg(ru).focusGetReadyToFocus}</h3>
+                <p className="mt-1.5 mb-0 mx-auto max-w-[320px] text-[12.5px] leading-[1.5] text-muted">
+                  {msg(ru).focusChooseASessionLength}
                 </p>
               </div>
-              <div className="focusStepper">
-                <div className="focusStepperVal">
-                  <b>{minutes}</b>
-                  <span>{ru ? "мин" : "mins"}</span>
+              <div className="inline-flex items-stretch border border-edge rounded-[10px] bg-surface-2 overflow-hidden">
+                <div className="flex flex-col items-center justify-center min-w-[96px] px-[18px] py-2.5">
+                  <b className="text-[30px] font-semibold leading-[1.05] tabular-nums text-fg">{minutes}</b>
+                  <span className="text-[11.5px] text-muted mt-0.5">{msg(ru).focusMins}</span>
                 </div>
-                <div className="focusStepperBtns">
+                <div className="flex flex-col border-l border-edge">
                   <button
                     type="button"
-                    aria-label={ru ? "Увеличить время" : "Increase minutes"}
+                    className="flex-1 min-h-0 px-2.5 py-1 rounded-none justify-center"
+                    aria-label={msg(ru).focusIncreaseMinutes}
                     onClick={() => adjustMinutes(5)}
                   >
                     <ChevronUp />
                   </button>
                   <button
                     type="button"
-                    aria-label={ru ? "Уменьшить время" : "Decrease minutes"}
+                    className="flex-1 min-h-0 px-2.5 py-1 rounded-none justify-center border-t border-edge"
+                    aria-label={msg(ru).focusDecreaseMinutes}
                     onClick={() => adjustMinutes(-5)}
                   >
                     <ChevronDown />
                   </button>
                 </div>
               </div>
-              <div className="focusPresets">
+              <div className="flex flex-wrap justify-center gap-[5px]">
                 {PRESETS.map((p) => (
                   <button
                     key={p}
                     type="button"
                     aria-pressed={minutes === p}
+                    className="min-h-0 h-[26px] px-[9px] text-[12px] rounded-full border border-edge bg-transparent text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-fg"
                     onClick={() => setMinutes(p)}
                   >
                     {p}
-                    {ru ? "м" : "m"}
+                    {msg(ru).focusM}
                   </button>
                 ))}
               </div>
-              <div className="focusBreakHint">
+              <div className="text-[12px] text-muted">
                 {breaks > 0
-                  ? ru
-                    ? `Перерывов: ${breaks} (по 5 мин)`
-                    : `You’ll have ${breaks} ${breaks === 1 ? "break" : "breaks"} (5 min each)`
-                  : ru
-                    ? "Без перерывов"
-                    : "No breaks"}
+                  ? t(ru, "focusBreaksSummary", { breaks })
+                  : msg(ru).focusNoBreaks}
               </div>
-              <label className="focusSkipToggle">
-                <input
-                  type="checkbox"
+              <label className="inline-flex items-center gap-2 text-[13px] text-fg-soft cursor-pointer">
+                <Checkbox
                   checked={skipBreaks}
-                  onChange={(e) => setSkipBreaks(e.target.checked)}
+                  onCheckedChange={(v) => setSkipBreaks(v === true)}
                 />
-                <span>{ru ? "Пропускать перерывы" : "Skip breaks"}</span>
+                <span>{msg(ru).focusSkipBreaks}</span>
               </label>
               <button
                 type="button"
-                className="focusStartBtn"
+                className={"focusStartBtn " + primaryBtn}
                 onClick={() => focus.start(minutes, skipBreaks)}
               >
                 <Play />
-                {ru ? "Начать фокус-сессию" : "Start focus session"}
+                {msg(ru).focusStartFocusSession}
               </button>
             </>
           ) : (
-            <div className="focusRunning">
-              <span className={"focusPhaseBadge" + (isBreak ? " isBreak" : "")}>
+            <div className="flex flex-col items-center gap-3.5 w-full">
+              <span
+                className={
+                  "text-[11.5px] px-2.5 py-0.5 rounded-full border " +
+                  (isBreak
+                    ? "bg-[#64cc9c1f] text-[#9be0be] border-[#64cc9c40]"
+                    : "bg-accent-soft text-fg border-accent/45")
+                }
+              >
                 {timer.status === "paused"
-                  ? ru
-                    ? "Пауза"
-                    : "Paused"
+                  ? msg(ru).focusPaused
                   : isBreak
-                    ? ru
-                      ? "Перерыв"
-                      : "Break"
-                    : ru
-                      ? "Фокус"
-                      : "Focus"}
+                    ? msg(ru).focusBreak
+                    : msg(ru).focusFocus}
               </span>
-              <div className="focusRingWrap">
-                <svg viewBox="0 0 160 160" className="focusRing">
-                  <circle cx="80" cy="80" r={RING_R} className="focusRingTrack" />
+              <div className="relative w-[152px] h-[152px] flex items-center justify-center">
+                <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90">
+                  <circle cx="80" cy="80" r={RING_R} className="fill-none stroke-[var(--edge-strong)]" strokeWidth={8} />
                   <circle
                     cx="80"
                     cy="80"
                     r={RING_R}
-                    className={"focusRingFill" + (isBreak ? " isBreak" : "")}
+                    className={
+                      "fill-none transition-[stroke-dashoffset] duration-200 ease-linear " +
+                      (isBreak ? "stroke-[#64cc9c]" : "stroke-[var(--blue)]")
+                    }
+                    strokeWidth={8}
+                    strokeLinecap="round"
                     strokeDasharray={RING_C}
                     strokeDashoffset={timerOffset}
                   />
                 </svg>
-                <div className="focusRingCenter">
-                  <b className="focusClock">{formatClock(timer.remainingSec)}</b>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+                  <b className="focusClock text-[28px] tracking-[-0.02em] font-semibold text-fg tabular-nums">
+                    {formatClock(timer.remainingSec)}
+                  </b>
                   <small>
                     {timer.segments.length > 1
                       ? `${timer.segmentIndex + 1} / ${timer.segments.length}`
@@ -180,46 +191,47 @@ export function FocusView({
               </div>
               {(timer.completedTasks.length > 0 ||
                 timer.createdItems.length > 0) && (
-                <small className="focusSessionLive">
-                  {ru ? "Закрыто" : "Done"}: {timer.completedTasks.length} ·{" "}
-                  {ru ? "Создано" : "Created"}: {timer.createdItems.length}
+                <small className="text-muted text-[12px]">
+                  {msg(ru).focusDone}: {timer.completedTasks.length} ·{" "}
+                  {msg(ru).focusCreated}: {timer.createdItems.length}
                 </small>
               )}
-              <div className="focusControls">
+              <div className="flex flex-wrap justify-center gap-2">
                 {timer.status === "running" ? (
                   <button
                     type="button"
-                    className="focusPrimaryBtn"
+                    className={primaryBtn}
                     onClick={focus.pause}
                   >
                     <Pause />
-                    {ru ? "Пауза" : "Pause"}
+                    {msg(ru).focusPause}
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="focusPrimaryBtn"
+                    className={primaryBtn}
                     onClick={focus.resume}
                   >
                     <Play />
-                    {ru ? "Продолжить" : "Resume"}
+                    {msg(ru).focusResume}
                   </button>
                 )}
                 {isBreak && (
-                  <button type="button" onClick={focus.skipBreak}>
+                  <button type="button" className={ctrlBtn} onClick={focus.skipBreak}>
                     <FastForward />
-                    {ru ? "Пропустить" : "Skip break"}
+                    {msg(ru).focusSkipBreak}
                   </button>
                 )}
                 {elapsedFocusSec >= 60 && (
-                  <button type="button" onClick={focus.finishEarly}>
+                  <button type="button" className={ctrlBtn} onClick={focus.finishEarly}>
                     <Square />
-                    {ru ? "Завершить и засчитать" : "Finish & log"}
+                    {msg(ru).focusFinishLog}
                   </button>
                 )}
                 <button
                   type="button"
-                  title={ru ? "Сбросить таймер" : "Reset timer"}
+                  className={ctrlBtn}
+                  title={msg(ru).focusResetTimer}
                   onClick={focus.reset}
                 >
                   <RotateCcw />
@@ -229,52 +241,54 @@ export function FocusView({
           )}
         </section>
 
-        <section className="focusCard focusProgressCard">
-          <div className="focusCardHead">
-            <h3>{ru ? "Прогресс за день" : "Daily progress"}</h3>
+        <section className="focusProgressCard bg-surface border border-edge rounded-xl px-5 py-[18px] flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="m-0 text-[15px] font-semibold text-fg">{msg(ru).focusDailyProgress}</h3>
             <button
               type="button"
-              className="focusGoalEditBtn"
-              title={ru ? "Изменить дневную цель" : "Edit daily goal"}
-              aria-label={ru ? "Изменить дневную цель" : "Edit daily goal"}
+              className="min-h-0 p-1.5"
+              title={msg(ru).focusEditDailyGoal}
+              aria-label={msg(ru).focusEditDailyGoal}
               onClick={() => setEditingGoal(true)}
             >
               <Pencil />
             </button>
           </div>
-          <div className="focusProgressBody">
-            <div className="focusStatCol">
-              <small>{ru ? "Вчера" : "Yesterday"}</small>
-              <b>{stats.yesterdayMinutes}</b>
-              <small>{ru ? "мин" : "minutes"}</small>
+          <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 py-1.5">
+            <div className="flex flex-col items-center gap-0.5 text-center">
+              <small>{msg(ru).focusYesterday}</small>
+              <b className="text-[24px] font-semibold text-fg tabular-nums">{stats.yesterdayMinutes}</b>
+              <small>{msg(ru).focusMinutes}</small>
             </div>
-            <div className="focusRingWrap">
-              <svg viewBox="0 0 160 160" className="focusRing">
-                <circle cx="80" cy="80" r={RING_R} className="focusRingTrack" />
+            <div className="relative w-[152px] h-[152px] flex items-center justify-center">
+              <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90">
+                <circle cx="80" cy="80" r={RING_R} className="fill-none stroke-[var(--edge-strong)]" strokeWidth={8} />
                 <circle
                   cx="80"
                   cy="80"
                   r={RING_R}
-                  className="focusRingFill"
+                  className="fill-none stroke-[var(--blue)] transition-[stroke-dashoffset] duration-200 ease-linear"
+                  strokeWidth={8}
+                  strokeLinecap="round"
                   strokeDasharray={RING_C}
                   strokeDashoffset={goalOffset}
                 />
               </svg>
-              <div className="focusRingCenter">
-                <small>{ru ? "Цель" : "Daily goal"}</small>
-                <b>{formatDuration(data.dailyGoalMinutes, ru)}</b>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+                <small>{msg(ru).focusDailyGoal2}</small>
+                <b className="text-[22px] font-semibold text-fg tabular-nums">{formatDuration(data.dailyGoalMinutes, ru)}</b>
                 <small>{stats.goalPct}%</small>
               </div>
             </div>
-            <div className="focusStatCol">
-              <small>{ru ? "Серия" : "Streak"}</small>
-              <b>{stats.streak}</b>
-              <small>{ru ? "дн." : stats.streak === 1 ? "day" : "days"}</small>
+            <div className="flex flex-col items-center gap-0.5 text-center">
+              <small>{msg(ru).focusStreak}</small>
+              <b className="text-[24px] font-semibold text-fg tabular-nums">{stats.streak}</b>
+              <small>{stats.streak === 1 ? msg(ru).focusDayOne : msg(ru).focusDayMany}</small>
             </div>
           </div>
-          <div className="focusCompletedFoot">
-            {ru ? "Выполнено сегодня:" : "Completed:"}{" "}
-            <b>{formatDuration(stats.todayMinutes, ru)}</b>
+          <div className="text-center text-[12.5px] text-muted">
+            {msg(ru).focusCompleted}{" "}
+            <b className="text-fg font-medium">{formatDuration(stats.todayMinutes, ru)}</b>
           </div>
         </section>
       </div>

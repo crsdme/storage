@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import { useEffect, useState } from "react";
 import { ArrowUpCircle, RefreshCw } from "lucide-react";
 import type { useDesktop } from "./desktop";
@@ -38,30 +39,20 @@ export function Updates({
 
   const statusText =
     progress !== null
-      ? ru
-        ? `Скачивание обновления… ${progress}%`
-        : `Downloading update… ${progress}%`
+      ? t(ru, "downloadingUpdateProgress", { progress })
       : checking
-        ? ru
-          ? "Проверка обновлений…"
-          : "Checking for updates…"
+        ? msg(ru).settingsCheckingForUpdates
         : release?.failed
-          ? ru
-            ? "Не удалось проверить пакет обновления."
-            : "Could not verify the update package."
+          ? msg(ru).settingsCouldNotVerifyThe
           : version
-            ? (ru ? "Доступна версия " : "Available version ") + version
+            ? (msg(ru).settingsAvailableVersion) + version
             : release?.offline
-              ? ru
-                ? "Нет подключения к GitHub или релизов пока нет."
-                : "Offline or no releases published yet."
-              : ru
-                ? "Установлена последняя версия."
-                : "You are up to date.";
+              ? msg(ru).settingsOfflineOrNoReleases
+              : msg(ru).settingsYouAreUpTo;
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <section className="flex flex-col gap-2.5 px-4 py-3.5 my-2 border border-edge rounded-[11px] bg-surface [&_h4]:m-0 [&_h4]:text-[14.5px] [&_h4]:font-medium [&_h4]:text-fg [&_small]:m-0 [&_small]:leading-[1.5]">
+      <div className="flex flex-col gap-1">
         <h4>
           <ArrowUpCircle />
           Storage {release?.current}
@@ -82,7 +73,7 @@ export function Updates({
           />
         </div>
       )}
-      <div className="settingCardActions">
+      <div className="flex items-center flex-wrap gap-2 [&_button]:gap-[7px] [&_button]:px-3 [&_button]:py-[7px] [&_button]:border [&_button]:border-edge [&_button]:rounded-lg [&_button]:bg-subtle [&_button]:text-fg [&_button]:text-[13px] [&_button:hover:not(:disabled)]:bg-hover [&_button:hover:not(:disabled)]:border-edge-strong [&_button.primary]:bg-primary [&_button.primary]:border-primary [&_button.primary]:text-primary-fg">
         {version && (
           <button
             className="primary"
@@ -93,19 +84,17 @@ export function Updates({
           >
             {progress !== null
               ? `${progress}%`
-              : `${ru ? "Установить" : "Install"} ${version}`}
+              : `${msg(ru).settingsInstall} ${version}`}
           </button>
         )}
         <button disabled={busy || checking} onClick={() => run(checkUpdate)}>
           <RefreshCw />
-          {ru ? "Проверить" : "Check"}
+          {msg(ru).settingsCheck}
         </button>
       </div>
       {error && (
         <small role="alert">
-          {ru
-            ? "Не удалось выполнить действие. Проверьте подключение или пакет обновления."
-            : "Action failed. Check your connection or update package."}
+          {msg(ru).settingsActionFailedCheckYour}
         </small>
       )}
     </section>

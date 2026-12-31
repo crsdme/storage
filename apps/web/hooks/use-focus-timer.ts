@@ -1,3 +1,4 @@
+import { msg, t } from "../locales";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Card,
@@ -180,13 +181,13 @@ export function useFocusTimer({
           endAtRef.current = Date.now() + nextSec * 1000;
           if (nextSeg.kind === "break") {
             notify(
-              ru ? "Время перерыва" : "Break time",
-              ru ? `Отдохните ${nextSeg.minutes} мин` : `Take a ${nextSeg.minutes} min break`,
+              msg(ru).focusBreakTime,
+              t(ru, "focusTakeBreak", { mins: nextSeg.minutes }),
             );
           } else {
             notify(
-              ru ? "Возвращаемся к фокусу" : "Back to focus",
-              ru ? `Следующий блок: ${nextSeg.minutes} мин` : `Next block: ${nextSeg.minutes} min`,
+              msg(ru).focusBackToFocus,
+              t(ru, "focusNextBlock", { mins: nextSeg.minutes }),
             );
           }
           return {
@@ -207,8 +208,8 @@ export function useFocusTimer({
           cur.createdItems,
         );
         notify(
-          ru ? "Фокус-сессия завершена" : "Focus session complete",
-          ru ? `Засчитано ${loggedMin} мин` : `Logged ${loggedMin} min`,
+          msg(ru).focusFocusSessionComplete,
+          t(ru, "focusLoggedMin", { mins: loggedMin }),
         );
         return IDLE_STATE;
       });

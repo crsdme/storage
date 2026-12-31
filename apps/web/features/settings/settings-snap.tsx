@@ -1,3 +1,6 @@
+import { SHORTCUT_KEY_BTN_CLS } from "../../components/shortcuts";
+import { PROP_ROW_CLS } from "../../components/ui";
+import { msg } from "../../locales";
 import { useState } from "react";
 
 const SPECIAL_CODES: Record<string, string> = {
@@ -46,28 +49,35 @@ export function SettingsSnap({
   const [recording, setRecording] = useState(false);
 
   return (
-    <div className="prop">
+    <div className={PROP_ROW_CLS}>
       <div>
         <span>
-          {ru
-            ? "Глобальный быстрый захват (Snap)"
-            : "Global Quick Capture (Snap)"}
+          {msg(ru).settingsGlobalQuickCaptureSnap}
         </span>
         {config.enabled && !config.registered && (
           <small
             role="alert"
             style={{ display: "block", color: "#f87171", marginTop: 2 }}
           >
-            {ru
-              ? "Сочетание занято другой программой — выберите другое"
-              : "Shortcut is in use by another app — pick another"}
+            {msg(ru).settingsShortcutIsInUse}
           </small>
         )}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="flex items-center gap-2.5">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={
+            msg(ru).settingsGlobalQuickCaptureSnap
+          }
+          checked={config.enabled}
+          onChange={(e) => {
+            void onChange(e.target.checked);
+          }}
+        />
         <button
           type="button"
-          className="snapKeyBtn"
+          className={SHORTCUT_KEY_BTN_CLS}
           aria-pressed={recording}
           onClick={() => setRecording((v) => !v)}
           onBlur={() => setRecording(false)}
@@ -93,25 +103,10 @@ export function SettingsSnap({
         >
           <kbd>
             {recording
-              ? ru
-                ? "Нажмите клавиши…"
-                : "Press keys…"
+              ? msg(ru).settingsPressKeys
               : config.accelerator.replace("CommandOrControl", "Ctrl")}
           </kbd>
         </button>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={
-            ru
-              ? "Глобальный быстрый захват (Snap)"
-              : "Global Quick Capture (Snap)"
-          }
-          checked={config.enabled}
-          onChange={(e) => {
-            void onChange(e.target.checked);
-          }}
-        />
       </div>
     </div>
   );

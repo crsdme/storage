@@ -1,4 +1,3 @@
-@source "./app.tsx";
 * {
   box-sizing: border-box;
 }
@@ -15,13 +14,13 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #ffffff24;
+  background: var(--scroll-thumb, #ffffff24);
   border-radius: 99px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #ffffff40;
+  background: var(--scroll-thumb-hover, #ffffff40);
   border: 2px solid transparent;
   background-clip: content-box;
 }
@@ -31,11 +30,8 @@
     14px "Inter Variable",
     "Segoe UI",
     sans-serif;
-  color: #e9e9ed;
-  background: #000;
-  --edge: #ffffff14;
-  --muted: #999;
-  --blue: #779cff;
+  color: var(--fg);
+  background: var(--bg);
 }
 body,
 h1,
@@ -108,7 +104,7 @@ nav,
 }
 aside {
   width: 256px;
-  background: #060606;
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--edge);
 }
 header,
@@ -154,14 +150,14 @@ a {
   border-radius: 7px;
   min-height: 30px;
   padding: 5px 7px;
-  color: #b9b9c0;
+  color: var(--fg-soft);
   text-align: left;
-  transition: background 0.12s;
+  transition: background 0.12s, color 0.12s;
 }
 button:hover,
 a:hover {
-  background: #ffffff0e;
-  color: white;
+  background: var(--hover);
+  color: var(--fg);
 }
 button:disabled {
   opacity: 0.4;
@@ -175,8 +171,8 @@ svg {
 }
 .active,
 .active:hover {
-  background: #202020;
-  color: white;
+  background: var(--active-bg);
+  color: var(--fg);
 }
 .blue,
 .type33,
@@ -201,16 +197,16 @@ svg {
 .search input {
   width: 100%;
   outline: 0;
-  color: white;
+  color: var(--fg);
 }
 .search:focus-within {
-  border-color: #5879cb;
+  border-color: var(--blue);
 }
 kbd {
   white-space: nowrap;
   font: 11px "Segoe UI";
-  color: #96969e;
-  border: 1px solid #353539;
+  color: var(--muted);
+  border: 1px solid var(--edge-strong);
   padding: 1px 4px;
   border-radius: 4px;
 }
@@ -227,14 +223,14 @@ nav button {
   min-height: 35px;
   padding: 6px 11px;
   gap: 11px;
-  color: #d2d2d7;
+  color: var(--fg-soft);
 }
 nav svg,
 .row > button:not(.entry),
 .row > svg,
 .event > svg,
 .crumb {
-  color: #94949e;
+  color: var(--muted);
 }
 nav button.active svg {
   color: var(--blue);
@@ -323,7 +319,7 @@ i {
   margin-left: 10px;
 }
 .workspace > header > svg {
-  color: #666;
+  color: var(--muted);
   width: 13px;
 }
 .actions {
@@ -339,6 +335,7 @@ i {
 }
 .heading {
   justify-content: space-between;
+  min-height: 34px;
 }
 h1 {
   font-size: 22px;
@@ -347,16 +344,17 @@ h1 {
 }
 .primary,
 .round {
-  background: #366ae6;
-  color: white;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
   padding: 6px 13px;
-  font-weight: 500;
+  font-weight: 550;
   font-size: 13px;
   gap: 5px;
 }
 .primary:hover,
 .round:hover {
-  background: #497cf4;
+  background: var(--primary-hover);
+  color: var(--primary-fg);
 }
 .toolbar {
   margin-top: 22px;
@@ -379,7 +377,7 @@ section h4 {
   margin-bottom: 4px;
 }
 section h4 small {
-  color: #757580;
+  color: var(--muted);
 }
 .row,
 .event {
@@ -391,9 +389,9 @@ section h4 small {
 }
 .row:not(.active):hover,
 .event:hover {
-  background: #101010;
+  background: var(--row-hover);
 }
 .row.active {
-  background: #191919;
-  border-color: #ffffff12;
+  background: var(--row-active);
+  border-color: var(--edge);
 }

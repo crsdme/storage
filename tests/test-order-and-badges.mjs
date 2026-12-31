@@ -199,7 +199,7 @@ try {
   assert.equal(afterReload[1], firstId);
 
   // 7. Turn off folder task badges in Settings -> Appearance and verify persistence.
-  await page.getByRole("button", { name: /Settings/i }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: /^Appearance$/i }).click();
   const badgeSwitch = page.getByRole("switch", {
     name: /Open tasks badge on folders/i,

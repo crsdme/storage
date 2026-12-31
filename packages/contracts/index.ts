@@ -1,5 +1,12 @@
 import type { Shortcuts } from "./shortcuts";
 import type { SearchFilters } from "./search";
+import type { LibrarySchema, PropertyValue } from "./schema";
+import type { ListViewsMap } from "./views";
+import type { SidebarConfig } from "./sidebar";
+export * from "./schema";
+export * from "./views";
+export * from "./sidebar";
+export * from "./ipc";
 
 export type Session = { origin: string; key: string; agentKey: string };
 export type Language = "en" | "ru";
@@ -24,6 +31,8 @@ export type Attachment = {
 export type Card = {
   id: string | number;
   type: number;
+  entityType?: string;
+  props?: Record<string, PropertyValue>;
   name: string;
   body: string;
   bodyFormat?: "markdown";
@@ -93,11 +102,6 @@ export type FocusData = {
 };
 export const sidebarViews = [
   "inbox",
-  "today",
-  "stars",
-  "tasks",
-  "board",
-  "calendar",
   "focus",
   "files",
   "duplicates",
@@ -165,7 +169,7 @@ export type AgentAccess = (typeof agentAccessLevels)[number];
 export type AgentAccessMap = Record<string, AgentAccess>;
 export type AgentProposal = {
   id: string;
-  op: "add" | "import" | "attach";
+  op: "add" | "import" | "attach" | "updateProps";
   actor: string;
   model?: string;
   folder: string;
@@ -173,6 +177,8 @@ export type AgentProposal = {
   cardName?: string;
   name: string;
   kind?: "note" | "task";
+  entityType?: string;
+  props?: Record<string, PropertyValue>;
   body?: string;
   tags?: string[];
   steps?: string[];
@@ -183,7 +189,7 @@ export type AgentProposal = {
 };
 export type AgentDecision = {
   id: string;
-  op: "add" | "import" | "attach";
+  op: "add" | "import" | "attach" | "updateProps";
   actor: string;
   model?: string;
   folder: string;
@@ -195,9 +201,22 @@ export type AgentDecision = {
   created: number;
   decidedAt: number;
 };
+export type AppThemeConfig = {
+  preset?: "black" | "graphite" | "midnight" | "forest" | "espresso" | "light";
+  custom?: {
+    bg?: string;
+    sidebar?: string;
+    surface?: string;
+    accent?: string;
+  };
+};
 export type Snapshot = {
   fileLayout?: FileLayout;
   boardLayout?: BoardLayout;
+  schema?: LibrarySchema;
+  listViews?: ListViewsMap;
+  sidebarConfig?: SidebarConfig;
+  appTheme?: AppThemeConfig;
   focus?: FocusData;
   agentAccess?: AgentAccessMap;
   pendingProposals?: number;
@@ -301,6 +320,7 @@ export type DigestReport = {
   inboxTotal: number;
   duplicateGroups: number;
   pendingProposals: number;
+  byEntityType?: Record<string, number>;
   markdown: string;
 };
 export type DesktopBridge = {
@@ -358,6 +378,8 @@ export type DesktopBridge = {
   ) => () => void;
   onUpdateProgress: (cb: (percent: number | null) => void) => () => void;
   openExternal: (href: string) => Promise<void>;
+  openPath?: (target: string) => Promise<void>;
+  chooseLocalPath?: (kind?: "folder" | "file") => Promise<string | null>;
   copyImage: (png: Uint8Array) => Promise<void>;
   copyText?: (text: string) => void;
   notify?: (title: string, body?: string) => void;

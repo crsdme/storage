@@ -4,8 +4,9 @@ import type { Folder as FolderRow, Language } from "../../../packages/contracts"
 import type { useLibraryDrag } from "../hooks/library-drag";
 import { useLibrary } from "../contexts/library-context";
 import { sortFoldersByOrder } from "../lib/order";
-import { words } from "../lib/data";
-import { resolveListIcon, useListMetaMap } from "../lib/list-appearance";
+import { getMessages } from "../lib/data";
+import { useListMetaMap } from "../lib/list-appearance";
+import { ListIconGlyph } from "./list-meta-picker";
 
 export function FolderTree({
   folders,
@@ -20,6 +21,7 @@ export function FolderTree({
   menu,
   create,
   toggle,
+  onHeaderContextMenu,
 }: {
   folders: FolderRow[];
   collapsed: string[];
@@ -33,18 +35,18 @@ export function FolderTree({
   menu: (key: string, event: MouseEvent) => void;
   create: () => void;
   toggle: (key: string) => void;
+  onHeaderContextMenu?: (event: MouseEvent) => void;
 }) {
   const { db } = useLibrary();
   const listMeta = useListMetaMap();
   const orderedFolders = sortFoldersByOrder(folders, db.folderOrder);
-  const t = words[lang];
+  const m = getMessages(lang);
   function branch(parent?: string, depth = 0): ReactNode {
     return orderedFolders
       .filter((row) => row[2] === parent)
       .map((row) => {
         const [key, label] = row;
         const meta = listMeta[key];
-        const Icon = resolveListIcon(meta?.icon);
         const hasChildren = orderedFolders.some((child) => child[2] === key);
         const expanded = !collapsed.includes(key);
         const openTasks = taskBadges?.get(key) ?? 0;
@@ -61,10 +63,10 @@ export function FolderTree({
               style={{ paddingLeft: Math.min(depth, 5) * 12 }}
             >
               <button onClick={() => open(key)}>
-                <Icon style={meta?.color ? { color: meta.color } : undefined} />
+                <ListIconGlyph icon={meta?.icon} color={meta?.color} />
                 <span>{label}</span>
                 {openTasks > 0 && (
-                  <span className="folderBadge" data-testid="folder-task-badge">
+                  <span className="ml-auto flex-none min-w-[18px] h-[18px] px-[5px] rounded-full bg-accent-soft text-accent text-[11px] font-semibold leading-[18px] text-center" data-testid="folder-task-badge">
                     {openTasks}
                   </span>
                 )}
@@ -82,9 +84,9 @@ export function FolderTree({
   }
   return (
     <>
-      <h4 {...drag.target(null)}>
-        {t[6]}
-        <button disabled={writing} title={t[14]} onClick={create}>
+      <h4 {...drag.target(null)} onContextMenu={onHeaderContextMenu}>
+        {m.folders}
+        <button disabled={writing} title={m.newFolder} onClick={create}>
           <Plus />
         </button>
       </h4>

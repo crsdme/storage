@@ -1,3 +1,4 @@
+import { msg, t, toLang } from "../../locales";
 import { useRef, useState, type MouseEvent } from "react";
 import { Plus } from "lucide-react";
 import type { Attachment, Card, FileLayout } from "../../../../packages/contracts";
@@ -139,13 +140,9 @@ export function FileFolders({
   function requestRemoveFolder(folder: FileLayout["folders"][number]) {
     if (hasChildrenOf(folder.id)) return;
     ask({
-      title: ru
-        ? `Удалить папку «${folder.name}»?`
-        : `Delete folder “${folder.name}”?`,
-      message: ru
-        ? "Файлы останутся в карточках и появятся в корне «Моих файлов»."
-        : "Files stay on their cards and return to the top level of My files.",
-      action: ru ? "Удалить папку" : "Delete folder",
+      title: t(ru, "deleteFolderConfirm", { name: folder.name }),
+      message: msg(ru).filesFilesStayOnTheir,
+      action: msg(ru).filesDeleteFolder,
       trash: true,
       accept: async () => {
         await configure({
@@ -250,7 +247,7 @@ export function FileFolders({
 
   return (
     <div
-      className="fileFolders"
+      className="fileFolders min-w-0 min-h-[calc(100%-56px)] [&_button]:gap-1.5 [&_button]:text-[13px] [&_p]:text-muted [&_p]:py-4"
       onContextMenu={(e) => {
         if (lock) return;
         if (
@@ -275,16 +272,16 @@ export function FileFolders({
           e.target.value = "";
         }}
       />
-      <div className="fileToolbar">
+      <div className="flex items-center justify-between gap-2 flex-wrap my-2.5 mb-3 min-w-0">
         <div
-          className="filePath"
+          className="filePath flex items-center flex-wrap gap-0.5 min-w-0 [&>button]:text-muted [&>button]:bg-transparent [&>button]:border [&>button]:border-transparent [&>button]:py-[5px] [&>button]:px-[7px] [&>button]:max-w-full [&>button:hover]:border-edge-strong [&>button:hover]:text-fg [&>button[aria-current]]:text-fg [&>button[aria-current]]:font-semibold [&>button.dropHere]:bg-accent-soft [&>button.dropHere]:text-accent [&>button.dropHere]:border-accent [&_span]:max-w-[220px] [&_span]:truncate"
           role="group"
-          aria-label={ru ? "Путь к папке" : "Folder path"}
+          aria-label={msg(ru).filesFolderPath}
         >
           {crumb("", root)}
           {path(current).map((f) => crumb(f.id, f.name))}
         </div>
-        <div className="fileToolbarRight">
+        <div className="ml-auto flex items-center gap-1.5 flex-wrap min-w-0">
           <FileViewControls
             prefs={prefs}
             ru={ru}
@@ -293,10 +290,10 @@ export function FileFolders({
           />
           <button
             type="button"
-            className="fileAddButton"
+            className="inline-flex items-center justify-center min-h-8 min-w-8 p-1.5 rounded-[9px] border border-edge bg-surface text-muted hover:text-fg hover:border-edge-strong"
             disabled={lock}
-            aria-label={ru ? "Действия с папкой" : "Folder actions"}
-            title={ru ? "Новая папка / Добавить файлы" : "New folder / Add files"}
+            aria-label={msg(ru).filesFolderActions}
+            title={msg(ru).filesNewFolderAddFiles}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               setContextMenu({
@@ -343,9 +340,7 @@ export function FileFolders({
       {error && <small role="alert">{error}</small>}
       {!sortedEntries.length && !sortedChildren.length && (
         <p>
-          {ru
-            ? "Добавьте файлы или перетащите их из Проводника."
-            : "Add files or drop them here from Explorer."}
+          {msg(ru).filesAddFilesOrDrop}
         </p>
       )}
       {prefs.mode === "list" ? (
@@ -388,7 +383,7 @@ export function FileFolders({
       {gallery && (
         <AttachmentGallery
           {...gallery}
-          lang={ru ? "ru" : "en"}
+          lang={toLang(ru)}
           token={token}
           close={() => setGallery(null)}
         />

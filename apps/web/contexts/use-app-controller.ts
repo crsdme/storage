@@ -1,16 +1,15 @@
 import type React from "react";
 import { useEffect, useLayoutEffect, useRef, useState as use } from "react";
-import type { Card, Folder, Language, Preferences, Search as SavedSearch, Snapshot } from "../../../packages/contracts";
+import type { Card, Folder, Language, ListViewDefinition, Preferences, Search as SavedSearch, Snapshot } from "../../../packages/contracts";
 import { sidebarViews } from "../../../packages/contracts";
 import {
   hasSearchFilters,
   sameSearchFilters,
-  type SearchFilters,
 } from "../../../packages/contracts/search";
 import { defaults as defaultShortcuts } from "../../../packages/contracts/shortcuts";
 import { emptyDraft, live } from "../lib/api";
-import { day, words } from "../lib/data";
-import { getMessages } from "../locales";
+import { day } from "../lib/data";
+import { msg, getMessages } from "../locales";
 import { useLibrarySync } from "../hooks/use-library-sync";
 import { useDerivedView } from "../hooks/use-derived-view";
 import { useFolderActions } from "../hooks/use-folder-actions";
@@ -27,10 +26,10 @@ import { createCopyActions } from "../lib/clipboard";
 import { useDesktop } from "../components/desktop";
 import { loadShortcuts } from "../components/shortcuts";
 import { useCardSelection } from "../features/cards/card-selection";
-import type { FolderTarget, PopupState } from "../components/app-popup";
-import { useToast } from "../components/toast";
+import type { FolderTarget } from "../components/app-popup";
+import { useUiStore } from "../stores/ui-store";
+import { useToastStore } from "../stores/toast-store";
 import type { Confirmation } from "../components/confirm-dialog";
-import type { SettingsPage } from "../features/settings/settings-panel";
 
 export function useAppController(initial: Snapshot) {
   const desktop = useDesktop();
@@ -53,26 +52,32 @@ export function useAppController(initial: Snapshot) {
   const [lang, setLang] = use<Language>(
     initial.language || (localStorage.language === "ru" ? "ru" : "en"),
   );
-  const [error, setErrorState] = use("");
-  const { toast, showToast, dismissToast } = useToast();
-  const setError = (msg: string) => {
-    setErrorState(msg);
-    if (msg) showToast(msg, undefined, undefined, undefined, "error");
+  const uiStore = useUiStore();
+  const {
+    error, setErrorState, popup, setPopup: pop, settingsPage, setSettingsPage: choosePage,
+    selectedId, setSelectedId, q, setQ, searchFilters, setSearchFilters,
+    filtersOpen, setFiltersOpen, modal, setModal, side, setSide,
+    quick, setQuick, busy, setBusy, dragging, setDragging,
+  } = uiStore;
+  const showToast = useToastStore.getState().showToast;
+  const setError = (msgText: string) => {
+    setErrorState(msgText);
+    if (msgText) showToast(msgText, undefined, undefined, undefined, "error");
   };
-  const t = words[lang];
+  useEffect(() => {
+    if (!live) useUiStore.getState().initSelected(1);
+  }, []);
   const m = getMessages(lang);
   const sync = useLibrarySync(initial, lang, m.saveFailed, setError);
   const { db, indexRev, inboxInfo, deliveryError, applyRemote, change, save } =
     sync;
 
-  const [popup, pop] = use<PopupState>(null);
   const [folderDeletion, setFolderDeletion] = use<FolderTarget | null>(null);
   const [reviewSeq, reviewEvent] = use<number | null>(null);
   const [confirmation, ask] = use<Confirmation | null>(null);
   const [missingDestination, setMissingDestination] = use(false);
   const [original, setOriginal] = use<Snapshot["folders"][number] | null>(null);
   const [originalNotes, setOriginalNotes] = use("");
-  const [settingsPage, choosePage] = use<SettingsPage>("general");
   const [shortcuts, setShortcuts] = use(() =>
     live ? (initial.shortcuts ?? defaultShortcuts) : loadShortcuts(),
   );
@@ -84,19 +89,9 @@ export function useAppController(initial: Snapshot) {
   const [today, refreshDate] = use(() => day());
   const ui = usePersistedUi(start, live);
   const { view, setView, fileFolder, chooseFileFolder, collapsed, setCollapsed, viewOrder, setViewOrder, grid, setGrid, filter, setFilter } = ui;
-  const [selectedId, setSelectedId] = use<Card["id"] | null>(live ? null : 1);
-  const [q, setQ] = use("");
-  const [searchFilters, setSearchFilters] = use<SearchFilters>({});
-  const [filtersOpen, setFiltersOpen] = use(false);
-  const [modal, setModal] = use("");
-  const [draft, setDraft] = use<Card & { parent?: string }>(emptyDraft());
-  const [side, setSide] = use(innerWidth > 960);
+  const [draft, setDraft] = use<Card & { parent?: string; listIcon?: string; listColor?: string; presetViews?: ListViewDefinition[] }>(emptyDraft());
   const [nav, setNav] = use({ stack: [ui.initialView], pos: 0 });
-  const [quick, setQuick] = use("");
   const [quickId, setQuickId] = use<Card["id"] | null>(null);
-  const [tasksMode, setTasksMode] = use<"all" | "unsorted">("all");
-  const [busy, setBusy] = use(false);
-  const [dragging, setDragging] = use(false);
   const [overrideKind, setOverrideKind] = use<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLInputElement>(null);
@@ -135,7 +130,7 @@ export function useAppController(initial: Snapshot) {
     db,
     indexRev,
     lang,
-    t,
+    m,
     view,
     q,
     searchFilters,
@@ -143,7 +138,6 @@ export function useAppController(initial: Snapshot) {
     selectedDay,
     today,
     now,
-    tasksMode,
     onError: setError,
   });
 
@@ -201,7 +195,7 @@ export function useAppController(initial: Snapshot) {
   const folderActions = useFolderActions({
     db,
     ru: derived.ru,
-    t,
+    m,
     busy,
     writing,
     originalNotes,
@@ -221,7 +215,7 @@ export function useAppController(initial: Snapshot) {
   });
   const focusRecordRef = useRef<((prev: Card | undefined, next: Card) => void) | undefined>(undefined);
   const mutations = useCardMutations({
-    db, lang, ru: derived.ru, t, busy, modal, draft, original, inboxInfo,
+    db, lang, ru: derived.ru, m, busy, modal, draft, original, inboxInfo,
     container, quickId, calendar: derived.calendar, organizing,
     searching: derived.searching, view, validDestination: derived.validDestination,
     matches: derived.matches, reveal, go, saveFolder: folderActions.saveFolder,
@@ -232,7 +226,7 @@ export function useAppController(initial: Snapshot) {
   const bulk = useBulkActions({
     db,
     ru: derived.ru,
-    t,
+    m,
     busy,
     selection,
     validDestination: derived.validDestination,
@@ -300,6 +294,10 @@ export function useAppController(initial: Snapshot) {
       setSearchFilters({});
     },
     onClearSelected: () => setSelectedId(null),
+    onEditSelected: selected ? () => edit(selected) : undefined,
+    onMoveSelected: selected ? () => pop({ kind: "move", key: selected.id }) : undefined,
+    onToggleDoneSelected: selected?.type === 31 ? () => void mutations.commit({ ...selected, done: !selected.done }) : undefined,
+    onToggleStarSelected: selected ? () => void mutations.commit({ ...selected, star: !selected.star }) : undefined,
   });
 
   const moveFolder = (row: Folder, parent?: string) => folderActions.saveFolder(row, row[1], parent);
@@ -352,7 +350,12 @@ export function useAppController(initial: Snapshot) {
     const box = event.currentTarget.getBoundingClientRect();
     return event.type === "contextmenu" && event.clientX
       ? { left: event.clientX, top: event.clientY }
-      : { left: box.left, top: box.bottom + 4 };
+      : {
+          left: box.left,
+          top: box.bottom + 6,
+          anchorTop: box.top,
+          anchorRight: box.right,
+        };
   };
   const openRelated = (match: Card) => {
     reveal(match.folder);
@@ -362,7 +365,7 @@ export function useAppController(initial: Snapshot) {
 
   const focusTimer = useFocusTimer({
     db, ru: derived.ru, notificationsEnabled: prefs.notifications, applyRemote, save,
-    onToast: (title, body) => showToast(title, body, () => go("focus"), derived.ru ? "Открыть" : "Open", "timer"),
+    onToast: (title, body) => showToast(title, body, () => go("focus"), msg(derived.ru).filesOpen, "timer"),
   });
   useEffect(() => { focusRecordRef.current = focusTimer.recordCardChange; }, [focusTimer.recordCardChange]);
 
@@ -372,8 +375,8 @@ export function useAppController(initial: Snapshot) {
   });
 
   return {
-    desktop, prefs, lang, setLang, error, setError, t, m, db, inboxInfo, today, focusTimer,
-    tasksMode, setTasksMode, toast, dismissToast, copyIds, copyAiContext,
+    desktop, prefs, lang, setLang, error, setError, m, db, inboxInfo, today, focusTimer,
+    copyIds, copyAiContext,
     deliveryError, applyRemote, change, save, popup, pop, folderDeletion,
     setFolderDeletion, reviewSeq, reviewEvent,
     confirmation, ask, missingDestination, setMissingDestination, original,

@@ -1,5 +1,9 @@
 import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
+import { dirname } from "node:path";
+
+const failedCache = "node_modules/.cache/storage-failed-tests.json";
 
 // Longest tests first so they don't leave a tail at the end of the run.
 const suite = [
@@ -19,6 +23,11 @@ const suite = [
   "tests/test-file-trash.mjs",
   "tests/test-agent-access.mjs",
   "tests/test-digest.mjs",
+  "tests/test-schema.mjs",
+  "tests/test-schema-mcp.mjs",
+  "tests/test-list-views.mjs",
+  "tests/test-sidebar.mjs",
+  "tests/test-theme-persist.mjs",
   "tests/test-order-and-badges.mjs",
   "tests/test-checkboxes-alerts.mjs",
   "tests/test-focus-timer.mjs",
@@ -94,5 +103,15 @@ if (failed.length) {
     console.error(`\n--- FAILED: ${item.file} (exit ${item.code}) ---`);
     if (item.output) console.error(item.output);
   }
+  const names = failed.map((item) => item.file);
+  try {
+    mkdirSync(dirname(failedCache), { recursive: true });
+    writeFileSync(failedCache, JSON.stringify(names), "utf8");
+  } catch {}
+  console.error(`\nFAILED SUMMARY (${names.length}): ${names.join(" ")}`);
   process.exitCode = 1;
+} else {
+  try {
+    rmSync(failedCache, { force: true });
+  } catch {}
 }
