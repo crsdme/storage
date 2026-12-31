@@ -46,7 +46,10 @@ export function CardAttachments({
           ) : null;
         const previewLabel = t(lang, "openImageName", { name: file.name });
         return (
-          <div className="attachment" key={index}>
+          <div
+            className="attachment border border-edge rounded-[10px] overflow-hidden mt-1 mb-2.5 bg-surface-2 [&_.attachmentPreview]:block [&_.attachmentPreview]:w-full [&_.attachmentPreview]:aspect-[16/10] [&_.attachmentPreview]:max-h-[220px] [&_.attachmentPreview]:bg-bg [&_.attachmentPreview]:overflow-hidden [&_.attachmentPreview]:relative [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:max-h-[220px] [&_img]:object-cover [&>div]:py-1.5 [&>div]:px-2.5 [&>div]:text-xs [&>div]:text-fg-soft [&_a]:grid [&_a]:place-items-center [&_button]:grid [&_button]:place-items-center"
+            key={index}
+          >
             {preview && !remove ? (
               <button
                 className="attachmentPreview w-full min-h-[42px] p-0 focus-visible:-outline-offset-[3px] [&:has(img)_.attachmentPlaceholder]:hidden"
@@ -79,7 +82,7 @@ export function CardAttachments({
                     : Math.ceil((file.size ?? 0) / 1024) + " KB"}
                 </small>
               )}
-              <span className="attachmentActions">
+              <span className="ml-auto inline-flex items-center gap-0.5 flex-none">
                 {!remove && !preview && canQuickView(file, token) && (
                   <button
                     type="button"

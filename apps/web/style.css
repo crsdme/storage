@@ -3,7 +3,6 @@
 @import "react-day-picker/style.css" layer(base);
 @import "./styles/theme.css" layer(base);
 @import "./styles/base.css" layer(base);
-@import "./styles/cards.css" layer(components);
 @import "./styles/controls.css" layer(components);
 @import "./styles/palette.css" layer(components);
 @import "./styles/ui-kit.css" layer(components);

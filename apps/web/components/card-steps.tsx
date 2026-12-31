@@ -51,7 +51,7 @@ export function CardSteps({
   };
 
   return (
-    <div className="steps">
+    <div className="steps [&>div]:flex [&>div]:gap-2 [&>div]:my-1 [&>div]:items-center [&_span]:[overflow-wrap:anywhere] [&_span]:leading-[1.6] [&_[data-state='checked']+span]:text-muted [&_[data-state='checked']+span]:line-through [&>div_input[type='text']]:flex-1 [&>div_input[type='text']]:py-[7px] [&>div_input[type='text']]:px-[9px]">
       <h4>
         {msg(ru).cardsSteps}{" "}
         <small>

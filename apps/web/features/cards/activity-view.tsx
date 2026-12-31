@@ -52,7 +52,10 @@ export function ActivityView({
           : items.find((z) => z.id === y.id);
         const destination = y.folderEvent ? String(y.id) : card?.folder;
         return (
-          <div className="event" key={y.seq ?? i}>
+          <div
+            className="event rounded-[var(--radius)] [&>button:first-of-type]:block [&>button:first-of-type]:p-1 [&>button:first-of-type]:gap-3 [&>button:first-of-type]:text-fg [&>button:first-of-type:hover]:bg-transparent [&_small]:flex [&_small]:items-center [&_small]:gap-[5px] [&_small]:mt-[5px]"
+            key={y.seq ?? i}
+          >
             <History />
             <button
               disabled={

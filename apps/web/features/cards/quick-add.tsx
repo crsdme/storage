@@ -38,8 +38,9 @@ export function QuickAddBar({
   onToggleKind: () => void;
 }) {
   return (
-    <div className="quick">
+    <div className="quick mt-2.5 mx-auto mb-[18px] pt-3 px-[9px] pb-2 block rounded-[18px] border border-edge-strong bg-surface shadow-[inset_0_1px_var(--hover)] focus-within:border-accent">
       <input
+        className="w-full outline-none pt-[5px] px-[7px] pb-[18px] text-fg placeholder:text-muted"
         maxLength={512}
         readOnly={busy}
         value={quick}
@@ -71,7 +72,7 @@ export function QuickAddBar({
           }
         }}
       />
-      <div className="quickTools">
+      <div className="quickTools flex items-center gap-1 text-[13px] text-muted [&>button]:gap-1.5 [&>button]:text-fg-soft [&>button]:shrink-0">
         <button title={m.addFiles} disabled={busy} onClick={onAttachClick}>
           <Paperclip />
         </button>
@@ -84,12 +85,12 @@ export function QuickAddBar({
         >
           <Expand />
         </button>
-        <span className="destination">
+        <span className="destination ml-auto block truncate max-w-[45%] max-[1120px]:max-w-[27%] min-w-0 text-[13px] text-muted [&_svg]:align-middle [&_svg]:mr-1.5">
           <Folder />
           {folderName}
         </span>
         {view === "today" || view === "tasks" || board || quickKind === 33 ? (
-          <span className="kind">
+          <span className="px-2">
             {quickKind === 31 ? m.task : quickKind === 32 ? m.note : m.file}
           </span>
         ) : (
@@ -104,7 +105,7 @@ export function QuickAddBar({
         )}
         <button
           disabled={busy}
-          className="round"
+          className="round p-[7px] rounded-full !text-primary-fg ml-1 bg-primary hover:bg-[var(--primary-hover)] hover:!text-primary-fg"
           title={msg(ru).cardsAddEnter2}
           onClick={onAddQuick}
         >

@@ -159,9 +159,9 @@ export function SettingsPanel({
           {msg(ru).backToLibrary}
         </button>
       </header>
-      <div className="form my-[clamp(14px,4vh,44px)] mb-[50px] mx-auto flex w-[min(760px,90vw)] px-2.5 gap-1 overflow-visible flex-none min-h-0 [scrollbar-gutter:auto] [&_h1]:font-[650] [&_h1]:text-[31px] [&_h1]:tracking-[-0.05em] [&_h1]:mb-6 [&_h2]:text-2xl [&_h2]:mt-[26px] [&_h2]:mb-[18px] [&_h4]:text-[15px] [&_h4]:text-fg [&_h4]:mt-[22px] [&_small]:leading-[1.65] [&_small]:mt-2.5 [&_p]:mt-[5px] [&_p]:mb-3 [&_.prop]:min-h-14 [&_.prop]:border-b [&_.prop]:border-edge [&_.prop]:font-[450] [&_.prop]:text-sm [&_.settingToggle]:min-h-14 [&_.settingToggle]:border-b [&_.settingToggle]:border-edge [&_.settingToggle]:font-[450] [&_.settingToggle]:text-sm [&_.choice]:min-w-[140px] [&_.choice]:justify-between [&_.shortcuts>div]:min-h-[50px]">
+      <div className="form my-[clamp(14px,4vh,44px)] mb-[50px] mx-auto flex w-[min(760px,90vw)] px-2.5 gap-1 overflow-visible flex-none min-h-0 [scrollbar-gutter:auto] [&_h1]:font-[650] [&_h1]:text-[31px] [&_h1]:tracking-[-0.05em] [&_h1]:mb-6 [&_h2]:text-2xl [&_h2]:mt-[26px] [&_h2]:mb-[18px] [&_h4]:text-[15px] [&_h4]:text-fg [&_h4]:mt-[22px] [&_small]:leading-[1.65] [&_small]:mt-2.5 [&_p]:mt-[5px] [&_p]:mb-3 [&_.prop]:min-h-14 [&_.prop]:border-b [&_.prop]:border-edge [&_.prop]:font-[450] [&_.prop]:text-sm [&_.settingToggle]:min-h-14 [&_.settingToggle]:border-b [&_.settingToggle]:border-edge [&_.settingToggle]:font-[450] [&_.settingToggle]:text-sm [&_.settingToggle]:cursor-pointer [&_.settingToggle]:py-[5px] [&_.choice]:min-w-[140px] [&_.choice]:justify-between [&_.shortcuts>div]:min-h-[50px]">
         <h1>{m.settings}</h1>
-        <div className="settingTabs sticky top-[50px] z-10 bg-bg flex-row w-full pt-2.5 pb-3 border-0 border-b border-edge gap-[5px] flex-wrap [&_.active]:bg-surface-2">
+        <div className="settingTabs sticky top-[50px] z-10 bg-bg flex flex-row w-full pt-2.5 pb-3 border-0 border-b border-edge gap-[5px] flex-wrap [&>button]:px-[11px] [&>button]:text-[13px] [&_.active]:bg-surface-2">
           {tabs.map(([k, label, Icon]) => (
             <button
               key={k}

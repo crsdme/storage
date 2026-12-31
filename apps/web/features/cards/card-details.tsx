@@ -67,7 +67,7 @@ export function CardDetails({
     ...db.folders.map(([id, name]): [string, string] => [id, name]),
   ];
   return (
-    <aside className={"detail " + RIGHT_SHEET_CLS + (closing ? " closing" : "")}>
+    <aside className={"detail " + RIGHT_SHEET_CLS + (closing ? " closing" : "") + " [&_h2]:text-lg [&_h2]:tracking-[-0.03em] [&_p]:text-sm [&_p]:leading-[1.58] [&_header_.taskCheck]:mr-[3px]"}>
       <RightPanelGrip label={msg(ru).cardsDetailsWidth} />
       <header className={RIGHT_SHEET_HEADER_CLS}>
         <ListIconGlyph icon={entityType?.icon} color={entityType?.color} />
@@ -91,7 +91,7 @@ export function CardDetails({
           </button>
         </div>
       </header>
-      <div className="detailBody [scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-1.5" key={x.id}>
+      <div className="detailBody py-[18px] px-5 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-1.5" key={x.id}>
         <InlineTitle
           card={x}
           ru={ru}
@@ -131,7 +131,7 @@ export function CardDetails({
             {attachments}
           </>
         )}
-        <dl>
+        <dl className="mt-6 border-t border-edge pt-3.5 [&>div]:justify-between [&>div]:py-[9px] [&>div]:text-[13px] [&>div]:text-[#d5d5df] [&_dt]:text-[13px] [&_dt]:whitespace-nowrap [&_dd]:[overflow-wrap:anywhere]">
           {(
             [
               [
@@ -157,7 +157,7 @@ export function CardDetails({
         {history}
       </div>
 
-      <footer className="h-14 gap-2 py-2.5 px-4 bg-surface [&_button]:h-[34px] [&_button]:min-w-[34px] [&_button]:justify-center [&_button]:rounded-lg [&_button]:border [&_button]:border-edge [&_button]:bg-surface-2 [&_button:hover]:bg-[#ffffff19]">
+      <footer className="h-14 gap-2 py-2.5 px-4 bg-surface text-[13px] shrink-0 [&_button]:h-[34px] [&_button]:min-w-[34px] [&_button]:justify-center [&_button]:rounded-lg [&_button]:border [&_button]:border-edge [&_button]:bg-surface-2 [&_button:hover]:bg-[#ffffff19]">
         <button className="editCard flex-1 bg-surface-2 text-fg font-medium" onClick={onEdit}>
           <Pencil />
           {m.edit}

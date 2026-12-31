@@ -215,10 +215,14 @@ export function CardListView({
           )
         }
         className={
-          "row " +
-          (x.id === selectedId ? "active " : "") +
-          (selection.picked.has(x.id) ? "selected " : "") +
-          (x.done ? "done" : "")
+          "row rounded-[var(--radius)] [content-visibility:auto] [&>svg]:mx-[7px] [&>.taskCheck]:mx-[6.5px] [&>button:not(.ui-checkbox):hover]:bg-transparent [&>button:not(.entry):not(.ui-checkbox):hover]:text-fg [&>small]:whitespace-nowrap [&[draggable='true']_img]:[-webkit-user-drag:none] [&[data-drop='before']]:shadow-[inset_0_2px_0_#779cff] [&[data-drop='after']]:shadow-[inset_0_-2px_0_#779cff] [&:has(.blurb)]:min-h-[77px] " +
+          (showGrid
+            ? "flex flex-wrap items-center content-between min-w-0 h-full min-h-[188px] overflow-hidden [contain-intrinsic-size:0_188px] bg-surface border-edge mb-0 [&>small]:ml-auto " +
+              (x.id === selectedId ? "border-accent " : "")
+            : "[contain-intrinsic-size:0_58px] mb-1 ") +
+          (x.id === selectedId ? "active [&_strong]:text-fg " : "") +
+          (selection.picked.has(x.id) ? "selected !bg-[#253146] !border-[#617a9f] " : "") +
+          (x.done ? "done [&_strong]:line-through [&_strong]:text-muted" : "")
         }
       >
         <CardMark
@@ -230,7 +234,12 @@ export function CardListView({
           }}
         />
         <button
-          className="entry"
+          className={
+            "entry p-1 gap-3 text-fg [&>div]:min-w-0 [&_strong]:block [&_strong]:font-[550] [&_strong]:tracking-[-0.02em] [&_small]:flex [&_small]:items-center [&_small]:flex-wrap [&_small]:gap-[5px] [&_small]:mt-[5px] [&_small]:text-muted [&_small]:leading-[1.4] [&_small]:[overflow-wrap:anywhere] [&_img]:object-cover [&_img]:rounded-[5px] " +
+            (showGrid
+              ? "-order-1 flex-[0_0_100%] w-full min-h-[calc(100%-36px)] flex flex-col items-stretch justify-start gap-1 [&_img]:w-full [&_img]:h-[155px] [&_img]:aspect-[16/10] [&_img]:mb-1.5"
+              : "[&_img]:w-[68px] [&_img]:h-12")
+          }
           aria-pressed={selection.enabled ? selection.picked.has(x.id) : undefined}
           onClick={(event) => {
             if (busy) return;
@@ -292,7 +301,7 @@ export function CardListView({
             {groupLabel(lang, label)} <small>{total}</small>
           </h4>
           {showGrid ? (
-            <div className="grid">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(216px,100%),1fr))] gap-3.5 items-stretch">
               {slice.map((x) => renderRow(x, label, groupIds))}
             </div>
           ) : (
@@ -312,7 +321,7 @@ export function CardListView({
             <CheckCircle2 />
             {msg(ru).viewsCompleted} <small>{completedCards.length}</small>
           </summary>
-          <div className={showGrid ? "grid" : ""}>
+          <div className={showGrid ? "grid grid-cols-[repeat(auto-fill,minmax(min(216px,100%),1fr))] gap-3.5 items-stretch" : ""}>
             {completedCards.map((x) =>
               renderRow(x, 59, completedCards.map((c) => c.id)),
             )}
@@ -325,7 +334,7 @@ export function CardListView({
         !searching &&
         filter === 9 &&
         (!!current || ["inbox", "files"].includes(view)) ? (
-          <div className="capture">
+          <div className="capture flex flex-col items-center text-center pt-[clamp(20px,12vh,120px)] px-5 pb-11 rounded-[14px] mt-7 bg-transparent border-0 [&>svg]:text-muted [&>svg]:w-8 [&>svg]:h-8 [&>svg]:mb-[15px] [&_h2]:text-lg [&_p]:max-w-[350px] [&_p]:mt-[7px] [&_p]:mx-auto [&_p]:mb-[18px] [&_button]:bg-surface-2 [&_button]:py-2 [&_button]:px-3.5 [&_button]:text-[13px]">
             <FolderOpen />
             <h2>{m.dropFilesHere}</h2>
             <p>{m.dropFilesHint}</p>

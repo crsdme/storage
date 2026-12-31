@@ -211,13 +211,13 @@ export function WorkspaceBody(props: {
       }}
     >
       {props.dragging && (
-        <div className="dropOverlay">
+        <div className="dropOverlay absolute inset-[15px] pointer-events-none flex flex-col items-center justify-center text-center py-11 px-5 rounded-[14px] border border-dashed border-accent bg-[color-mix(in_srgb,var(--surface)_92%,var(--blue))] z-[3]">
           {organizing ? m.dropUploadFolder : m.dropCreateCard}
         </div>
       )}
       <div className="scroll scroll-pt-16 [scrollbar-gutter:stable]">
         <div className="content has-[.month]:w-[94%] has-[.month]:max-w-[1180px]">
-          <div className="heading tracking-tight">
+          <div className="heading tracking-tight [&_h1]:[overflow-wrap:anywhere] [&_.primary]:py-[5px] [&_.primary]:px-[11px] [&_.primary]:rounded-[var(--radius)] [&_.primary]:shrink-0">
             <h1>{props.title}</h1>
             {!special && (
               <button className="primary" disabled={writing} onClick={props.onNewCard}>
@@ -284,7 +284,7 @@ export function WorkspaceBody(props: {
                   }}
                 />
               ) : !props.filesPage && !multiView ? (
-                <div className="toolbar sticky top-0 z-[6] bg-bg pt-2 mt-3.5 [&>button[aria-pressed='true']]:text-[#a8c1ff]">
+                <div className="toolbar sticky top-0 z-[6] bg-bg pt-2 mt-4 max-[1120px]:flex-wrap [&>button:not(.active)]:text-muted [&>button[aria-pressed='true']]:text-[#a8c1ff]">
                   {[9, 32, 31, 33].map((n, i) => (
                     <button
                       className={props.filter === n ? "active" : ""}
