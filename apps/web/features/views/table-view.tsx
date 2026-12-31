@@ -36,7 +36,10 @@ function ReadBtn({
   return (
     <button
       type="button"
-      className={className ? `tableCellRead ${className}` : "tableCellRead"}
+      className={
+        "w-full min-h-[26px] py-0.5 px-1.5 justify-start rounded-md text-[13px] text-fg-soft text-left truncate hover:bg-hover" +
+        (className ? ` ${className}` : "")
+      }
       aria-label={label}
       onClick={onClick}
     >
@@ -162,14 +165,14 @@ export function TableView({
       const color = typeof val === "string" ? (val as LabelColor) : undefined;
       if (!isEditing) {
         return (
-          <ReadBtn label={prop.name} className="tableColorCell" onClick={edit}>
+          <ReadBtn label={prop.name} className="flex items-center gap-1.5" onClick={edit}>
             {color && <ColorDot color={color} ru={ru} />}
             <span>{color ? colorName(color, ru) : "—"}</span>
           </ReadBtn>
         );
       }
       return (
-        <div className="tableColorCell">
+        <div className="flex items-center gap-1.5">
           {color && <ColorDot color={color} ru={ru} />}
           <Choice
             label={prop.name}
@@ -243,7 +246,7 @@ export function TableView({
       const list = Array.isArray(val) ? val : [];
       const optMap = new Map((prop.options ?? []).map((o) => [o.id, o.label]));
       return (
-        <div className="tableChips">
+        <div className="flex items-center gap-1 flex-nowrap overflow-hidden">
           {list.slice(0, 3).map((id) => (
             <span className="schemaOptionChip" key={id}>
               {prop.id === "tags" ? `#${optMap.get(id) ?? id}` : (optMap.get(id) ?? id)}
@@ -254,17 +257,17 @@ export function TableView({
       );
     }
     if (prop.type === "files") {
-      return <small className="tableMuted">{card.files.length || "—"}</small>;
+      return <small className="text-muted">{card.files.length || "—"}</small>;
     }
-    return <small className="tableMuted">{val ? String(val) : "—"}</small>;
+    return <small className="text-muted">{val ? String(val) : "—"}</small>;
   }
 
   return (
-    <div className="notionTableWrap">
-      <table className="notionTable">
+    <div className="mt-3 overflow-x-auto border border-edge rounded-[10px] bg-surface">
+      <table className="w-full border-collapse text-[13px] [&_th]:border-b [&_th]:border-r [&_th]:border-edge [&_th:last-child]:border-r-0 [&_td]:border-b [&_td]:border-r [&_td]:border-edge [&_td:last-child]:border-r-0 [&_td]:py-[5px] [&_td]:px-2 [&_td]:text-left [&_td]:align-middle [&_thead_th]:bg-subtle [&_thead_th]:p-0 [&_thead_th]:whitespace-nowrap [&_thead_th_button]:w-full [&_thead_th_button]:h-[34px] [&_thead_th_button]:px-2.5 [&_thead_th_button]:justify-start [&_thead_th_button]:gap-1.5 [&_thead_th_button]:text-[12px] [&_thead_th_button]:font-medium [&_thead_th_button]:text-muted [&_thead_th_button]:rounded-none [&_thead_th_button:hover]:bg-hover [&_thead_th_button:hover]:text-fg [&_thead_th_svg]:w-[13px] [&_thead_th_svg]:h-[13px] [&_thead_th_svg]:opacity-75 [&_tfoot_td]:border-b-0 [&_tfoot_td]:bg-subtle [&_tfoot_td]:text-[12px] [&_tfoot_td]:text-muted [&_tfoot_td]:py-[7px] [&_tfoot_td]:px-2.5">
         <thead>
           <tr>
-            <th className="titleCol">
+            <th className="min-w-[220px]">
               <button type="button" onClick={() => onSort("title")}>
                 <span>{msg(ru).title}</span>
                 {view.sortBy === "title" &&
@@ -288,12 +291,12 @@ export function TableView({
             <tr
               key={String(card.id)}
               className={
-                (card.id === selectedId ? "active " : "") +
-                (card.done ? "done" : "")
+                "hover:bg-[var(--row-hover)] " +
+                (card.id === selectedId ? "bg-[var(--row-active)]" : "")
               }
             >
-              <td className="titleCell">
-                <div className="tableTitleInner">
+              <td>
+                <div className="flex items-center gap-2 min-w-0">
                   <CardMark
                     card={card}
                     doneTitle={doneTitle}
@@ -301,7 +304,10 @@ export function TableView({
                   />
                   <button
                     type="button"
-                    className="tableTitleBtn"
+                    className={
+                      "flex-1 min-w-0 justify-start py-0.5 px-1 h-auto min-h-[26px] font-medium text-fg truncate " +
+                      (card.done ? "line-through opacity-55" : "")
+                    }
                     onClick={() => onSelect(card.id)}
                   >
                     {card.name}
@@ -309,7 +315,10 @@ export function TableView({
                 </div>
               </td>
               {columns.map((col) => (
-                <td key={col.id} className="propCell">
+                <td
+                  key={col.id}
+                  className="min-w-[120px] max-w-[220px] [&_.choice]:w-full [&_.choice]:justify-between [&_.choice]:border-transparent [&_.choice]:bg-transparent [&_.choice]:h-[26px] [&_.choice]:min-h-[26px] [&_.choice]:px-1 [&_.choice]:text-[12.5px] [&_.dateTrigger]:w-full [&_.dateTrigger]:justify-between [&_.dateTrigger]:border-transparent [&_.dateTrigger]:bg-transparent [&_.dateTrigger]:h-[26px] [&_.dateTrigger]:min-h-[26px] [&_.dateTrigger]:px-1 [&_.dateTrigger]:text-[12.5px]"
+                >
                   {renderCell(card, col)}
                 </td>
               ))}

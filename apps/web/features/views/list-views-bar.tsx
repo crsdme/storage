@@ -130,8 +130,8 @@ export function ListViewsBar({
   }
 
   return (
-    <div className="listViewsBar stickyBar">
-      <div className="listViewTabs" role="tablist">
+    <div className="stickyBar flex items-center justify-between gap-2 pt-1.5 pb-2.5 border-b border-edge">
+      <div className="flex items-center gap-1 min-w-0 overflow-x-auto py-[3px] px-0.5 -my-[3px] -mx-0.5" role="tablist">
         {views.map((v) => (
           <button
             key={v.id}
@@ -140,10 +140,10 @@ export function ListViewsBar({
             draggable={views.length > 1}
             aria-selected={v.id === active?.id}
             className={
-              "listViewTab" +
-              (v.id === active?.id ? " active" : "") +
+              "inline-flex items-center gap-1.5 h-7 min-h-7 px-2.5 rounded-[7px] text-[13px] whitespace-nowrap [&_svg]:w-3.5 [&_svg]:h-3.5 hover:bg-hover hover:text-fg " +
+              (v.id === active?.id ? "bg-active text-fg font-medium" : "text-muted") +
               (dragOverId === v.id && draggedId !== v.id
-                ? " ring-1 ring-[var(--blue)]"
+                ? " ring-1 ring-accent"
                 : "") +
               (draggedId === v.id ? " opacity-50" : "")
             }
@@ -190,14 +190,14 @@ export function ListViewsBar({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="listViewAddBtn"
+              className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] p-0 justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
               title={m.viewsAddView}
             >
               <Plus />
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="folderPickerMenu viewConfigMenu"
+            className="folderPickerMenu flex flex-col gap-2.5 p-3 w-[264px]"
             align="start"
             sideOffset={6}
             collisionPadding={12}
@@ -215,12 +215,17 @@ export function ListViewsBar({
                 }
               }}
             />
-            <div className="viewKindGrid">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1.5">
               {listViewKinds.map((k) => (
                 <button
                   key={k}
                   type="button"
-                  className={"viewKindBtn" + (newKind === k ? " active" : "")}
+                  className={
+                    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] border text-[12.5px] [&_svg]:w-3.5 [&_svg]:h-3.5 " +
+                    (newKind === k
+                      ? "border-accent bg-accent-soft text-fg"
+                      : "border-edge bg-subtle text-fg-soft")
+                  }
                   onClick={() => setNewKind(k)}
                 >
                   {React.createElement(VIEW_KIND_ICONS[k])}
@@ -235,11 +240,11 @@ export function ListViewsBar({
         </Popover>
       </div>
 
-      <div className="listViewsRight">
+      <div className="flex items-center gap-1 shrink-0">
         {active && (
           <button
             type="button"
-            className="listViewCfgBtn"
+            className="w-[26px] h-[26px] min-w-[26px] min-h-[26px] p-0 justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
             title={m.viewsViewSettings}
             onClick={() => setEditingId(active.id)}
           >

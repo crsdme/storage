@@ -111,7 +111,7 @@ export function MultiKanbanView({
 
   if (!activeProp) {
     return (
-      <p className="kanbanEmptyHint">
+      <p className="mt-5 text-muted text-[13.5px]">
         {msg(ru).viewsAddASelectCheckbox}
       </p>
     );
@@ -129,11 +129,16 @@ export function MultiKanbanView({
   }
 
   return (
-    <div className="multiKanban">
+    <div className="flex items-start gap-3 mt-3.5 overflow-x-auto pb-3.5">
       {columns.map((col) => (
         <section
           key={col.id}
-          className={"multiKanbanCol" + (overCol === col.id ? " dragOver" : "")}
+          className={
+            "flex-[0_0_264px] flex flex-col gap-2 p-2.5 rounded-[11px] border transition-colors " +
+            (overCol === col.id
+              ? "border-accent bg-accent-soft"
+              : "bg-surface border-edge")
+          }
           aria-label={col.label}
           onDragOver={(e) => {
             if (!draggingId) return;
@@ -148,11 +153,11 @@ export function MultiKanbanView({
             handleDrop(col);
           }}
         >
-          <header>
+          <header className="flex items-center justify-between px-1 py-0.5 text-[13px]">
             <b>{col.label}</b>
-            <small>{col.items.length}</small>
+            <small className="text-muted">{col.items.length}</small>
           </header>
-          <div className="multiKanbanCards">
+          <div className="flex flex-col gap-1.5 min-h-8">
             {col.items.map((card) => (
               <div
                 key={String(card.id)}
@@ -166,12 +171,11 @@ export function MultiKanbanView({
                   setOverCol(null);
                 }}
                 className={
-                  "multiKanbanCard" +
-                  (card.id === selectedId ? " active" : "") +
-                  (card.done ? " done" : "")
+                  "px-2.5 py-[9px] rounded-lg bg-subtle border cursor-grab hover:bg-hover hover:border-edge-strong " +
+                  (card.id === selectedId ? "border-accent" : "border-edge")
                 }
               >
-                <div className="multiKanbanCardHead">
+                <div className="flex items-center gap-[7px]">
                   <CardMark
                     card={card}
                     doneTitle={doneTitle}
@@ -179,21 +183,24 @@ export function MultiKanbanView({
                   />
                   <button
                     type="button"
-                    className="multiKanbanTitle"
+                    className={
+                      "flex-1 min-w-0 justify-start gap-1.5 p-0 min-h-[22px] h-auto text-left text-[13px] font-medium text-fg " +
+                      (card.done ? "line-through opacity-55" : "")
+                    }
                     onClick={() => onSelect(card.id)}
                   >
                     <ColorDot color={card.color} ru={ru} />
-                    <span>{card.name}</span>
+                    <span className="truncate">{card.name}</span>
                   </button>
                 </div>
-                {card.due && <small className="multiKanbanMeta">{card.due}</small>}
+                {card.due && <small className="block mt-[5px] text-muted text-[11.5px]">{card.due}</small>}
               </div>
             ))}
           </div>
           {onNewInColumn && (
             <button
               type="button"
-              className="multiKanbanAdd"
+              className="w-full justify-start gap-1.5 h-7 min-h-7 px-1.5 text-[12.5px] text-muted hover:bg-hover hover:text-fg"
               onClick={() => onNewInColumn(activeProp, col.value)}
             >
               <Plus />

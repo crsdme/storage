@@ -175,6 +175,9 @@ export function ListViewEditDialog({
     }),
   ];
 
+  const fieldCls =
+    "grid grid-cols-[92px_minmax(0,1fr)] items-center gap-2 text-[12.5px] text-muted [&_.choice]:w-full [&_.choice]:max-w-full [&_.choice]:justify-between";
+
   return (
     <Dialog open={!!view} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -185,7 +188,7 @@ export function ListViewEditDialog({
           <DialogTitle>{m.viewsEditView}</DialogTitle>
         </DialogHeader>
         <DialogBody className="gap-3.5">
-          <label className="viewCfgField">
+          <label className={fieldCls}>
             <span>{m.viewsName}</span>
             <input
               className="ui-input h-8 text-[13px]"
@@ -204,12 +207,17 @@ export function ListViewEditDialog({
 
           <div className="flex flex-col gap-1.5">
             <span className="text-[12.5px] text-[var(--muted)]">{m.viewsLayout}</span>
-            <div className="viewKindGrid">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1.5">
               {listViewKinds.map((k) => (
                 <button
                   key={k}
                   type="button"
-                  className={"viewKindBtn" + (view.kind === k ? " active" : "")}
+                  className={
+                    "inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] border text-[12.5px] [&_svg]:w-3.5 [&_svg]:h-3.5 " +
+                    (view.kind === k
+                      ? "border-accent bg-accent-soft text-fg"
+                      : "border-edge bg-subtle text-fg-soft")
+                  }
                   onClick={() =>
                     onUpdate({
                       kind: k,
@@ -226,7 +234,7 @@ export function ListViewEditDialog({
             </div>
           </div>
 
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsEntityType}</span>
             <FilterPicker
               label={m.viewsEntityType}
@@ -239,7 +247,7 @@ export function ListViewEditDialog({
           </div>
 
           {folderOptions && folderOptions.length > 0 && (
-            <div className="viewCfgField">
+            <div className={fieldCls}>
               <span>{m.fileViewList}</span>
               <Choice
                 label={m.fileViewList}
@@ -259,15 +267,15 @@ export function ListViewEditDialog({
             </div>
           )}
 
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsStatus}</span>
             <FilterPicker label={m.viewsStatus} value={view.statusFilter ?? ""} options={statusOptions} onChange={(v) => onUpdate({ statusFilter: (v || undefined) as ListViewStatusFilter | undefined })} russian={ru} searchable={false} align="end" />
           </div>
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsDueFilter}</span>
             <FilterPicker label={m.viewsDueFilter} value={view.dueFilter ?? ""} options={dueOptions} onChange={(v) => onUpdate({ dueFilter: (v || undefined) as ListViewDueFilter | undefined })} russian={ru} searchable={false} align="end" />
           </div>
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsFileFilter}</span>
             <FilterPicker
               label={m.viewsFileFilter} value={view.fileFilter ?? ""} options={fileOptions}
@@ -278,13 +286,13 @@ export function ListViewEditDialog({
             />
           </div>
           {tags && tags.length > 0 && (
-            <div className="viewCfgField">
+            <div className={fieldCls}>
               <span>{m.viewsTag}</span>
               <FilterPicker label={m.viewsTag} value={view.tagFilter ?? ""} options={tagOptions} onChange={(v) => onUpdate({ tagFilter: v || undefined })} russian={ru} align="end" />
             </div>
           )}
           {onMove && totalViews !== undefined && totalViews > 1 && viewIndex !== undefined && (
-            <div className="viewCfgField">
+            <div className={fieldCls}>
               <span>{m.viewsOrder}</span>
               <div className="flex items-center gap-1.5">
                 <Button type="button" variant="ghost" size="icon-sm" title={m.viewsMoveLeft} disabled={viewIndex <= 0} onClick={() => onMove(-1)}>
@@ -300,17 +308,17 @@ export function ListViewEditDialog({
             </div>
           )}
 
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsStarOnly}</span>
             <Checkbox checked={!!view.starOnly} onCheckedChange={(v) => onUpdate({ starOnly: v === true || undefined })} />
           </div>
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsShowTodaySummary}</span>
             <Checkbox checked={!!view.showTodaySummary} onCheckedChange={(v) => onUpdate({ showTodaySummary: v === true || undefined })} />
           </div>
 
           {view.kind === "board" && groupProps.length > 0 && (
-            <div className="viewCfgField">
+            <div className={fieldCls}>
               <span>{m.viewsGroupBy}</span>
               <FilterPicker
                 label={m.viewsGroupBy}
@@ -323,7 +331,7 @@ export function ListViewEditDialog({
             </div>
           )}
 
-          <div className="viewCfgField">
+          <div className={fieldCls}>
             <span>{m.viewsSortBy}</span>
             <FilterPicker
               label={m.viewsSortBy}
@@ -336,11 +344,11 @@ export function ListViewEditDialog({
           </div>
 
           {view.kind === "table" && allProps.length > 0 && (
-            <div className="viewCfgCols">
+            <div className="flex flex-col gap-1.5 pt-1.5 border-t border-edge text-[12.5px] text-muted">
               <span>{m.viewsColumns}</span>
-              <div className="viewCfgColsList">
+              <div className="flex flex-col gap-1 max-h-[160px] overflow-y-auto">
                 {allProps.map((p) => (
-                  <label key={p.id} className="viewColCheck">
+                  <label key={p.id} className="flex items-center gap-2 text-[12.5px] text-fg cursor-pointer">
                     <Checkbox
                       checked={visibleCols.includes(p.id)}
                       onCheckedChange={() => toggleColumn(p.id)}
