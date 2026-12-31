@@ -271,9 +271,9 @@ export function SidebarNav(p: Props) {
         )}
       </nav>
       <footer className="sidebarFooter">
-        <div className="sidebarFooterActions">
+        <div className="flex items-center gap-1">
           <button
-            className="footerIconBtn"
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
             disabled={p.writing}
             title={
               p.desktop.release?.available
@@ -284,20 +284,26 @@ export function SidebarNav(p: Props) {
             onClick={p.onOpenSettings}
           >
             <Settings />
-            {p.desktop.release?.available && <span className="updateDot" />}
+            {p.desktop.release?.available && (
+              <span className="updateDot absolute top-[5px] right-[5px] w-1.5 h-1.5 rounded-full bg-accent" />
+            )}
           </button>
           <button
-            className="footerIconBtn"
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
             disabled={p.writing}
             title={p.reminderLabel}
             aria-label={p.reminderLabel}
             onClick={p.onOpenAlarms}
           >
             <Bell className={p.pastCount ? "alarm" : ""} />
-            {p.pastCount > 0 && <span className="footerBadge">{p.pastCount}</span>}
+            {p.pastCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 min-w-3.5 h-3.5 px-[3px] rounded-full bg-[#d9822b] text-white text-[9.5px] font-bold leading-[14px] text-center">
+                {p.pastCount}
+              </span>
+            )}
           </button>
           <button
-            className="footerIconBtn"
+            className="relative w-[30px] h-[30px] p-0 justify-center text-muted rounded-[7px] hover:text-fg hover:bg-hover"
             disabled={p.writing}
             title={msg(ru).sidebarAddSectionOrLink}
             aria-label={msg(ru).sidebarAddSectionOrLink}

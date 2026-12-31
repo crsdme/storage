@@ -265,10 +265,10 @@ export function SidebarTopNav({
         const hintCls =
           dropHint?.key === k
             ? dropHint.pos === "before"
-              ? "navDropBefore"
-              : "navDropAfter"
+              ? "shadow-[inset_0_2px_0_var(--blue)]"
+              : "shadow-[inset_0_-2px_0_var(--blue)]"
             : "";
-        const dragCls = draggingKey === k ? "navDragging" : "";
+        const dragCls = draggingKey === k ? "opacity-45" : "";
         const isCardDropTarget =
           it.kind === "view" &&
           (it.id === "inbox" || it.id === "today" || it.id === "stars");

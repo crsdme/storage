@@ -113,7 +113,7 @@ export function EditorForm({
       {editingCard ? (
         <>
           {entityTypes.length <= 4 ? (
-            <div className="kindTabs">
+            <div className="kindTabs flex-wrap [&>button]:flex-[1_0_auto] [&>button]:whitespace-nowrap">
               {entityTypes.map((et) => (
                 <button
                   key={et.id}
@@ -142,7 +142,7 @@ export function EditorForm({
                   type="button"
                   role="combobox"
                   aria-expanded={typeMenuOpen}
-                  className="ui-color-trigger kindSelectTrigger"
+                  className="ui-color-trigger w-full"
                 >
                   <span className="ui-color-trigger-val">
                     {activeEt && (

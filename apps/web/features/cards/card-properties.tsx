@@ -16,6 +16,7 @@ import { ColorPicker } from "../../components/color-label";
 import { findEntityType } from "../../lib/entity-types";
 import { resolvePropertyVisual } from "../../lib/property-defaults";
 import {
+  CARD_PROP_VAL_CLS,
   FilesPropControl,
   OptionPicker,
   RelationPicker,
@@ -234,7 +235,7 @@ export function CardProperties({
       const url = typeof values[prop.id] === "string" ? (values[prop.id] as string) : "";
       const valid = /^https?:\/\//i.test(url);
       return (
-        <div className="propUrlRow">
+        <div className="flex items-center gap-1 w-full min-w-0">
           <TextPropInput
             type="url"
             value={url}
@@ -244,7 +245,7 @@ export function CardProperties({
           />
           {valid && (
             <a
-              className="propUrlOpen"
+              className="flex-none inline-flex items-center justify-center w-6 h-6 rounded-md text-muted hover:bg-hover hover:text-fg [&_svg]:w-[13px] [&_svg]:h-[13px]"
               href={url}
               target="_blank"
               rel="noreferrer"
@@ -346,7 +347,7 @@ export function CardProperties({
   }
 
   return (
-    <div className="cardProperties">
+    <div className="flex flex-col gap-0.5 mt-2 mb-3.5 pt-1.5 pb-2 border-b border-edge">
       <input
         ref={fileInputRef}
         hidden
@@ -359,8 +360,11 @@ export function CardProperties({
       {props.map((prop) => {
         const visual = resolvePropertyVisual(prop);
         return (
-          <div className="cardPropRow" key={prop.id}>
-            <span className="cardPropLabel" title={prop.name}>
+          <div className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-1.5 min-h-8" key={prop.id}>
+            <span
+              className="inline-flex items-center gap-[7px] py-1.5 pr-1 pl-0 text-[13px] text-muted min-w-0 [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:flex-none [&_svg]:opacity-80 [&>span]:truncate"
+              title={prop.name}
+            >
               {visual.emoji ? (
                 <span className="inline-flex items-center justify-center w-[15px] h-[15px] text-[13px] leading-none shrink-0">{visual.emoji}</span>
               ) : (
@@ -370,7 +374,7 @@ export function CardProperties({
               )}
               <span>{prop.name}</span>
             </span>
-            <div className="cardPropVal">{renderControl(prop)}</div>
+            <div className={CARD_PROP_VAL_CLS}>{renderControl(prop)}</div>
           </div>
         );
       })}

@@ -223,7 +223,7 @@ export function TableView({
     if (prop.type === "url") {
       const url = typeof val === "string" ? val : "";
       return (
-        <div className="propUrlRow">
+        <div className="flex items-center gap-1 w-full min-w-0">
           {isEditing ? (
             <TextPropInput
               type="url"
@@ -235,7 +235,12 @@ export function TableView({
             <ReadBtn label={prop.name} onClick={edit}>{url || "—"}</ReadBtn>
           )}
           {/^https?:\/\//i.test(url) && (
-            <a className="propUrlOpen" href={url} target="_blank" rel="noreferrer">
+            <a
+              className="flex-none inline-flex items-center justify-center w-6 h-6 rounded-md text-muted hover:bg-hover hover:text-fg [&_svg]:w-[13px] [&_svg]:h-[13px]"
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+            >
               <ExternalLink />
             </a>
           )}
@@ -355,7 +360,7 @@ export function TableView({
           </tr>
         </tfoot>
       </table>
-      {hasMore && <div ref={sentinelRef} className="listSentinel" aria-hidden="true" />}
+      {hasMore && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
     </div>
   );
 }

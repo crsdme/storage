@@ -220,7 +220,7 @@ export function SettingsPanel({
               </>
             )}
             {desktop.settings?.packaged && (
-              <div className="updatesSection">
+              <div className="mt-6 pt-4 border-t border-edge">
                 <Updates desktop={desktop} ru={ru} />
               </div>
             )}

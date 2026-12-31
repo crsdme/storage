@@ -3,6 +3,7 @@ import { Check, ChevronDown, Search, X } from "lucide-react";
 import type { LabelColor } from "../../../../packages/contracts";
 import { colorPalette } from "../../lib/labels";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import { PROP_MULTI_CLS, PROP_REL_LINK_CLS, PROP_REL_TRIGGER_CLS } from "./card-property-controls";
 
 export type OptionChoice = {
   value: string;
@@ -73,7 +74,7 @@ export function OptionPicker({
             {isTags && onTagClick ? (
               <button
                 type="button"
-                className="propRelLink"
+                className={PROP_REL_LINK_CLS}
                 onClick={() => onTagClick(display)}
               >
                 #{display}
@@ -96,9 +97,9 @@ export function OptionPicker({
 
   if (multiple && allowCreate && options.length === 0) {
     return (
-      <div className="propMulti">
+      <div className={PROP_MULTI_CLS}>
         <input
-          className="schemaOptionInput propTopInput"
+          className="schemaOptionInput propTopInput flex-[1_0_100%] min-w-0 w-full h-7 px-1.5 border border-transparent bg-transparent rounded-md text-[13px] text-fg placeholder:text-muted focus:bg-hover focus:border-edge-strong focus:outline-none"
           placeholder={addPlaceholder ?? placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -143,7 +144,7 @@ export function OptionPicker({
   }
 
   return (
-    <div className="propMulti">
+    <div className={PROP_MULTI_CLS}>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -155,7 +156,7 @@ export function OptionPicker({
           <button
             type="button"
             role="combobox"
-            className="propRelTrigger"
+            className={PROP_REL_TRIGGER_CLS}
             aria-label={label}
             aria-expanded={open}
           >

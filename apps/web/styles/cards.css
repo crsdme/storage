@@ -337,3 +337,11 @@ article {
   border-radius: 50%;
   transition: left 0.14s;
 }
+.row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 58px;
+  margin-bottom: 4px;
+}
+.grid .row {
+  margin-bottom: 0;
+}

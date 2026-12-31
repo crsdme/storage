@@ -103,13 +103,15 @@ export function DateField({
         <ChevronDown />
       </PopoverTrigger>
       <PopoverContent
-          className={"dateMenu" + (alarm ? " withTime" : "")}
+          className={
+            "dateMenu" + (alarm ? " w-fit min-w-0 flex items-stretch gap-3" : "")
+          }
           align="start"
           sideOffset={6}
           collisionPadding={12}
           aria-label={label}
         >
-          <div className="dateCalendarPane">
+          <div className="w-[266px] flex-none">
             <div className="presets">
               {[0, 1, 7].map((n, i) => (
                 <button type="button" key={n} onClick={() => chooseDate(day(n))}>
@@ -118,7 +120,7 @@ export function DateField({
               ))}
               <button
                 type="button"
-                className="datePresetClear"
+                className="datePresetClear flex-none w-7 h-7 min-w-7 min-h-7 p-0 justify-center rounded-[7px] text-muted hover:not-disabled:bg-hover hover:not-disabled:text-fg [&_svg]:w-[13px] [&_svg]:h-[13px]"
                 disabled={!value}
                 title={msg(russian).clear}
                 aria-label={msg(russian).clear}
@@ -226,34 +228,48 @@ export function DateField({
           </div>
 
           {alarm && (
-            <div className="timeRail">
-              <div className="timeRailHead">
+            <div className="w-[118px] flex-none flex flex-col border-l border-edge pl-3">
+              <div className="flex items-center gap-[5px] h-7 mb-1.5 text-xs font-semibold text-fg-soft [&_svg]:w-[13px] [&_svg]:h-[13px]">
                 <Clock3 />
                 <span>{msg(russian).time}</span>
               </div>
-              <div className="timeCols">
-                <div className="timeRailList" role="listbox" aria-label={msg(russian).hours}>
+              <div className="grid grid-cols-2 gap-1 flex-1 min-h-0">
+                <div
+                  className="max-h-[276px] overflow-y-auto overflow-x-hidden flex flex-col gap-0.5 pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--scroll-thumb)] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0"
+                  role="listbox"
+                  aria-label={msg(russian).hours}
+                >
                   {HOURS.map((h) => (
                     <button
                       key={h}
                       type="button"
                       role="option"
                       aria-selected={curHour === h}
-                      className={curHour === h ? "active" : ""}
+                      className={
+                        "min-h-[26px] h-[26px] px-1 justify-center rounded-md text-xs tabular-nums " +
+                        (curHour === h ? "bg-accent text-white font-semibold" : "text-fg hover:bg-hover")
+                      }
                       onClick={() => chooseTime(`${h}:${curMin}`)}
                     >
                       {h}
                     </button>
                   ))}
                 </div>
-                <div className="timeRailList" role="listbox" aria-label={msg(russian).minutes}>
+                <div
+                  className="max-h-[276px] overflow-y-auto overflow-x-hidden flex flex-col gap-0.5 pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[var(--scroll-thumb)] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-0"
+                  role="listbox"
+                  aria-label={msg(russian).minutes}
+                >
                   {MINUTES.map((m) => (
                     <button
                       key={m}
                       type="button"
                       role="option"
                       aria-selected={curMin === m}
-                      className={curMin === m ? "active" : ""}
+                      className={
+                        "min-h-[26px] h-[26px] px-1 justify-center rounded-md text-xs tabular-nums " +
+                        (curMin === m ? "bg-accent text-white font-semibold" : "text-fg hover:bg-hover")
+                      }
                       onClick={() => chooseTime(`${curHour}:${m}`)}
                     >
                       {m}

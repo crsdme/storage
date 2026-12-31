@@ -307,8 +307,8 @@ export function CardListView({
         </section>
       ))}
       {completedCards.length > 0 && (
-        <details className="completedSection" key={view + "-done"}>
-          <summary>
+        <details className="mt-4 group/done" key={view + "-done"}>
+          <summary className="inline-flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden py-[5px] px-2 rounded-[7px] text-muted text-[12.5px] font-medium select-none hover:bg-hover hover:text-fg [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:opacity-75 [&_small]:text-muted group-open/done:mb-1.5">
             <CheckCircle2 />
             {msg(ru).viewsCompleted} <small>{completedCards.length}</small>
           </summary>
@@ -319,7 +319,7 @@ export function CardListView({
           </div>
         </details>
       )}
-      {hasMore && <div ref={sentinelRef} className="listSentinel" aria-hidden="true" />}
+      {hasMore && <div ref={sentinelRef} className="h-px w-full" aria-hidden="true" />}
       {!rowsCount &&
         (hasInbox &&
         !searching &&

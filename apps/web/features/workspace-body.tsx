@@ -227,32 +227,19 @@ export function WorkspaceBody(props: {
             )}
           </div>
           {folderNotes && (
-            <div className={"listNotesInline" + (notesExpanded ? " expanded" : "")}>
-              <button type="button" className="listNotesToggle" aria-expanded={notesExpanded} onClick={() => setNotesOpenView(notesExpanded ? null : props.view)}>
-                <span>{folderNotes}</span>
+            <div className="group/notes flex items-start gap-1.5 mt-1.5 mb-0.5">
+              <button type="button" className="listNotesToggle flex-1 min-w-0 min-h-6 py-[3px] px-1.5 -ml-1.5 justify-start text-left text-muted text-[13px] leading-[1.45] rounded-md border-0 hover:bg-hover hover:text-fg" aria-expanded={notesExpanded} onClick={() => setNotesOpenView(notesExpanded ? null : props.view)}>
+                <span className={notesExpanded ? "block text-fg-soft whitespace-pre-wrap [overflow-wrap:anywhere]" : "line-clamp-1 whitespace-pre-wrap [overflow-wrap:anywhere]"}>{folderNotes}</span>
               </button>
-              <button type="button" className="listNotesEdit" disabled={writing || busy} title={props.folderLabel} onClick={() => props.onEditFolder(props.view)}>
+              <button type="button" className={"flex-none w-6 h-6 min-w-6 min-h-6 p-0 justify-center text-muted transition-opacity duration-140 focus-visible:opacity-100 group-hover/notes:opacity-100 " + (notesExpanded ? "opacity-100" : "opacity-0")} disabled={writing || busy} title={props.folderLabel} onClick={() => props.onEditFolder(props.view)}>
                 <Pencil />
               </button>
             </div>
           )}
           {props.filesPage && (
-            <div className="fileModes stickyBar">
-              <button
-                disabled={writing || busy}
-                aria-pressed={!organizing}
-                onClick={() => props.onSwitchFiles(null)}
-              >
-                {msg(ru).viewsAllFiles}
-              </button>
-              <button
-                disabled={writing || busy}
-                aria-pressed={organizing}
-                onClick={() => props.onSwitchFiles(props.container ?? "")}
-              >
-                <Folder />
-                {msg(ru).viewsByFolder}
-              </button>
+            <div className="fileModes sticky top-0 z-[6] bg-bg pt-2 mt-2.5 [&_.actions]:ml-auto [&_.actions]:flex [&_.actions]:items-center [&_.actions]:gap-[3px] [&_.actions_button]:p-1.5">
+              <button disabled={writing || busy} aria-pressed={!organizing} onClick={() => props.onSwitchFiles(null)}>{msg(ru).viewsAllFiles}</button>
+              <button disabled={writing || busy} aria-pressed={organizing} onClick={() => props.onSwitchFiles(props.container ?? "")}><Folder />{msg(ru).viewsByFolder}</button>
               {!organizing && toolbarActions}
             </div>
           )}
@@ -297,7 +284,7 @@ export function WorkspaceBody(props: {
                   }}
                 />
               ) : !props.filesPage && !multiView ? (
-                <div className="toolbar stickyBar">
+                <div className="toolbar sticky top-0 z-[6] bg-bg pt-2 mt-3.5">
                   {[9, 32, 31, 33].map((n, i) => (
                     <button
                       className={props.filter === n ? "active" : ""}

@@ -130,7 +130,7 @@ export function ListViewsBar({
   }
 
   return (
-    <div className="stickyBar flex items-center justify-between gap-2 pt-1.5 pb-2.5 border-b border-edge">
+    <div className="sticky top-0 z-[6] bg-bg flex items-center justify-between gap-2 pt-2 pb-2.5 border-b border-edge">
       <div className="flex items-center gap-1 min-w-0 overflow-x-auto py-[3px] px-0.5 -my-[3px] -mx-0.5" role="tablist">
         {views.map((v) => (
           <button
@@ -203,7 +203,7 @@ export function ListViewsBar({
             collisionPadding={12}
           >
             <input
-              className="propInput addPropName"
+              className="addPropName w-full min-w-0 h-7 px-1.5 rounded-md border border-transparent bg-transparent text-fg text-[13px] placeholder:text-muted focus:bg-hover focus:border-edge-strong focus:outline-none"
               placeholder={m.viewsViewName}
               value={newName}
               autoFocus

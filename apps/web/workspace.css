@@ -2,8 +2,6 @@
 @import "./styles/details.css" layer(components);
 @import "./styles/views.css" layer(components);
 @import "./styles/files-trash.css" layer(components);
-@import "./styles/polish.css" layer(components);
 @import "./styles/modals-filters.css" layer(components);
-@import "./styles/schema.css" layer(components);
 @import "./styles/editor.css" layer(components);
 @import "./styles/color-menu.css" layer(components);

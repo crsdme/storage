@@ -45,7 +45,7 @@ export function RightPanelGrip({ label }: { label: string }) {
 
   return (
     <div
-      className="sheetResizeGrip"
+      className="absolute inset-y-0 -left-1 w-2 cursor-ew-resize z-[5] touch-none after:content-[''] after:absolute after:inset-y-0 after:left-[3px] after:w-[2px] after:bg-transparent after:transition-[background] after:duration-[140ms] hover:after:bg-[var(--grip-hover,rgba(255,255,255,0.18))] focus-visible:after:bg-[var(--grip-hover,rgba(255,255,255,0.18))] active:after:bg-[var(--grip-active,rgba(255,255,255,0.32))]"
       role="separator"
       aria-orientation="vertical"
       aria-label={label}

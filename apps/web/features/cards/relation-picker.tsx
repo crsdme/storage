@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import { findEntityType } from "../../lib/entity-types";
 import { resolveListIcon } from "../../lib/list-appearance";
 import { types } from "./editor-form";
+import { PROP_MULTI_CLS, PROP_REL_LINK_CLS, PROP_REL_TRIGGER_CLS } from "./card-property-controls";
 
 function CardTypeGlyph({
   card,
@@ -102,7 +103,7 @@ export function RelationPicker({
   );
 
   return (
-    <div className="propMulti">
+    <div className={PROP_MULTI_CLS}>
       {hasAvailable && (
         <Popover
           open={open}
@@ -114,7 +115,7 @@ export function RelationPicker({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="propRelTrigger"
+              className={PROP_REL_TRIGGER_CLS}
               aria-label={prop.name}
               aria-expanded={open}
             >
@@ -218,7 +219,7 @@ export function RelationPicker({
           {ids.map((id) => {
             const target = byId.get(id);
             return (
-              <span className="schemaOptionChip relChip" key={id}>
+              <span className="schemaOptionChip max-w-full" key={id}>
                 {target && (
                   <span className="relChipGlyph">
                     <CardTypeGlyph card={target} schema={schema} lang={lang} />
@@ -226,7 +227,7 @@ export function RelationPicker({
                 )}
                 <button
                   type="button"
-                  className="propRelLink"
+                  className={PROP_REL_LINK_CLS}
                   onClick={() => target && onOpenCard?.(target)}
                 >
                   {target?.name ?? id.slice(0, 8)}
