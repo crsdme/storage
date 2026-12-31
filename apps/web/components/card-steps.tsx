@@ -59,7 +59,14 @@ export function CardSteps({
         </small>
       </h4>
       {list.map((step, i) => (
-        <div key={i} className={inline ? "inlineStepRow" : undefined}>
+        <div
+          key={i}
+          className={
+            inline
+              ? "inlineStepRow group flex items-center gap-2 min-h-7 py-px px-1 rounded-md hover:bg-hover"
+              : undefined
+          }
+        >
           <Checkbox
             aria-label={step.name || String(i + 1)}
             checked={step.done}
@@ -97,7 +104,7 @@ export function CardSteps({
           ) : inline && editingIndex === i ? (
             <input
               type="text"
-              className="inlineStepInput"
+              className="inlineStepInput flex-1 w-full py-[3px] px-[7px] text-[13px] rounded-md border border-edge-strong bg-input text-fg outline-none"
               aria-label={msg(ru).cardsStepTitle}
               autoFocus
               maxLength={512}
@@ -118,7 +125,7 @@ export function CardSteps({
           ) : (
             <>
               <span
-                className={inline ? "inlineStepLabel" : undefined}
+                className={inline ? "inlineStepLabel flex-1 min-w-0 cursor-text rounded py-0.5 px-1" : undefined}
                 title={
                   inline
                     ? msg(ru).cardsClickToEditStep
@@ -135,7 +142,7 @@ export function CardSteps({
               {inline && (
                 <button
                   type="button"
-                  className="inlineStepRemove"
+                  className="inlineStepRemove opacity-0 group-hover:opacity-70 group-focus-within:opacity-70 hover:!opacity-100 p-1 rounded-md inline-flex items-center text-muted hover:text-fg [&_svg]:w-3 [&_svg]:h-3"
                   title={removeLabel}
                   aria-label={removeLabel}
                   onClick={() => onUpdate(list.filter((s, n) => n !== i))}
@@ -157,7 +164,7 @@ export function CardSteps({
         adding ? (
           <input
             type="text"
-            className="inlineStepAddInput"
+            className="inlineStepAddInput flex-1 w-full py-[3px] px-[7px] text-[13px] rounded-md border border-edge-strong bg-input text-fg outline-none"
             aria-label={msg(ru).cardsNewStep}
             autoFocus
             maxLength={512}
@@ -180,7 +187,7 @@ export function CardSteps({
         ) : (
           <button
             type="button"
-            className="inlineStepAdd"
+            className="inlineStepAdd mt-1.5 inline-flex items-center gap-[5px] text-[12px] text-muted py-1 px-2 rounded-md border border-edge bg-transparent hover:text-fg hover:border-edge-strong hover:bg-hover [&_svg]:w-[13px] [&_svg]:h-[13px]"
             onClick={() => setAdding(true)}
           >
             <Plus />

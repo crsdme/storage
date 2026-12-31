@@ -75,7 +75,11 @@ export function CardDetails({
         <div className="actions">
           {star}
           <button
-            className={x.pin ? "pinActive" : ""}
+            className={
+              x.pin
+                ? "text-accent bg-accent-soft border border-accent/30 hover:bg-accent-soft [&_svg]:fill-current"
+                : ""
+            }
             aria-pressed={!!x.pin}
             title={x.pin ? m.unpin : m.pin}
             onClick={onPin}

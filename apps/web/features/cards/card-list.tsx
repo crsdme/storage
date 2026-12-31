@@ -266,7 +266,7 @@ export function CardListView({
         {visibleField(x, "modified") && <small>{when(x.time)}</small>}
         {x.pin && (
           <button
-            className="pinButton pinned"
+            className="text-accent [&_svg]:fill-current"
             title={m.unpin}
             aria-label={m.unpin}
             onClick={() => onCommit({ ...x, pin: false })}

@@ -32,10 +32,10 @@ export function InlineTitle({
 
   if (editing) {
     return (
-      <h2 className="inlineTitleEditing">
+      <h2 className="flex items-center gap-1.5 py-[3px] px-1.5 -mt-[3px] -mx-1.5 mb-0 border border-edge-strong rounded-[7px] leading-[1.35] bg-input">
         <ColorDot color={card.color} ru={ru} />
         <input
-          className="inlineTitleInput"
+          className="inlineTitleInput w-full font-inherit leading-inherit text-fg bg-transparent border-0 p-0 m-0 outline-none"
           aria-label={msg(ru).cardsCardTitle}
           autoFocus
           maxLength={512}
@@ -60,7 +60,7 @@ export function InlineTitle({
 
   return (
     <h2
-      className="inlineTitle"
+      className="inlineTitle flex items-center gap-1.5 py-[3px] px-1.5 -mt-[3px] -mx-1.5 mb-0 border border-transparent rounded-[7px] leading-[1.35] cursor-text transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
       tabIndex={0}
       title={msg(ru).cardsClickToEditTitle}
       onClick={() => setEditing(true)}
@@ -104,15 +104,22 @@ export function InlineTags({
   }
 
   return (
-    <div className="tagList inlineTags">
+    <div className="tagList flex flex-wrap items-center gap-1.5 mt-3 mb-3.5 min-h-[26px]">
       {tags.map((tag) => (
-        <span className="inlineTagChip" key={tag}>
-          <button type="button" onClick={() => onTag(tag)}>
+        <span
+          className="inlineTagChip inline-flex items-center h-[26px] gap-px rounded-full border border-edge bg-chip pl-2 pr-1"
+          key={tag}
+        >
+          <button
+            type="button"
+            className="min-h-0 h-6 bg-transparent px-0.5 text-[12px] text-fg-soft hover:text-fg"
+            onClick={() => onTag(tag)}
+          >
             #{tag}
           </button>
           <button
             type="button"
-            className="inlineTagRemove"
+            className="inlineTagRemove min-h-0 w-[18px] h-[18px] p-0 justify-center rounded-full opacity-50 inline-flex items-center text-muted hover:opacity-100 hover:text-fg hover:bg-hover focus-visible:opacity-100 [&_svg]:w-[11px] [&_svg]:h-[11px]"
             aria-label={t(ru, "removeTagName", { tag })}
             onClick={() => onChange(tags.filter((t) => t !== tag))}
           >
@@ -122,7 +129,7 @@ export function InlineTags({
       ))}
       {adding ? (
         <input
-          className="inlineTagInput"
+          className="inlineTagInput w-[108px] h-[26px] min-h-0 px-[9px] text-[12px] leading-6 rounded-full border border-edge-strong bg-input text-fg outline-none"
           aria-label={msg(ru).cardsNewTag}
           autoFocus
           maxLength={64}
@@ -145,7 +152,7 @@ export function InlineTags({
       ) : (
         <button
           type="button"
-          className="inlineTagAdd"
+          className="inlineTagAdd inline-flex items-center justify-center min-h-0 h-[26px] gap-0.5 px-[9px] text-[11.5px] rounded-full border border-dashed border-edge-strong text-muted bg-transparent hover:text-fg hover:border-accent hover:bg-hover [&_svg]:w-[11px] [&_svg]:h-[11px]"
           title={msg(ru).cardsAddTag}
           aria-label={msg(ru).cardsAddTag}
           onClick={() => setAdding(true)}
@@ -197,9 +204,9 @@ export function InlineDescription({
 
   if (editing) {
     return (
-      <div className="inlineBodyEdit">
+      <div className="mt-1 -mx-[9px] mb-2.5 flex flex-col gap-1">
         <SmartTextarea
-          className="inlineBodyInput"
+          className="w-full font-inherit text-[14px] leading-[1.65] text-fg bg-input border border-edge-strong rounded-[7px] py-[7px] px-[9px] resize-y outline-none"
           aria-label={msg(ru).cardsCardDescription}
           autoFocus
           rows={Math.min(12, Math.max(3, value.split("\n").length + 1))}
@@ -223,7 +230,7 @@ export function InlineDescription({
             }
           }}
         />
-        <small className="inlineBodyHint">
+        <small className="text-[11px] text-muted pl-0.5">
           {msg(ru).cardsCtrlEnterToSave}
         </small>
       </div>
@@ -232,7 +239,7 @@ export function InlineDescription({
 
   return (
     <div
-      className="inlineBodyView"
+      className="cursor-text rounded-[7px] py-[7px] px-[9px] mt-1 -mx-[9px] mb-2.5 min-h-[38px] border border-transparent transition-colors hover:bg-hover [&_p]:m-0"
       title={msg(ru).cardsClickToEditDescription}
       onClick={(e) => {
         if ((e.target as Element)?.closest("a, button, input")) return;

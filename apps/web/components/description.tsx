@@ -35,7 +35,7 @@ export function Description({
             <button
               key={idx}
               type="button"
-              className="wikiLink"
+              className="inline py-px px-[5px] rounded-[5px] bg-accent-soft text-accent font-inherit cursor-pointer hover:opacity-85 hover:underline"
               onClick={() => onOpenCard(target)}
             >
               {seg.value}
@@ -43,7 +43,7 @@ export function Description({
           ) : (
             <span
               key={idx}
-              className="wikiLinkMissing"
+              className="text-muted opacity-75"
               title={msg(ru).cardsCardNotFound}
             >
               [[{seg.value}]]

@@ -36,7 +36,7 @@ function MarkdownLink({
     return (
       <button
         type="button"
-        className="wikiLink"
+        className="inline py-px px-[5px] rounded-[5px] bg-accent-soft text-accent font-inherit cursor-pointer hover:opacity-85 hover:underline"
         onClick={() => onOpenCard(target)}
       >
         {children}

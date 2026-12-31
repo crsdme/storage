@@ -35,12 +35,12 @@ export function LinkEditor({
     : [];
   const label = msg(ru).cardsLinkACard;
   return (
-    <details className="cardLinks">
-      <summary>
-        <ChevronRight className="disclosureChevron" />
-        <Link2 />
+    <details className="cardLinks group [&_input]:mt-1.5">
+      <summary className="flex items-center gap-[7px] list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium text-fg-soft py-[7px] px-2 -mx-2 rounded-[7px] select-none transition-colors hover:bg-hover hover:text-fg">
+        <ChevronRight className="w-3.5 h-3.5 text-muted transition-transform duration-150 group-open:rotate-90" />
+        <Link2 className="w-3.5 h-3.5 text-muted" />
         <span>{msg(ru).cardsCardLinks}</span>
-        <small className="countPill">{ids.length}</small>
+        <small className="ml-auto text-[11px] tabular-nums py-px px-[7px] rounded-full bg-chip text-muted">{ids.length}</small>
       </summary>
       {ids.map((id) => {
         const target = cards.find((item) => item.id === id);
@@ -120,15 +120,15 @@ function LinkGraph({
     total <= 1 ? cy : 22 + (idx * (height - 44)) / (total - 1);
 
   return (
-    <details className="linkGraphWrap">
-      <summary>
-        <ChevronRight className="disclosureChevron" />
-        <GitFork />
+    <details className="mt-2.5 group">
+      <summary className="flex items-center gap-[7px] list-none [&::-webkit-details-marker]:hidden cursor-pointer text-[13px] font-medium text-fg-soft py-[7px] px-2 -mx-2 rounded-[7px] select-none transition-colors hover:bg-hover hover:text-fg">
+        <ChevronRight className="w-3.5 h-3.5 text-muted transition-transform duration-150 group-open:rotate-90" />
+        <GitFork className="w-3.5 h-3.5 text-muted" />
         <span>{msg(ru).cardsLinkGraph}</span>
-        <small className="countPill">{incoming.length + outgoing.length}</small>
+        <small className="ml-auto text-[11px] tabular-nums py-px px-[7px] rounded-full bg-chip text-muted">{incoming.length + outgoing.length}</small>
       </summary>
       <svg
-        className="linkGraph"
+        className="w-full h-auto mt-2 rounded-lg border border-edge bg-surface [&_line]:stroke-[var(--edge-strong)] [&_line]:stroke-[1.2] [&_.graphNode]:cursor-pointer [&_.graphNode_rect]:fill-[var(--surface-2)] [&_.graphNode_rect]:stroke-[var(--edge)] [&_.graphNode:hover_rect]:stroke-[var(--edge-strong)] [&_.graphNode_text]:fill-[var(--fg-soft)] [&_.graphNode_text]:text-[10px] [&_.graphNodeCenter_rect]:fill-[var(--active-bg)] [&_.graphNodeCenter_rect]:stroke-[var(--edge-strong)] [&_.graphNodeCenter_text]:fill-[var(--fg)] [&_.graphNodeCenter_text]:text-[10.5px] [&_.graphNodeCenter_text]:font-semibold"
         viewBox={`0 0 340 ${height}`}
         role="img"
         aria-label={msg(ru).cardsCardLinkGraph}
@@ -215,7 +215,7 @@ export function CardLinks({
         <span>
           {item.name} · {pathLabel(item.folder)}
         </span>
-        {via === "mention" && <small className="wikiMentionTag">[[]]</small>}
+        {via === "mention" && <small className="ml-auto text-[10.5px] text-muted font-mono">[[]]</small>}
       </button>
     );
   }
