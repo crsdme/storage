@@ -112,7 +112,12 @@ export function Grip({
   }
   return (
     <div
-      className={"grip " + side}
+      className={
+        "grip " +
+        side +
+        " absolute top-[var(--bar-height,40px)] bottom-0 w-2 z-[4] cursor-ew-resize touch-none [-webkit-app-region:no-drag] outline-none hover:bg-[linear-gradient(90deg,transparent_3px,#ffffff2a_3px_5px,transparent_5px)] focus-visible:bg-[linear-gradient(90deg,transparent_3px,#ffffff2a_3px_5px,transparent_5px)] active:bg-[linear-gradient(90deg,transparent_3px,#ffffff44_3px_5px,transparent_5px)] " +
+        (side === "right" ? "-left-1" : "-right-1")
+      }
       tabIndex={0}
       role="separator"
       aria-orientation="vertical"

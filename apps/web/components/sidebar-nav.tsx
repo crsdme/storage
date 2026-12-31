@@ -142,7 +142,7 @@ export function SidebarNav(p: Props) {
           <PanelLeft />
         </button>
       </header>
-      <div className="searchLine mt-[3px] mx-2.5 mb-[13px] [&_button]:text-muted [&_.search]:bg-transparent [&_.search]:border-transparent [&_.search]:px-2 [&_.search:hover]:bg-subtle [&_.search:focus-within]:bg-hover [&_.search:focus-within]:border-transparent [&_.search_input::placeholder]:text-muted [&>button]:ml-1">
+      <div className="searchLine flex items-center gap-0.5 mt-[3px] mx-2.5 mb-[13px] [&_button]:text-muted [&_.search]:bg-transparent [&_.search]:border-transparent [&_.search]:px-2 [&_.search:hover]:bg-subtle [&_.search:focus-within]:bg-hover [&_.search:focus-within]:border-transparent [&_.search_input::placeholder]:text-muted [&>button]:ml-1">
         <label className="search">
           <Search />
           <input

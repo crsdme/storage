@@ -62,8 +62,8 @@ export function WorkspaceHeader({
         </button>
       )}
       {historyButtons}
-      <span className="crumb">{crumb}</span>
-      <span className="slash">/</span>
+      <span className="crumb ml-0 font-[550] text-fg-soft">{crumb}</span>
+      <span className="text-muted mx-[3px]">/</span>
       <b>{title}</b>
       <div className="actions">
         {!activity && modal !== "settings" && (
