@@ -1,6 +1,7 @@
 import { Clock, FolderOpen, Play } from "lucide-react";
 import { useState } from "react";
 import type { AutoBackupConfig, Language } from "../../../../packages/contracts";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath } from "./settings-ui";
 import { Choice } from "../../components/inputs";
 import { msg, t, getMessages } from "../../locales";
 
@@ -90,28 +91,29 @@ export function SettingsAutoBackup({
   };
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <Clock />
           {m.autoBackupTitle}
         </h4>
         <small>{m.autoBackupHint}</small>
-      </div>
+      </SettingCardHead>
 
-      <label className="settingSwitch">
+      <label className="settingToggle">
         <span>{m.autoBackupEnable}</span>
         <input
           type="checkbox"
+          role="switch"
           checked={config.enabled}
           disabled={busy || running}
           onChange={(e) => void handleToggle(e.target.checked)}
         />
       </label>
 
-      <div className="settingPath">
+      <SettingPath>
         {config.dir || m.autoBackupNotSelected}
-      </div>
+      </SettingPath>
 
       <div className="settingRow" style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
         <label style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
@@ -144,7 +146,7 @@ export function SettingsAutoBackup({
         </label>
       </div>
 
-      <div className="settingCardActions">
+      <SettingActions>
         <button
           disabled={busy || running}
           onClick={() => void handleChoose(false)}
@@ -169,7 +171,7 @@ export function SettingsAutoBackup({
             {m.autoBackupReset}
           </button>
         )}
-      </div>
+      </SettingActions>
 
       {config.lastRunAt && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
@@ -185,6 +187,6 @@ export function SettingsAutoBackup({
       {(error || config.lastError) && (
         <p role="alert">{error || config.lastError}</p>
       )}
-    </section>
+    </SettingCard>
   );
 }

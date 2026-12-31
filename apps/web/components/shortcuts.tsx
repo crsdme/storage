@@ -1,4 +1,7 @@
 import { msg } from "../locales";
+
+export const SHORTCUT_KEY_BTN_CLS =
+  "p-0 min-h-0 rounded-md bg-transparent hover:bg-transparent focus-visible:outline-none [&_kbd]:inline-flex [&_kbd]:items-center [&_kbd]:px-2 [&_kbd]:py-1 [&_kbd]:text-fg-soft [&_kbd]:border [&_kbd]:border-edge-strong [&_kbd]:bg-subtle [&_kbd]:rounded-md [&_kbd]:text-[11.5px] [&_kbd]:font-normal [&_kbd]:leading-[1.2] [&_kbd]:transition-colors hover:[&_kbd]:text-fg hover:[&_kbd]:border-accent hover:[&_kbd]:bg-hover aria-pressed:[&_kbd]:border-accent aria-pressed:[&_kbd]:text-fg aria-pressed:[&_kbd]:bg-accent-soft";
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Language } from "../../../packages/contracts";
@@ -75,7 +78,7 @@ export function ShortcutSettings({
           <span>{labels[command]}</span>
           <button
             type="button"
-            className="shortcutKeyBtn"
+            className={SHORTCUT_KEY_BTN_CLS}
             aria-label={
               labels[command] + " · " + shortcutLabel(shortcuts[command])
             }
@@ -128,7 +131,7 @@ export function ShortcutSettings({
         <kbd>Esc</kbd>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="shortcutsFooter">
+      <div className="mt-5 pt-1.5 !border-b-0 !min-h-0 [&_button]:inline-flex [&_button]:items-center [&_button]:gap-[7px] [&_button]:px-3 [&_button]:py-[7px] [&_button]:border [&_button]:border-edge [&_button]:rounded-lg [&_button]:bg-subtle [&_button]:text-fg [&_button]:text-[13px] [&_button:hover]:bg-hover [&_button:hover]:border-edge-strong">
         <button
           type="button"
           onClick={() => {

@@ -5,7 +5,6 @@
 @import "./styles/inline-details.css" layer(components);
 @import "./styles/polish.css" layer(components);
 @import "./styles/modals-filters.css" layer(components);
-@import "./styles/settings.css" layer(components);
 @import "./styles/schema.css" layer(components);
 @import "./styles/editor.css" layer(components);
 @import "./styles/list-views.css" layer(components);

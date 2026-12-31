@@ -23,6 +23,12 @@ import {
   DialogTitle,
 } from "../../components/ui";
 import { resolveListIcon } from "../../lib/list-appearance";
+import {
+  SETTING_LABEL_CLS,
+  SettingActions,
+  SettingCard,
+  SettingStack,
+} from "./settings-ui";
 import { SettingsSchemaPropRow } from "./settings-schema-prop";
 
 const TYPE_LABELS: Record<PropertyType, MessageKey> = {
@@ -203,17 +209,22 @@ export function SettingsSchema({
   }
 
   return (
-    <div className="settingStack">
+    <SettingStack>
       <small>{m.settingsThereAreNoHardcoded}</small>
 
-      <div className="schemaTypeTabs">
+      <div className="flex flex-wrap gap-1.5">
         {draft.entityTypes.map((et) => {
           const Icon = resolveListIcon(et.icon);
           return (
             <button
               key={et.id}
               type="button"
-              className={"schemaTypeTab" + (active?.id === et.id ? " active" : "")}
+              className={
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[13px] hover:bg-hover hover:text-fg " +
+                (active?.id === et.id
+                  ? "bg-active border-edge-strong text-fg"
+                  : "bg-subtle border-edge text-fg-soft")
+              }
               onClick={() => setSelectedId(et.id)}
             >
               <Icon style={et.color ? { color: et.color } : undefined} />
@@ -221,16 +232,21 @@ export function SettingsSchema({
             </button>
           );
         })}
-        <button type="button" className="schemaTypeAdd" onClick={addEntityType}>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-edge bg-subtle text-[13px] text-muted hover:bg-hover hover:text-fg"
+          onClick={addEntityType}
+        >
           <Plus />
           {m.settingsNewType}
         </button>
       </div>
 
       {active && (
-        <div className="settingCard schemaEditorCard">
-          <div className="schemaTypeHeader">
+        <SettingCard className="my-0">
+          <div className="flex items-center gap-2">
             <input
+              className="flex-1 text-[14px] font-semibold"
               aria-label={m.settingsTypeName}
               value={active.name}
               maxLength={80}
@@ -239,7 +255,7 @@ export function SettingsSchema({
             {draft.entityTypes.length > 1 && (
               <button
                 type="button"
-                className="dangerBtn"
+                className="w-[30px] h-[30px] min-w-[30px] min-h-[30px] p-0 justify-center rounded-[7px] text-muted hover:not-disabled:bg-danger-soft hover:not-disabled:text-danger"
                 title={m.settingsDeleteType}
                 onClick={() => setConfirmDelete(true)}
               >
@@ -257,7 +273,7 @@ export function SettingsSchema({
           />
 
           <label className="settingToggle">
-            <span className="settingLabel">{m.settingsShowCheckboxInList}</span>
+            <span className={SETTING_LABEL_CLS}>{m.settingsShowCheckboxInList}</span>
             <input
               type="checkbox"
               role="switch"
@@ -267,7 +283,7 @@ export function SettingsSchema({
           </label>
 
           <label className="settingToggle">
-            <span className="settingLabel">{m.settingsShowStepsChecklist}</span>
+            <span className={SETTING_LABEL_CLS}>{m.settingsShowStepsChecklist}</span>
             <input
               type="checkbox"
               role="switch"
@@ -276,15 +292,19 @@ export function SettingsSchema({
             />
           </label>
 
-          <div className="schemaPropsHead">
+          <div className="flex items-center justify-between mt-1.5 pt-2.5 border-t border-edge">
             <h4>{m.settingsProperties}</h4>
-            <button type="button" onClick={addProperty}>
+            <button
+              type="button"
+              className="gap-[5px] px-2.5 py-[5px] border border-edge rounded-[7px] bg-subtle text-fg text-[12.5px] hover:bg-hover"
+              onClick={addProperty}
+            >
               <Plus />
               {m.settingsAddProperty}
             </button>
           </div>
 
-          <div className="schemaPropsList">
+          <div className="flex flex-col gap-2">
             {active.properties.map((prop, idx) => (
               <SettingsSchemaPropRow
                 key={prop.id}
@@ -305,10 +325,10 @@ export function SettingsSchema({
               />
             ))}
           </div>
-        </div>
+        </SettingCard>
       )}
 
-      <div className="settingCardActions">
+      <SettingActions>
         <button
           type="button"
           className="primary"
@@ -324,26 +344,16 @@ export function SettingsSchema({
         {notice && (
           <small role={notice.err ? "alert" : "status"}>{notice.text}</small>
         )}
-      </div>
+      </SettingActions>
 
       {active && (
         <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <DialogContent closeLabel={m.close}>
-            <DialogHeader>
-              <DialogTitle>
-                {t(ru, "settingsDeleteTypeConfirm", { name: active.name })}
-              </DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <DialogDescription>{m.settingsDeleteTypeDesc}</DialogDescription>
-            </DialogBody>
+            <DialogHeader><DialogTitle>{t(ru, "settingsDeleteTypeConfirm", { name: active.name })}</DialogTitle></DialogHeader>
+            <DialogBody><DialogDescription>{m.settingsDeleteTypeDesc}</DialogDescription></DialogBody>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-                {m.cancel}
-              </Button>
-              <Button variant="danger" onClick={removeActiveType}>
-                {m.delete}
-              </Button>
+              <Button variant="ghost" onClick={() => setConfirmDelete(false)}>{m.cancel}</Button>
+              <Button variant="danger" onClick={removeActiveType}>{m.delete}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -351,31 +361,15 @@ export function SettingsSchema({
       {pendingProp && (
         <Dialog open onOpenChange={(open) => !open && setPendingProp(null)}>
           <DialogContent closeLabel={m.close}>
-            <DialogHeader>
-              <DialogTitle>{m.confirmDeletePropTitle}</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <DialogDescription>
-                {t(ru, "confirmDeletePropBody", { name: pendingProp.name })}
-              </DialogDescription>
-            </DialogBody>
+            <DialogHeader><DialogTitle>{m.confirmDeletePropTitle}</DialogTitle></DialogHeader>
+            <DialogBody><DialogDescription>{t(ru, "confirmDeletePropBody", { name: pendingProp.name })}</DialogDescription></DialogBody>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setPendingProp(null)}>
-                {m.cancel}
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  removeProp(pendingProp.id);
-                  setPendingProp(null);
-                }}
-              >
-                {m.delete}
-              </Button>
+              <Button variant="ghost" onClick={() => setPendingProp(null)}>{m.cancel}</Button>
+              <Button variant="danger" onClick={() => { removeProp(pendingProp.id); setPendingProp(null); }}>{m.delete}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
-    </div>
+    </SettingStack>
   );
 }

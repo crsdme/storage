@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw } from "lucide-react";
+import { SettingCard } from "./settings-ui";
 import { HexColorPicker } from "../../components/ui";
 import { useLibrary } from "../../contexts/library-context";
 import { live } from "../../lib/api";
@@ -138,7 +139,7 @@ export function SettingsTheme({
         ))}
       </div>
 
-      <div className="settingCard themeCustomCard">
+      <SettingCard className="themeCustomCard">
         <div className="themeCustomHead">
           <h4>{m.settingsCustomizeColors}</h4>
           <button
@@ -179,7 +180,7 @@ export function SettingsTheme({
             );
           })}
         </div>
-      </div>
+      </SettingCard>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { SHORTCUT_KEY_BTN_CLS } from "../../components/shortcuts";
 import { msg } from "../../locales";
 import { useState } from "react";
 
@@ -61,7 +62,7 @@ export function SettingsSnap({
           </small>
         )}
       </div>
-      <div className="snapShortcutRow">
+      <div className="flex items-center gap-2.5">
         <input
           type="checkbox"
           role="switch"
@@ -75,7 +76,7 @@ export function SettingsSnap({
         />
         <button
           type="button"
-          className="shortcutKeyBtn"
+          className={SHORTCUT_KEY_BTN_CLS}
           aria-pressed={recording}
           onClick={() => setRecording((v) => !v)}
           onBlur={() => setRecording(false)}

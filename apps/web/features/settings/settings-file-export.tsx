@@ -2,6 +2,7 @@ import { FolderOpen, FolderSync } from "lucide-react";
 import { useState } from "react";
 import type { FileExportReport, Language } from "../../../../packages/contracts";
 import type { useDesktop } from "../../components/desktop";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath } from "./settings-ui";
 import { getMessages, t } from "../../locales";
 
 export function SettingsFileExport({
@@ -54,16 +55,16 @@ export function SettingsFileExport({
   }
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <FolderSync />
           {m.fileExportTitle}
         </h4>
         <small>{m.fileExportHint}</small>
-      </div>
-      <div className="settingPath">{dir || m.fileExportNone}</div>
-      <div className="settingCardActions">
+      </SettingCardHead>
+      <SettingPath>{dir || m.fileExportNone}</SettingPath>
+      <SettingActions>
         <button disabled={busy || running} onClick={() => void choose(false)}>
           <FolderOpen />
           {dir ? m.fileExportChange : m.fileExportChoose}
@@ -85,7 +86,7 @@ export function SettingsFileExport({
             </button>
           </>
         )}
-      </div>
+      </SettingActions>
       {report && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.fileExportDone} ·{" "}
@@ -98,6 +99,6 @@ export function SettingsFileExport({
         </small>
       )}
       {error && <p role="alert">{error}</p>}
-    </section>
+    </SettingCard>
   );
 }

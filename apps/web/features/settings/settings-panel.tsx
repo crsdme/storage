@@ -26,6 +26,7 @@ import { SettingsSnap } from "./settings-snap";
 import { SettingsSchema } from "./settings-schema";
 import { SettingsTheme } from "./settings-theme";
 import { getHideTodaySummary, setHideTodaySummary } from "../../lib/ui-state";
+import { SETTING_LABEL_CLS } from "./settings-ui";
 import { msg, getMessages } from "../../locales";
 import type { Shortcuts } from "../../../../packages/contracts/shortcuts";
 
@@ -236,7 +237,7 @@ export function SettingsPanel({
                 const Icon = sectionIcons[key];
                 return (
                   <label className="settingToggle" key={key}>
-                    <span className="settingLabel">
+                    <span className={SETTING_LABEL_CLS}>
                       <Icon size={15} />
                       {sidebarLabels[i]}
                     </span>
@@ -293,7 +294,7 @@ export function SettingsPanel({
             )}
             {option("wide", msg(ru).settingsUseFullWidth)}
             <label className="settingToggle">
-              <span className="settingLabel">
+              <span className={SETTING_LABEL_CLS}>
                 {msg(ru).settingsTodaySummaryCard}
               </span>
               <input
@@ -315,7 +316,7 @@ export function SettingsPanel({
                 const [label, Icon] = fields[key];
                 return (
                   <label className="settingToggle" key={key}>
-                    <span className="settingLabel">
+                    <span className={SETTING_LABEL_CLS}>
                       <Icon size={15} />
                       {label}
                     </span>

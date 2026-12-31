@@ -38,15 +38,17 @@ export function SettingsSchemaPropRow({
   const [metaOpen, setMetaOpen] = useState(false);
   const visual = resolvePropertyVisual(prop);
   const hasCustomVisual = Boolean(prop.icon || prop.color);
+  const iconBtnCls =
+    "w-7 h-7 min-w-7 min-h-7 p-0 justify-center rounded-md text-muted hover:not-disabled:bg-hover hover:not-disabled:text-fg";
 
   return (
-    <div className="schemaPropItem">
-      <div className="schemaPropRow">
+    <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-subtle border border-edge">
+      <div className="grid grid-cols-[auto_1fr_140px_auto_auto_auto] items-center gap-1.5 [&_input]:min-w-0 [&_input]:h-[30px] [&_input]:px-2 [&_input]:text-[13px]">
         <Popover open={metaOpen} onOpenChange={setMetaOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="schemaIconBtn schemaPropGlyphBtn"
+              className={`${iconBtnCls} border border-edge bg-input`}
               title={m.settingsPropertyAppearance}
               aria-label={m.settingsPropertyAppearance}
             >
@@ -60,7 +62,7 @@ export function SettingsSchemaPropRow({
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="schemaPropMetaPopover"
+            className="w-[268px] p-2.5 flex flex-col gap-2"
             align="start"
             sideOffset={6}
             collisionPadding={12}
@@ -75,7 +77,7 @@ export function SettingsSchemaPropRow({
             {hasCustomVisual && (
               <button
                 type="button"
-                className="schemaResetVisualBtn"
+                className="h-7 min-h-7 px-2 justify-center gap-1.5 text-[12px] rounded-md border border-edge text-fg-soft hover:bg-hover hover:text-fg"
                 onClick={() => onUpdate({ icon: undefined, color: undefined })}
               >
                 <RotateCcw size={12} />
@@ -100,7 +102,7 @@ export function SettingsSchemaPropRow({
         />
         <button
           type="button"
-          className="schemaIconBtn"
+          className={iconBtnCls}
           disabled={idx === 0}
           title={m.viewsMoveUp}
           onClick={() => onMove(-1)}
@@ -109,7 +111,7 @@ export function SettingsSchemaPropRow({
         </button>
         <button
           type="button"
-          className="schemaIconBtn"
+          className={iconBtnCls}
           disabled={idx === total - 1}
           title={m.viewsMoveDown}
           onClick={() => onMove(1)}
@@ -118,7 +120,7 @@ export function SettingsSchemaPropRow({
         </button>
         <button
           type="button"
-          className="schemaIconBtn danger"
+          className="w-7 h-7 min-w-7 min-h-7 p-0 justify-center rounded-md text-muted hover:not-disabled:bg-danger-soft hover:not-disabled:text-danger"
           title={m.settingsDeleteProperty}
           onClick={onRemove}
         >
@@ -127,7 +129,7 @@ export function SettingsSchemaPropRow({
       </div>
 
       {prop.type === "files" && (
-        <div className="schemaOptionsRow">
+        <div className="flex flex-wrap items-center gap-[5px] pt-1">
           <Choice
             label={m.settingsFileCount}
             value={prop.multiple === false ? "single" : "multiple"}
@@ -141,9 +143,9 @@ export function SettingsSchemaPropRow({
       )}
 
       {(prop.type === "select" || prop.type === "multi_select") && (
-        <div className="schemaOptionsBlock">
+        <div className="flex flex-col gap-1.5 pt-1">
           <input
-            className="schemaOptionInput schemaOptionTopInput"
+            className="w-full h-7 px-[7px] text-[12px] rounded-md"
             placeholder={m.settingsOptionEnter}
             value={newOption}
             onChange={(e) => onNewOptionChange(e.target.value)}
@@ -155,7 +157,7 @@ export function SettingsSchemaPropRow({
             }}
           />
           {(prop.options ?? []).length > 0 && (
-            <div className="schemaOptionsRow">
+            <div className="flex flex-wrap items-center gap-[5px] pt-1">
               {(prop.options ?? []).map((opt) => (
                 <span className="schemaOptionChip" key={opt.id}>
                   {opt.label}

@@ -2,6 +2,7 @@ import { Download, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { BackupReport, Language } from "../../../../packages/contracts";
 import { api } from "../../lib/api";
+import { SettingActions, SettingCard, SettingCardHead } from "./settings-ui";
 import { getMessages, t } from "../../locales";
 
 function exportFilename(now = new Date()) {
@@ -72,15 +73,15 @@ export function SettingsBackup({
   }
 
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <ShieldCheck />
           {m.backupAndExport}
         </h4>
         {window.storageDesktop && <small>{m.backupHint}</small>}
-      </div>
-      <div className="settingCardActions">
+      </SettingCardHead>
+      <SettingActions>
         {window.storageDesktop && (
           <button
             disabled={busy || runningBackup}
@@ -94,7 +95,7 @@ export function SettingsBackup({
           <Download />
           {exporting ? m.exportingJson : m.exportJson}
         </button>
-      </div>
+      </SettingActions>
       {backupResult && (
         <small role="status" style={{ overflowWrap: "anywhere" }}>
           {m.backupSuccess} ·{" "}
@@ -114,6 +115,6 @@ export function SettingsBackup({
         </small>
       )}
       {exportError && <p role="alert">{exportError}</p>}
-    </section>
+    </SettingCard>
   );
 }

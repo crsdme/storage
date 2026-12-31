@@ -11,6 +11,7 @@ import { FolderPicker } from "./folder-picker";
 import { SettingsAutoBackup } from "./settings-auto-backup";
 import { SettingsBackup } from "./settings-backup";
 import { SettingsFileExport } from "./settings-file-export";
+import { SettingActions, SettingCard, SettingCardHead, SettingPath, SettingStack } from "./settings-ui";
 import { SettingsIntegrity } from "./settings-integrity";
 
 function McpSection({
@@ -28,8 +29,8 @@ function McpSection({
 }) {
   const [result, setResult] = useState<"copied" | "failed">();
   return (
-    <section className="settingCard">
-      <div className="settingCardHead">
+    <SettingCard className="my-0">
+      <SettingCardHead>
         <h4>
           <Plug />
           MCP
@@ -37,12 +38,12 @@ function McpSection({
         <small>
           {msg(ru).settingsMcpCanReadAnd}
         </small>
-      </div>
-      <div className="settingPath">
+      </SettingCardHead>
+      <SettingPath>
         {workspace ||
           (msg(ru).settingsMcpWorkingDirectory)}
-      </div>
-      <div className="settingCardActions">
+      </SettingPath>
+      <SettingActions>
         <button onClick={() => onChoose(false)}>
           <FolderOpen />
           {msg(ru).settingsMcpExportFolder}
@@ -65,7 +66,7 @@ function McpSection({
           <Copy />
           {msg(ru).settingsCopyMcpConfiguration}
         </button>
-      </div>
+      </SettingActions>
       {error && (
         <p role="alert">
           {msg(ru).fileExportError}
@@ -79,7 +80,7 @@ function McpSection({
           {msg(ru).settingsCopyFailedRunStorage}
         </p>
       )}
-    </section>
+    </SettingCard>
   );
 }
 
@@ -141,38 +142,38 @@ export function SettingsStorage({
 
   if (!live) {
     return (
-      <div className="settingStack">
-        <section className="settingCard">
-          <div className="settingCardHead">
+      <SettingStack>
+        <SettingCard className="my-0">
+          <SettingCardHead>
             <h4>
               <HardDrive />
               {m.localPrototype}
             </h4>
             <small>{m.demoNotice}</small>
-          </div>
-          <div className="settingCardActions">
+          </SettingCardHead>
+          <SettingActions>
             <button onClick={resetDemo}>{m.resetDemo}</button>
-          </div>
-        </section>
-      </div>
+          </SettingActions>
+        </SettingCard>
+      </SettingStack>
     );
   }
 
   return (
-    <div className="settingStack">
-      <section className="settingCard">
-        <div className="settingCardHead">
+    <SettingStack>
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <HardDrive />
             PostgreSQL · PGlite
           </h4>
           <small>{m.localLibraryShared}</small>
-        </div>
+        </SettingCardHead>
         {desktop.settings?.libraryPath && (
           <>
-            <div className="settingPath">{desktop.settings.libraryPath}</div>
+            <SettingPath>{desktop.settings.libraryPath}</SettingPath>
             {desktop.settings.canSelectLibrary ? (
-              <div className="settingCardActions">
+              <SettingActions>
                 {[false, true].map((transfer) => (
                   <button
                     key={String(transfer)}
@@ -192,7 +193,7 @@ export function SettingsStorage({
                       : msg(ru).settingsOpenAnotherLibrary}
                   </button>
                 ))}
-              </div>
+              </SettingActions>
             ) : (
               <small>
                 {msg(ru).settingsPathSetByStorage}
@@ -205,7 +206,7 @@ export function SettingsStorage({
             )}
           </>
         )}
-      </section>
+      </SettingCard>
 
       <SettingsBackup lang={lang} busy={busy} />
       <SettingsAutoBackup
@@ -229,8 +230,8 @@ export function SettingsStorage({
         />
       )}
 
-      <section className="settingCard">
-        <div className="settingCardHead">
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <Inbox />
             {msg(ru).settingsInboxFolder}
@@ -240,11 +241,11 @@ export function SettingsStorage({
           ) : (
             <small>{m.olderVersionRunning}</small>
           )}
-        </div>
+        </SettingCardHead>
         {inboxInfo && (
           <>
-            <div className="settingPath">{inboxInfo.path}</div>
-            <div className="settingCardActions">
+            <SettingPath>{inboxInfo.path}</SettingPath>
+            <SettingActions>
               <button onClick={openInbox}>
                 <FolderOpen />
                 {m.openInboxExplorer}
@@ -270,16 +271,16 @@ export function SettingsStorage({
                   {msg(ru).settingsReset}
                 </button>
               )}
-            </div>
+            </SettingActions>
             {(inboxError || inboxInfo.error) && (
               <p role="alert">{inboxError || inboxInfo.error}</p>
             )}
           </>
         )}
-      </section>
+      </SettingCard>
 
-      <section className="settingCard">
-        <div className="settingCardHead">
+      <SettingCard className="my-0">
+        <SettingCardHead>
           <h4>
             <Folder />
             {msg(ru).settingsDefaultFolderForCard}
@@ -287,7 +288,7 @@ export function SettingsStorage({
           <small>
             {msg(ru).settingsFilesAndPhotosAttached}
           </small>
-        </div>
+        </SettingCardHead>
         <div className="prop">
           <span>{msg(ru).settingsDefaultFolder}</span>
           <FolderPicker
@@ -300,7 +301,7 @@ export function SettingsStorage({
             }}
           />
         </div>
-      </section>
-    </div>
+      </SettingCard>
+    </SettingStack>
   );
 }
