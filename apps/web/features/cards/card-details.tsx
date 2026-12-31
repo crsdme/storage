@@ -3,7 +3,7 @@ import { NotionEditor } from "../../components/notion-editor";
 import { repeatName } from "../../components/repeat-field";
 import { Pin, X, User, Clock3, Ellipsis, Pencil } from "lucide-react";
 import type { useDesktop } from "../../components/desktop";
-import { RightPanelGrip } from "../../components/ui";
+import { RIGHT_SHEET_CLS, RIGHT_SHEET_HEADER_CLS, RightPanelGrip } from "../../components/ui";
 import { ListIconGlyph } from "../../components/list-meta-picker";
 import { msg, cardTypeLabel, getMessages } from "../../locales";
 import { useLibrary } from "../../contexts/library-context";
@@ -67,9 +67,9 @@ export function CardDetails({
     ...db.folders.map(([id, name]): [string, string] => [id, name]),
   ];
   return (
-    <aside className={"detail" + (closing ? " closing" : "")}>
+    <aside className={"detail " + RIGHT_SHEET_CLS + (closing ? " closing" : "")}>
       <RightPanelGrip label={msg(ru).cardsDetailsWidth} />
-      <header>
+      <header className={RIGHT_SHEET_HEADER_CLS}>
         <ListIconGlyph icon={entityType?.icon} color={entityType?.color} />
         {entityType?.name ?? cardTypeLabel(lang, x.type)}
         <div className="actions">
@@ -91,7 +91,7 @@ export function CardDetails({
           </button>
         </div>
       </header>
-      <div className="detailBody [scrollbar-gutter:stable]" key={x.id}>
+      <div className="detailBody [scrollbar-gutter:stable] [&::-webkit-scrollbar]:w-1.5" key={x.id}>
         <InlineTitle
           card={x}
           ru={ru}

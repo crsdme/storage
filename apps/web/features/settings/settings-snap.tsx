@@ -1,4 +1,5 @@
 import { SHORTCUT_KEY_BTN_CLS } from "../../components/shortcuts";
+import { PROP_ROW_CLS } from "../../components/ui";
 import { msg } from "../../locales";
 import { useState } from "react";
 
@@ -48,7 +49,7 @@ export function SettingsSnap({
   const [recording, setRecording] = useState(false);
 
   return (
-    <div className="prop">
+    <div className={PROP_ROW_CLS}>
       <div>
         <span>
           {msg(ru).settingsGlobalQuickCaptureSnap}

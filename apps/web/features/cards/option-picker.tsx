@@ -2,7 +2,18 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import type { LabelColor } from "../../../../packages/contracts";
 import { colorPalette } from "../../lib/labels";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import {
+  PICKER_CHECK_CLS,
+  PICKER_EMPTY_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  PICKER_SWATCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../components/ui";
 import { PROP_MULTI_CLS, PROP_REL_LINK_CLS, PROP_REL_TRIGGER_CLS } from "./card-property-controls";
 
 export type OptionChoice = {
@@ -176,12 +187,12 @@ export function OptionPicker({
           </button>
         </PopoverTrigger>
         <PopoverContent
-          className="folderPickerMenu p-0"
+          className={PICKER_MENU_CLS}
           align="start"
           sideOffset={6}
           collisionPadding={12}
         >
-          <div className="folderPickerSearch">
+          <div className={PICKER_SEARCH_CLS}>
             <Search aria-hidden="true" />
             <input
               type="text"
@@ -208,13 +219,13 @@ export function OptionPicker({
               </button>
             )}
           </div>
-          <div className="folderPickerList" role="listbox" aria-label={label}>
+          <div className={PICKER_LIST_CLS} role="listbox" aria-label={label}>
             {!multiple && value.length > 0 && !query.trim() && (
               <button
                 type="button"
                 role="option"
                 aria-selected={false}
-                className="folderPickerItem"
+                className={PICKER_ITEM_CLS}
                 onClick={() => toggleValue("")}
               >
                 <span>{clearLabel}</span>
@@ -228,18 +239,18 @@ export function OptionPicker({
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  className={"folderPickerItem" + (selected ? " active" : "")}
+                  className={PICKER_ITEM_CLS + (selected ? " active" : "")}
                   onClick={() => toggleValue(opt.value)}
                 >
                   {opt.color && (
                     <span
-                      className="filterSwatch"
+                      className={PICKER_SWATCH_CLS}
                       style={{ backgroundColor: colorPalette[opt.color][0] }}
                       aria-hidden="true"
                     />
                   )}
                   <span>{opt.label}</span>
-                  {selected && <Check className="folderPickerCheck" aria-hidden="true" />}
+                  {selected && <Check className={PICKER_CHECK_CLS} aria-hidden="true" />}
                 </button>
               );
             })}
@@ -248,7 +259,7 @@ export function OptionPicker({
                 type="button"
                 role="option"
                 aria-selected={false}
-                className="folderPickerItem"
+                className={PICKER_ITEM_CLS}
                 onClick={() => {
                   onChange([...value, trimmedQuery]);
                   setQuery("");
@@ -260,7 +271,7 @@ export function OptionPicker({
               </button>
             )}
             {filtered.length === 0 && !canQuickCreate && (
-              <small className="folderPickerEmpty">{emptyLabel}</small>
+              <small className={PICKER_EMPTY_CLS}>{emptyLabel}</small>
             )}
           </div>
         </PopoverContent>

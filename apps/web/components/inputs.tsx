@@ -2,7 +2,19 @@ import { useState } from "react";
 import { Check, ChevronDown, Folder, Search } from "lucide-react";
 import { useListMetaMap } from "../lib/list-appearance";
 import { ListIconGlyph } from "./list-meta-picker";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui";
+import {
+  CHOICE_TRIGGER_CLS,
+  PICKER_CHECK_CLS,
+  PICKER_EMPTY_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LABEL_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui";
 export { DateField } from "./date-field";
 
 export function Choice({
@@ -45,10 +57,10 @@ export function Choice({
         type="button"
         role="combobox"
         aria-expanded={open}
-        className={"choice" + (folder ? " folder" : "")}
+        className={CHOICE_TRIGGER_CLS + (folder ? " folder" : "")}
         aria-label={label}
       >
-        <span className="folderPickerLabel">
+        <span className={PICKER_LABEL_CLS}>
           {folder &&
             (curMeta?.icon || curMeta?.color ? (
               <ListIconGlyph icon={curMeta.icon} color={curMeta.color} fallback={Folder} />
@@ -60,13 +72,13 @@ export function Choice({
         <ChevronDown />
       </PopoverTrigger>
       <PopoverContent
-        className="folderPickerMenu p-0"
+        className={PICKER_MENU_CLS}
         align={align}
         sideOffset={5}
         collisionPadding={12}
       >
         {showSearch && (
-          <div className="folderPickerSearch">
+          <div className={PICKER_SEARCH_CLS}>
             <Search />
             <input
               value={query}
@@ -76,7 +88,7 @@ export function Choice({
             />
           </div>
         )}
-        <div className="folderPickerList" role="listbox">
+        <div className={PICKER_LIST_CLS} role="listbox">
           {filtered.map(([key, text]) => {
             const parts = folder ? text.split(" / ") : [text];
             const depth = parts.length - 1;
@@ -89,7 +101,7 @@ export function Choice({
                 role="option"
                 aria-selected={key === value}
                 aria-label={text}
-                className={"folderPickerItem" + (key === value ? " active" : "")}
+                className={PICKER_ITEM_CLS + (key === value ? " active" : "")}
                 style={folder ? { paddingLeft: q ? 10 : 10 + depth * 14 } : undefined}
                 title={text}
                 onClick={() => {
@@ -105,11 +117,11 @@ export function Choice({
                     <Folder />
                   ))}
                 <span>{q ? text : leaf}</span>
-                {key === value && <Check className="folderPickerCheck" />}
+                {key === value && <Check className={PICKER_CHECK_CLS} />}
               </button>
             );
           })}
-          {!filtered.length && <small className="folderPickerEmpty">—</small>}
+          {!filtered.length && <small className={PICKER_EMPTY_CLS}>—</small>}
         </div>
       </PopoverContent>
     </Popover>

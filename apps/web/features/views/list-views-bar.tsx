@@ -1,5 +1,5 @@
 import { msg, t } from "../../locales";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import { PICKER_MENU_CLS, Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
 import { Copy, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import {
@@ -197,7 +197,7 @@ export function ListViewsBar({
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="folderPickerMenu flex flex-col gap-2.5 p-3 w-[264px]"
+            className={PICKER_MENU_CLS + " gap-2.5 p-3 w-[264px]"}
             align="start"
             sideOffset={6}
             collisionPadding={12}

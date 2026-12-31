@@ -133,8 +133,8 @@ export function SidebarNav(p: Props) {
           label={msg(ru).sidebarSidebarWidth}
         />
       )}
-      <header className="brandBar">
-        <span className="brandMark">
+      <header className="brandBar px-4 gap-[9px] h-[54px] [&_b]:m-0 [&_b]:text-[15px] [&_b]:tracking-[-0.04em] [&_b]:text-fg [&_button]:ml-auto">
+        <span className="brandMark grid place-items-center text-accent w-[25px] h-[25px] bg-accent-soft border border-accent/35 rounded-lg [&_svg]:w-[17px] [&_svg]:h-[17px]">
           <Layers />
         </span>
         <b>Storage</b>
@@ -142,7 +142,7 @@ export function SidebarNav(p: Props) {
           <PanelLeft />
         </button>
       </header>
-      <div className="searchLine">
+      <div className="searchLine mt-[3px] mx-2.5 mb-[13px] [&_.search]:bg-transparent [&_.search]:border-transparent [&_.search]:px-2 [&_.search:hover]:bg-subtle [&_.search:focus-within]:bg-hover [&_.search:focus-within]:border-transparent [&>button]:ml-1">
         <label className="search">
           <Search />
           <input

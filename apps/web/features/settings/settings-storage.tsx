@@ -8,6 +8,7 @@ import { getMessages } from "../../lib/data";
 import { getDefaultFileFolder, setDefaultFileFolder } from "../../lib/ui-state";
 import type { useDesktop } from "../../components/desktop";
 import { FolderPicker } from "./folder-picker";
+import { PROP_ROW_CLS } from "../../components/ui";
 import { SettingsAutoBackup } from "./settings-auto-backup";
 import { SettingsBackup } from "./settings-backup";
 import { SettingsFileExport } from "./settings-file-export";
@@ -289,7 +290,7 @@ export function SettingsStorage({
             {msg(ru).settingsFilesAndPhotosAttached}
           </small>
         </SettingCardHead>
-        <div className="prop">
+        <div className={PROP_ROW_CLS}>
           <span>{msg(ru).settingsDefaultFolder}</span>
           <FolderPicker
             folders={db.fileLayout?.folders ?? []}

@@ -5,7 +5,7 @@ import {
   type Card,
 } from "../../../packages/contracts";
 import { colorName, colorPalette as palette } from "../lib/labels";
-import { ColorMenu } from "./ui";
+import { ColorMenu, PROP_ROW_CLS } from "./ui";
 
 export { colorName };
 
@@ -41,7 +41,7 @@ export function ColorPicker({
   }));
 
   return (
-    <div className="prop">
+    <div className={PROP_ROW_CLS}>
       <span>{label}</span>
       <ColorMenu
         variant="ghost"

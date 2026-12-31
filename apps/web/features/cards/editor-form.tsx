@@ -5,7 +5,17 @@ import { Choice } from "../../components/inputs";
 import { getMessages } from "../../lib/data";
 import { DescriptionField } from "../../components/description-field";
 import { ListIconGlyph, ListMetaPicker } from "../../components/list-meta-picker";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import {
+  PICKER_CHECK_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PROP_ROW_CLS,
+} from "../../components/ui";
 import { COLOR_CHEVRON_CLS, COLOR_TRIGGER_CLS, COLOR_TRIGGER_VAL_CLS } from "../../components/ui/color-menu";
 import { getListMeta } from "../../lib/ui-state";
 import { useLibrary } from "../../contexts/library-context";
@@ -114,7 +124,7 @@ export function EditorForm({
       {editingCard ? (
         <>
           {entityTypes.length <= 4 ? (
-            <div className="kindTabs flex-wrap [&>button]:flex-[1_0_auto] [&>button]:whitespace-nowrap">
+            <div className="kindTabs flex items-center flex-wrap p-[3px] rounded-[9px] bg-bg border border-edge gap-0.5 [&>button]:flex-[1_0_auto] [&>button]:whitespace-nowrap [&>button]:justify-center [&>button]:text-[13px] [&>button]:gap-1.5 [&>button[aria-pressed='true']]:bg-surface-2 [&>button[aria-pressed='true']]:text-fg [&>button[aria-pressed='true']]:shadow-[0_1px_3px_rgba(0,0,0,0.35)] [&>button[aria-pressed='true']_svg]:text-accent">
               {entityTypes.map((et) => (
                 <button
                   key={et.id}
@@ -155,12 +165,12 @@ export function EditorForm({
                 </button>
               </PopoverTrigger>
               <PopoverContent
-                className="folderPickerMenu p-0 w-[var(--radix-popover-trigger-width)]"
+                className={PICKER_MENU_CLS + " w-[var(--radix-popover-trigger-width)]"}
                 align="start"
                 sideOffset={6}
                 collisionPadding={12}
               >
-                <div className="folderPickerSearch">
+                <div className={PICKER_SEARCH_CLS}>
                   <Search aria-hidden="true" />
                   <input
                     type="text"
@@ -170,7 +180,7 @@ export function EditorForm({
                     onChange={(e) => setTypeQuery(e.target.value)}
                   />
                 </div>
-                <div className="folderPickerList" role="listbox">
+                <div className={PICKER_LIST_CLS} role="listbox">
                   {filteredTypes.map((et) => {
                     const selected = activeTypeId === et.id;
                     return (
@@ -179,7 +189,7 @@ export function EditorForm({
                         type="button"
                         role="option"
                         aria-selected={selected}
-                        className={"folderPickerItem" + (selected ? " active" : "")}
+                        className={PICKER_ITEM_CLS + (selected ? " active" : "")}
                         onClick={() => {
                           if (!selected) update(applyEntityTypeDefaults(draft, et));
                           setTypeMenuOpen(false);
@@ -188,7 +198,7 @@ export function EditorForm({
                       >
                         <ListIconGlyph icon={et.icon} color={et.color} />
                         <span>{et.name}</span>
-                        {selected && <Check className="folderPickerCheck" aria-hidden="true" />}
+                        {selected && <Check className={PICKER_CHECK_CLS} aria-hidden="true" />}
                       </button>
                     );
                   })}
@@ -281,7 +291,7 @@ export function EditorForm({
               </div>
             </div>
           )}
-          <div className="prop">
+          <div className={PROP_ROW_CLS}>
             <span>
               <List />
               {m.parentFolder}

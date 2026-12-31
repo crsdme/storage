@@ -16,7 +16,15 @@ import type {
 } from "../../../../packages/contracts";
 import { msg } from "../../locales";
 import { ColorDot } from "../../components/color-label";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui";
+import {
+  PICKER_EMPTY_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../components/ui";
 import { findEntityType } from "../../lib/entity-types";
 import { resolveListIcon } from "../../lib/list-appearance";
 import { types } from "./editor-form";
@@ -124,12 +132,12 @@ export function RelationPicker({
             </button>
           </PopoverTrigger>
           <PopoverContent
-            className="folderPickerMenu w-[max(var(--radix-popover-trigger-width),260px)] max-w-[min(360px,calc(100vw-24px))] p-0"
+            className={PICKER_MENU_CLS + " w-[max(var(--radix-popover-trigger-width),260px)] max-w-[min(360px,calc(100vw-24px))]"}
             align="start"
             sideOffset={6}
             collisionPadding={12}
           >
-            <div className="folderPickerSearch">
+            <div className={PICKER_SEARCH_CLS}>
               <Search aria-hidden="true" />
               <input
                 type="text"
@@ -149,9 +157,9 @@ export function RelationPicker({
                 </button>
               )}
             </div>
-            <div className="folderPickerList" role="listbox" aria-label={prop.name}>
+            <div className={PICKER_LIST_CLS} role="listbox" aria-label={prop.name}>
               {candidates.length === 0 ? (
-                <small className="folderPickerEmpty">{m.cardsNoMatchingCards}</small>
+                <small className={PICKER_EMPTY_CLS}>{m.cardsNoMatchingCards}</small>
               ) : (
                 candidates.map((c) => {
                   const folder = folderMap.get(c.folder);

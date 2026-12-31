@@ -6,6 +6,7 @@ import type {
   Language,
 } from "../../../../packages/contracts";
 import { Choice } from "../../components/inputs";
+import { PROP_ROW_CLS } from "../../components/ui";
 import { useLibrary } from "../../contexts/library-context";
 import { live } from "../../lib/api";
 import { getMessages } from "../../locales";
@@ -119,7 +120,7 @@ export function SettingsAgents({
           ["none", m.agentAccessNone],
         ];
         return (
-          <div className="prop" key={row.id} data-agent-folder={row.id}>
+          <div className={PROP_ROW_CLS} key={row.id} data-agent-folder={row.id}>
             <span style={row.depth ? { paddingLeft: row.depth * 16 } : undefined}>
               {row.id === "inbox" ? <Inbox /> : <FolderIcon />}
               {row.name}

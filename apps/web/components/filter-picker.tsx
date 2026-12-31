@@ -1,6 +1,18 @@
 import React, { useState } from "react";
 import { Check, ChevronDown, Plus, Search, type LucideIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui";
+import {
+  CHOICE_TRIGGER_CLS,
+  PICKER_CHECK_CLS,
+  PICKER_EMPTY_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  PICKER_SEARCH_CLS,
+  PICKER_SWATCH_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui";
 import { ListIconGlyph } from "./list-meta-picker";
 import { msg } from "../locales";
 
@@ -72,7 +84,7 @@ export function FilterPicker({
     if (opt.swatch) {
       return (
         <span
-          className="filterSwatch"
+          className={PICKER_SWATCH_CLS}
           style={{ backgroundColor: opt.swatch }}
           aria-hidden="true"
         />
@@ -104,7 +116,7 @@ export function FilterPicker({
         role="combobox"
         aria-expanded={open}
         aria-label={label}
-        className={"choice " + className}
+        className={`${CHOICE_TRIGGER_CLS} ${className}`}
       >
         <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           {renderLead(current)}
@@ -113,13 +125,13 @@ export function FilterPicker({
         <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent
-        className="folderPickerMenu p-0"
+        className={PICKER_MENU_CLS}
         align={align}
         sideOffset={5}
         collisionPadding={12}
       >
         {showSearch && (
-          <div className="folderPickerSearch">
+          <div className={PICKER_SEARCH_CLS}>
             <Search aria-hidden="true" />
             <input
               value={query}
@@ -139,7 +151,7 @@ export function FilterPicker({
             />
           </div>
         )}
-        <div className="folderPickerList" role="listbox">
+        <div className={PICKER_LIST_CLS} role="listbox">
           {filtered.map((opt) => {
             const active = opt.value === value;
             return (
@@ -148,12 +160,12 @@ export function FilterPicker({
                 type="button"
                 role="option"
                 aria-selected={active}
-                className={"folderPickerItem" + (active ? " active" : "")}
+                className={PICKER_ITEM_CLS + (active ? " active" : "")}
                 onClick={() => pick(opt.value)}
               >
                 {renderLead(opt)}
                 <span>{opt.label}</span>
-                {active && <Check className="folderPickerCheck" />}
+                {active && <Check className={PICKER_CHECK_CLS} />}
               </button>
             );
           })}
@@ -162,7 +174,7 @@ export function FilterPicker({
               type="button"
               role="option"
               aria-selected={false}
-              className="folderPickerItem"
+              className={PICKER_ITEM_CLS}
               onClick={() => pick(customEntry.value)}
             >
               <Plus aria-hidden="true" />
@@ -170,7 +182,7 @@ export function FilterPicker({
             </button>
           )}
           {!filtered.length && !showCustomAdd && (
-            <small className="folderPickerEmpty">—</small>
+            <small className={PICKER_EMPTY_CLS}>—</small>
           )}
         </div>
       </PopoverContent>

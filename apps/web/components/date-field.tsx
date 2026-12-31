@@ -1,6 +1,6 @@
 import { msg } from "../locales";
 import { useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui";
+import { Popover, PopoverContent, PopoverTrigger, PROP_ROW_CLS } from "./ui";
 import { DayPicker } from "react-day-picker";
 import { enUS, ru } from "date-fns/locale";
 import {
@@ -92,7 +92,7 @@ export function DateField({
       }}
     >
       <PopoverTrigger
-        className="dateTrigger data-[value='']:text-muted"
+        className="dateTrigger min-w-0 max-w-[65%] min-h-[34px] py-1.5 px-[9px] border border-edge-strong bg-subtle text-fg gap-[7px] [&_svg]:w-[13px] [&_svg]:text-muted data-[value='']:text-muted"
         data-value={value}
         type="button"
         aria-label={label}
@@ -104,7 +104,7 @@ export function DateField({
       </PopoverTrigger>
       <PopoverContent
           className={
-            "dateMenu [&_.presets]:mb-2.5 [&_.rdp-month_caption]:hidden" +
+            "dateMenu rounded-[11px] bg-popover text-fg text-[13px] font-sans shadow-[var(--ui-shadow)] border border-edge-strong z-[90] w-fit p-3 max-h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden outline-none [&_.presets]:mb-2.5 [&_.rdp-month_caption]:hidden [&_.rdp-root]:[--rdp-accent-color:var(--blue)] [&_.rdp-root]:[--rdp-day-width:38px] [&_.rdp-root]:[--rdp-day-height:34px] [&_.rdp-root]:[--rdp-day_button-width:34px] [&_.rdp-root]:[--rdp-day_button-height:32px] [&_.rdp-root]:[--rdp-day_button-border-radius:9px] [&_.rdp-root]:[--rdp-nav-height:38px] [&_.rdp-root]:mt-1.5 [&_.rdp-root]:mx-auto [&_.rdp-selected_button]:text-primary-fg [&_.rdp-selected_button]:bg-primary [&_.rdp-selected_button]:border-0 [&_.rdp-selected_button]:text-sm [&_.rdp-day_button]:p-0 [&_.rdp-day_button]:m-auto" +
             (alarm ? " w-fit min-w-0 flex items-stretch gap-3" : "")
           }
           align="start"
@@ -113,7 +113,7 @@ export function DateField({
           aria-label={label}
         >
           <div className="w-[266px] flex-none">
-            <div className="presets">
+            <div className="presets flex items-center gap-[7px] [&>button:not(.datePresetClear)]:bg-hover [&>button:not(.datePresetClear)]:text-xs [&>button:not(.datePresetClear)]:py-1 [&>button:not(.datePresetClear)]:px-2 [&>button:not(.datePresetClear)]:whitespace-nowrap [&>button:not(.datePresetClear)]:flex-1 [&>button:not(.datePresetClear)]:justify-center [&>button:not(.datePresetClear):hover]:bg-active">
               {[0, 1, 7].map((n, i) => (
                 <button type="button" key={n} onClick={() => chooseDate(day(n))}>
                   {[msg(russian).today, msg(russian).tomorrow, msg(russian).plus7Days][i]}
@@ -298,7 +298,7 @@ export function DateField({
 
   if (bare) return popover;
   return (
-    <div className="prop">
+    <div className={PROP_ROW_CLS}>
       <span>
         {alarm ? <Bell /> : <CalendarDays />}
         {label}

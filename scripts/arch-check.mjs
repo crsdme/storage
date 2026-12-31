@@ -11,7 +11,6 @@ const ALLOWED_WEB_ROOT = new Set([
   "index.html",
   "package.json",
   "style.css",
-  "workspace.css",
 ]);
 const ALLOWED_CYRILLIC_FILES = new Set([
   "apps/web/lib/quick-parse.ts",

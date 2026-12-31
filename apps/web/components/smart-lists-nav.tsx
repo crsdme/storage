@@ -1,5 +1,14 @@
 import { msg, type MessageKey } from "../locales";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui";
+import {
+  MODAL_BACKDROP_CLS,
+  MODAL_DIALOG_CLS,
+  PICKER_ITEM_CLS,
+  PICKER_LIST_CLS,
+  PICKER_MENU_CLS,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui";
 import { Bookmark, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -132,17 +141,17 @@ export function SmartListsNav({
               </button>
             </PopoverTrigger>
             <PopoverContent
-                className="folderPickerMenu p-0"
+                className={PICKER_MENU_CLS}
                 side="right"
                 align="start"
                 sideOffset={6}
               >
-                <div className="folderPickerList">
+                <div className={PICKER_LIST_CLS}>
                   {SMART_PRESETS.map((preset) => (
                     <button
                       key={preset.labelKey}
                       type="button"
-                      className="folderPickerItem"
+                      className={PICKER_ITEM_CLS}
                       onClick={() => {
                         onAddPreset(preset.search);
                         setOpen(false);
@@ -239,7 +248,7 @@ export function SmartListsNav({
       {editing &&
         createPortal(
           <div
-            className={"folderModalBackdrop" + (closing ? " closing" : "")}
+            className={MODAL_BACKDROP_CLS + (closing ? " closing" : "")}
             onClick={(e) => {
               if (e.target === e.currentTarget) closeEditor();
             }}
@@ -251,7 +260,7 @@ export function SmartListsNav({
             }}
           >
             <div
-              className="folderModalDialog"
+              className={MODAL_DIALOG_CLS}
               role="dialog"
               aria-modal
               aria-label={msg(ru).sidebarEditSmartList}

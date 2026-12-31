@@ -18,6 +18,7 @@ import {
 } from "../../../../packages/contracts";
 import type { useDesktop } from "../../components/desktop";
 import { Choice } from "../../components/inputs";
+import { PROP_ROW_CLS } from "../../components/ui";
 import { ShortcutSettings } from "../../components/shortcuts";
 import { Updates } from "../../components/updates";
 import { SettingsStorage } from "./settings-storage";
@@ -147,7 +148,7 @@ export function SettingsPanel({
   }
   return (
     <div
-      className="surface settings w-full bg-bg overflow-auto border-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&>header]:sticky [&>header]:top-0 [&>header]:z-[15] [&>header]:bg-bg [&>header]:justify-start [&>header]:gap-5 [&>header]:border-0 [&>header]:border-b [&>header]:border-edge [&>header>b]:hidden"
+      className="surface settings w-full bg-bg text-fg flex flex-col min-h-0 flex-none z-[6] overflow-auto border-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&>header]:h-[50px] [&>header]:flex-none [&>header]:px-4 [&>header]:text-[13px] [&>header]:text-fg-soft [&>header]:sticky [&>header]:top-0 [&>header]:z-[15] [&>header]:bg-bg [&>header]:justify-start [&>header]:gap-5 [&>header]:border-0 [&>header]:border-b [&>header]:border-edge [&>header>b]:hidden [&>header_button]:-order-1 [.desktop_&>header]:pr-[148px] [.desktop_&>header]:[-webkit-app-region:drag]"
       role="region"
       aria-label={m.settings}
     >
@@ -192,7 +193,7 @@ export function SettingsPanel({
               </label>
             )}
             {loginError && <p role="alert">{loginError}</p>}
-            <div className="prop">
+            <div className={PROP_ROW_CLS}>
               <span>{m.language}</span>
               <Choice
                 label={m.language}

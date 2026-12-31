@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { sidebarViews } from "../../packages/contracts";
 import "./style.css";
-import "./workspace.css";
 import { api, live, openDemoDb, previewToken, token, uid } from "./lib/api";
 import { seed } from "./lib/data";
 import { LibraryProvider, useLibrary } from "./contexts/library-context";

@@ -15,7 +15,13 @@ import { api, live, previewToken, uid } from "../lib/api";
 import { saveShortcuts } from "../components/shortcuts";
 import { seed } from "../lib/data";
 import { ConfirmDialog, type Confirmation } from "../components/confirm-dialog";
-import { RightPanelGrip } from "../components/ui";
+import {
+  MODAL_BACKDROP_CLS,
+  MODAL_DIALOG_CLS,
+  RIGHT_SHEET_CLS,
+  RIGHT_SHEET_HEADER_CLS,
+  RightPanelGrip,
+} from "../components/ui";
 import { OperationDialog } from "../components/operation-dialog";
 import { FolderDelete } from "../components/folder-delete";
 import type { FolderTarget } from "../components/app-popup";
@@ -217,8 +223,9 @@ export function AppModals(props: {
         <div
           className={
             (activeModal === "folder"
-              ? "folderModalBackdrop"
-              : "surface " + activeModal) + (closing ? " closing" : "")
+              ? MODAL_BACKDROP_CLS
+              : "surface " + activeModal + " " + RIGHT_SHEET_CLS) +
+            (closing ? " closing" : "")
           }
           onClick={
             activeModal === "folder"
@@ -232,7 +239,7 @@ export function AppModals(props: {
           <RightPanelGrip label={msg(ru).resizePanel} />
         )}
         <div
-          className={activeModal === "folder" ? "folderModalDialog" : "surfaceInner"}
+          className={activeModal === "folder" ? MODAL_DIALOG_CLS : "flex flex-col flex-1 min-h-0"}
           role={activeModal === "folder" ? "dialog" : "region"}
           aria-modal={activeModal === "folder" ? true : undefined}
           aria-label={
@@ -243,7 +250,7 @@ export function AppModals(props: {
                 : m.newItem
           }
         >
-          <header>
+          <header className={activeModal === "folder" ? undefined : RIGHT_SHEET_HEADER_CLS}>
             {activeModal === "alarms" ? (
               <Bell />
             ) : activeModal === "folder" ? (

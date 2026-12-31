@@ -11,6 +11,7 @@ import {
   type FileSelection,
 } from "./file-selection";
 import { Choice } from "../../components/inputs";
+import { MODAL_BACKDROP_CLS, MODAL_DIALOG_CLS, PROP_ROW_CLS } from "../../components/ui";
 
 export type FileEntry = {
   card: Card;
@@ -58,13 +59,13 @@ export function FileFolderForm({
     : msg(ru).filesNewFolder;
   return (
     <div
-      className="folderModalBackdrop"
+      className={MODAL_BACKDROP_CLS}
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
       <div
-        className="folderModalDialog"
+        className={MODAL_DIALOG_CLS}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -97,7 +98,7 @@ export function FileFolderForm({
             value={editor.name}
             onChange={(e) => onChange({ ...editor, name: e.target.value })}
           />
-          <div className="prop">
+          <div className={PROP_ROW_CLS}>
             <span>{msg(ru).sidebarParentFolder}</span>
             <Choice
               label={msg(ru).sidebarParentFolder}

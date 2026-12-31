@@ -2,6 +2,7 @@ import { msg } from "../locales";
 import type { Card } from "../../../packages/contracts";
 import { intervals } from "../../../packages/contracts/repeat";
 import { Choice } from "./inputs";
+import { PROP_ROW_CLS } from "./ui";
 import { day } from "../lib/data";
 import { repeatName } from "../lib/labels";
 
@@ -18,7 +19,7 @@ export function RepeatField({
 }) {
   const label = msg(ru).cardsRepeat;
   return (
-    <div className="prop">
+    <div className={PROP_ROW_CLS}>
       <span>{label}</span>
       <Choice
         label={label}
